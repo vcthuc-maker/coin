@@ -1,27 +1,27 @@
 {
-  "collected_at_utc": "2026-11-29T22:31:47+00:00",
-  "universe_size": 1047,
+  "collected_at_utc": "2026-11-29T23:19:23+00:00",
+  "universe_size": 950,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "EVAA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 7.8764,
+      "giá": 7.9335,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 64.31,
-      "turnover 24H USDT": 150779522
+      "24H %": 65.5,
+      "turnover 24H USDT": 152591880
     },
     {
       "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.012707,
+      "giá": 0.01324,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 202.83,
-      "turnover 24H USDT": 4203639
+      "24H %": 215.53,
+      "turnover 24H USDT": 4524019
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
