@@ -683,3 +683,6 @@
 {"ts": 1795939158, "coin": "XRP/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.931, "entry_snapshot_price": 0.9307, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
 {"ts": 1795939158, "coin": "ETH/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 1648.64, "entry_snapshot_price": 1647.41, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
 {"ts": 1795939158, "coin": "HYPE/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 62.825, "entry_snapshot_price": 62.736, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
+{"ts": 1795948337, "coin": "SKHYNIXSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 844.06, "entry_snapshot_price": 842.9, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1795948337, "coin": "XRP/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.9167, "entry_snapshot_price": 0.9165, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1795948337, "coin": "BTC/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 58423.4, "entry_snapshot_price": 58395.6, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
