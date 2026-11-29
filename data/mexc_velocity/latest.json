@@ -1,27 +1,17 @@
 {
-  "collected_at_utc": "2026-11-29T17:07:19+00:00",
-  "universe_size": 770,
+  "collected_at_utc": "2026-11-29T17:50:24+00:00",
+  "universe_size": 1063,
   "history_intervals": 3,
   "rows": [
     {
-      "coin": "NIUBI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00112,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 53.0,
-      "turnover 24H USDT": 1494310
-    },
-    {
       "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.008092,
+      "giá": 0.009246,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 92.85,
-      "turnover 24H USDT": 747948
+      "24H %": 120.35,
+      "turnover 24H USDT": 1412920
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
