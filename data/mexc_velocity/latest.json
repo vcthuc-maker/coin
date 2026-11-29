@@ -1,17 +1,17 @@
 {
-  "collected_at_utc": "2026-11-29T04:01:19+00:00",
-  "universe_size": 716,
+  "collected_at_utc": "2026-11-29T05:00:45+00:00",
+  "universe_size": 715,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "NIUBI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.000698,
+      "giá": 0.00065,
       "5m %": null,
       "15m %": null,
-      "1H %": 3.87,
-      "24H %": 39.32,
-      "turnover 24H USDT": 372225
+      "1H %": -6.88,
+      "24H %": 29.74,
+      "turnover 24H USDT": 465404
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
