@@ -1,69 +1,8 @@
 {
-  "collected_at_utc": "2026-11-29T19:28:15+00:00",
-  "universe_size": 1030,
+  "collected_at_utc": "2026-11-29T20:18:03+00:00",
+  "universe_size": 933,
   "scanned_1m": 24,
-  "rows": [
-    {
-      "coin": "PONS/USDT",
-      "trạng thái": "DÒNG TIỀN NHÍCH LÊN — THEO DÕI",
-      "giá": 0.117,
-      "nến xanh liên tiếp": 0,
-      "1m %": 0.0,
-      "3m %": 0.429,
-      "15m %": 0.257,
-      "RVOL 1m": 1.94,
-      "tăng từ đáy 30m %": 1.47,
-      "so với đỉnh trước %": -0.59,
-      "turnover 3m USDT": 7382.61,
-      "24h %": 8.31,
-      "nến cuối UTC": "2026-11-29 19:27"
-    },
-    {
-      "coin": "EVAA/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 6.2535,
-      "nến xanh liên tiếp": 0,
-      "1m %": -0.561,
-      "3m %": -1.763,
-      "15m %": 4.563,
-      "RVOL 1m": 0.68,
-      "tăng từ đáy 30m %": 6.92,
-      "so với đỉnh trước %": -3.39,
-      "turnover 3m USDT": 338175.32,
-      "24h %": 28.18,
-      "nến cuối UTC": "2026-11-29 19:27"
-    },
-    {
-      "coin": "NIUBI/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.000802,
-      "nến xanh liên tiếp": 5,
-      "1m %": 0.25,
-      "3m %": 1.519,
-      "15m %": 4.427,
-      "RVOL 1m": 0.25,
-      "tăng từ đáy 30m %": 7.08,
-      "so với đỉnh trước %": 1.39,
-      "turnover 3m USDT": 291.08,
-      "24h %": 9.42,
-      "nến cuối UTC": "2026-11-29 19:27"
-    },
-    {
-      "coin": "KOR/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 6.87e-05,
-      "nến xanh liên tiếp": 2,
-      "1m %": 0.146,
-      "3m %": -0.145,
-      "15m %": 1.778,
-      "RVOL 1m": 0.21,
-      "tăng từ đáy 30m %": 7.51,
-      "so với đỉnh trước %": -5.89,
-      "turnover 3m USDT": 217.75,
-      "24h %": 7.71,
-      "nến cuối UTC": "2026-11-29 19:27"
-    }
-  ],
+  "rows": [],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng; chạy lịch 5 phút có thể bỏ qua đợt pump xảy ra giữa các lần quét."
 }
