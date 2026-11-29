@@ -1,17 +1,17 @@
 {
-  "collected_at_utc": "2026-11-29T17:50:24+00:00",
-  "universe_size": 1063,
+  "collected_at_utc": "2026-11-29T18:29:37+00:00",
+  "universe_size": 1037,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.009246,
+      "giá": 0.010067,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 120.35,
-      "turnover 24H USDT": 1412920
+      "24H %": 139.91,
+      "turnover 24H USDT": 1754327
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
