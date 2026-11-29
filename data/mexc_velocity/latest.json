@@ -1,17 +1,17 @@
 {
-  "collected_at_utc": "2026-11-29T01:11:38+00:00",
-  "universe_size": 810,
-  "history_intervals": 3,
+  "collected_at_utc": "2026-11-29T02:18:40+00:00",
+  "universe_size": 907,
+  "history_intervals": 2,
   "rows": [
     {
-      "coin": "EVAA/USDT",
+      "coin": "NIUBI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 2.677,
+      "giá": 0.000633,
       "5m %": null,
       "15m %": null,
-      "1H %": 0.21,
-      "24H %": 28.11,
-      "turnover 24H USDT": 59593855
+      "1H %": 29.71,
+      "24H %": 26.34,
+      "turnover 24H USDT": 199016
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",

@@ -1,39 +1,8 @@
 {
-  "collected_at_utc": "2026-11-29T01:11:38+00:00",
-  "universe_size": 810,
+  "collected_at_utc": "2026-11-29T02:18:40+00:00",
+  "universe_size": 907,
   "scanned_1m": 24,
-  "rows": [
-    {
-      "coin": "EVAA/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 2.6774,
-      "nến xanh liên tiếp": 1,
-      "1m %": 0.469,
-      "3m %": 0.015,
-      "15m %": -1.097,
-      "RVOL 1m": 0.75,
-      "tăng từ đáy 30m %": 1.16,
-      "so với đỉnh trước %": -2.06,
-      "turnover 3m USDT": 47226.07,
-      "24h %": 28.11,
-      "nến cuối UTC": "2026-11-29 01:10"
-    },
-    {
-      "coin": "ILMNSTOCK/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 218.32,
-      "nến xanh liên tiếp": 0,
-      "1m %": -0.046,
-      "3m %": -0.027,
-      "15m %": 0.207,
-      "RVOL 1m": 0.56,
-      "tăng từ đáy 30m %": 6.25,
-      "so với đỉnh trước %": -0.16,
-      "turnover 3m USDT": 260.8,
-      "24h %": 6.1,
-      "nến cuối UTC": "2026-11-29 01:10"
-    }
-  ],
+  "rows": [],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng; chạy lịch 5 phút có thể bỏ qua đợt pump xảy ra giữa các lần quét."
 }
