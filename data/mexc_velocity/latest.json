@@ -1,27 +1,17 @@
 {
-  "collected_at_utc": "2026-11-28T23:25:45+00:00",
-  "universe_size": 1007,
+  "collected_at_utc": "2026-11-29T00:07:29+00:00",
+  "universe_size": 768,
   "history_intervals": 4,
   "rows": [
     {
       "coin": "EVAA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 2.7469,
+      "giá": 2.6714,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 31.45,
-      "turnover 24H USDT": 56977586
-    },
-    {
-      "coin": "FLOAT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0033,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 26.53,
-      "turnover 24H USDT": 122749
+      "24H %": 27.84,
+      "turnover 24H USDT": 58148181
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
