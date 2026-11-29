@@ -1,47 +1,67 @@
 {
-  "collected_at_utc": "2026-11-29T14:06:03+00:00",
-  "universe_size": 765,
+  "collected_at_utc": "2026-11-29T14:52:28+00:00",
+  "universe_size": 1065,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "EVAA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 3.8251,
+      "giá": 3.7598,
       "5m %": null,
       "15m %": null,
-      "1H %": 40.49,
-      "24H %": 83.05,
-      "turnover 24H USDT": 87898591
+      "1H %": null,
+      "24H %": 79.92,
+      "turnover 24H USDT": 99477770
     },
     {
       "coin": "NIUBI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.000754,
+      "giá": 0.00074,
       "5m %": null,
       "15m %": null,
-      "1H %": 7.1,
-      "24H %": 50.49,
-      "turnover 24H USDT": 1102093
+      "1H %": null,
+      "24H %": 47.7,
+      "turnover 24H USDT": 1155667
     },
     {
       "coin": "TAG/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0007391,
+      "giá": 0.0007155,
       "5m %": null,
       "15m %": null,
-      "1H %": 1.52,
-      "24H %": 37.94,
-      "turnover 24H USDT": 2712539
+      "1H %": null,
+      "24H %": 33.53,
+      "turnover 24H USDT": 2937973
+    },
+    {
+      "coin": "SI/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.00854,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 32.67,
+      "turnover 24H USDT": 841660
+    },
+    {
+      "coin": "FLOAT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.003315,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 27.1,
+      "turnover 24H USDT": 269721
     },
     {
       "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.003889,
+      "giá": 0.003996,
       "5m %": null,
       "15m %": null,
-      "1H %": 5.68,
-      "24H %": 26.92,
-      "turnover 24H USDT": 164667
+      "1H %": null,
+      "24H %": 30.41,
+      "turnover 24H USDT": 193311
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",

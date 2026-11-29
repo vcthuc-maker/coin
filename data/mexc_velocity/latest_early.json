@@ -1,22 +1,22 @@
 {
-  "collected_at_utc": "2026-11-29T14:06:03+00:00",
-  "universe_size": 765,
+  "collected_at_utc": "2026-11-29T14:52:28+00:00",
+  "universe_size": 1065,
   "scanned_1m": 24,
   "rows": [
     {
-      "coin": "KOR/USDT",
+      "coin": "LISTA/USDT",
       "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 6.27e-05,
+      "giá": 0.10368,
       "nến xanh liên tiếp": 0,
-      "1m %": -4.128,
-      "3m %": -6.278,
-      "15m %": 0.804,
-      "RVOL 1m": 1.42,
-      "tăng từ đáy 30m %": 5.2,
-      "so với đỉnh trước %": -11.44,
-      "turnover 3m USDT": 1658.06,
-      "24h %": 8.29,
-      "nến cuối UTC": "2026-11-29 14:05"
+      "1m %": -0.308,
+      "3m %": 1.597,
+      "15m %": 3.452,
+      "RVOL 1m": 0.34,
+      "tăng từ đáy 30m %": 8.96,
+      "so với đỉnh trước %": 0.18,
+      "turnover 3m USDT": 2822.61,
+      "24h %": 8.63,
+      "nến cuối UTC": "2026-11-29 14:51"
     }
   ],
   "errors": [],
