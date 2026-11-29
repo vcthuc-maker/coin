@@ -1,79 +1,8 @@
 {
-  "collected_at_utc": "2026-11-29T15:29:26+00:00",
-  "universe_size": 1026,
+  "collected_at_utc": "2026-11-29T16:17:54+00:00",
+  "universe_size": 907,
   "history_intervals": 3,
-  "rows": [
-    {
-      "coin": "EVAA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 4.3182,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 106.65,
-      "turnover 24H USDT": 108977501
-    },
-    {
-      "coin": "NIUBI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.000723,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 44.31,
-      "turnover 24H USDT": 1168643
-    },
-    {
-      "coin": "TAG/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0006854,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 27.92,
-      "turnover 24H USDT": 3010113
-    },
-    {
-      "coin": "SI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00829,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 28.78,
-      "turnover 24H USDT": 865814
-    },
-    {
-      "coin": "ICNT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.3283,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 26.17,
-      "turnover 24H USDT": 1834592
-    },
-    {
-      "coin": "FLOAT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.003674,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 40.87,
-      "turnover 24H USDT": 274590
-    },
-    {
-      "coin": "FIGHT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.004114,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 34.26,
-      "turnover 24H USDT": 211948
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
