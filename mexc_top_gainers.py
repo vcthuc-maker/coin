@@ -57,7 +57,7 @@ def _spot_markets():
         info_data = info.json()
         allowed = {
             item.get("symbol") for item in info_data.get("symbols", [])
-            if item.get("status") == "1"
+            if str(item.get("status")) == "1"
             and item.get("quoteAsset") == "USDT"
             and item.get("isSpotTradingAllowed", True)
         }
@@ -237,8 +237,17 @@ def _notify(alerts):
 
 def run(now=None):
     now = int(time.time()) if now is None else int(now)
-    spot = _spot_markets()
-    futures = _futures_markets()
+    errors = []
+    try:
+        spot = _spot_markets()
+    except Exception as exc:
+        spot = {}
+        errors.append(f"Spot: {type(exc).__name__}: {str(exc)[:180]}")
+    try:
+        futures = _futures_markets()
+    except Exception as exc:
+        futures = {}
+        errors.append(f"Futures: {type(exc).__name__}: {str(exc)[:180]}")
     if not spot and not futures:
         raise RuntimeError("Both MEXC Spot and Futures returned no eligible USDT markets")
 
@@ -268,6 +277,7 @@ def run(now=None):
         "futures_top30": [x for x in ranked if x["market"] == "FUTURES"],
         "merged": merged,
         "new_alerts": alerts,
+        "errors": errors,
         "alert_log": alert_log,
         "top_keys": [f'{x["market"]}:{x["coin"]}' for x in ranked],
         "note": "Top 30 theo % thay đổi 24H của từng thị trường. 5M là chênh lệch snapshot thực; không dự báo pump.",
