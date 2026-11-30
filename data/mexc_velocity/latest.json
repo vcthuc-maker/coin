@@ -1,47 +1,37 @@
 {
-  "collected_at_utc": "2026-11-30T01:14:50+00:00",
-  "universe_size": 913,
+  "collected_at_utc": "2026-11-30T02:07:30+00:00",
+  "universe_size": 860,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "EVAA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 10.26,
+      "giá": 10.8534,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 114.04,
-      "turnover 24H USDT": 166132764
+      "1H %": 5.78,
+      "24H %": 126.42,
+      "turnover 24H USDT": 169366900
     },
     {
       "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.015205,
+      "giá": 0.01277,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 262.36,
-      "turnover 24H USDT": 5399728
+      "1H %": -16.01,
+      "24H %": 204.33,
+      "turnover 24H USDT": 5773670
     },
     {
       "coin": "NIUBI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.000965,
+      "giá": 0.00095,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 31.83,
-      "turnover 24H USDT": 1864544
-    },
-    {
-      "coin": "EUL/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.8812,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 30.5,
-      "turnover 24H USDT": 224374
+      "1H %": -1.55,
+      "24H %": 29.78,
+      "turnover 24H USDT": 1869205
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
