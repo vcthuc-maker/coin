@@ -21,7 +21,8 @@ concurrency:
 jobs:
   scan:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    # 160 one-minute kline requests are sampled with bounded concurrency.
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
