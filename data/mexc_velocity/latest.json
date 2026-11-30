@@ -1,17 +1,37 @@
 {
-  "collected_at_utc": "2026-11-30T21:15:19+00:00",
-  "universe_size": 996,
+  "collected_at_utc": "2026-11-30T22:16:17+00:00",
+  "universe_size": 998,
   "history_intervals": 3,
   "rows": [
     {
-      "coin": "RT/USDT",
+      "coin": "RIVER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0006756,
+      "giá": 0.7388,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 48.61,
-      "turnover 24H USDT": 222203
+      "1H %": 5.92,
+      "24H %": 31.62,
+      "turnover 24H USDT": 6049576
+    },
+    {
+      "coin": "RT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.000899,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 33.07,
+      "24H %": 97.75,
+      "turnover 24H USDT": 266166
+    },
+    {
+      "coin": "MANTRA/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.00231,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 15.15,
+      "24H %": 18.21,
+      "turnover 24H USDT": 553931
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
