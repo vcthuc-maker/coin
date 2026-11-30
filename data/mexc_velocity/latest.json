@@ -1,77 +1,47 @@
 {
-  "collected_at_utc": "2026-11-30T15:45:08+00:00",
-  "universe_size": 1056,
-  "history_intervals": 2,
+  "collected_at_utc": "2026-11-30T16:41:05+00:00",
+  "universe_size": 1053,
+  "history_intervals": 3,
   "rows": [
     {
       "coin": "EVAA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 14.7013,
+      "giá": 16.8537,
       "5m %": null,
       "15m %": null,
-      "1H %": 10.96,
-      "24H %": 206.69,
-      "turnover 24H USDT": 226552165
-    },
-    {
-      "coin": "FIGHT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.02305,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 10.61,
-      "24H %": 449.33,
-      "turnover 24H USDT": 18134101
-    },
-    {
-      "coin": "EUL/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 1.1424,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 1.77,
-      "24H %": 69.19,
-      "turnover 24H USDT": 5386570
-    },
-    {
-      "coin": "VANA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.7035,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 1.41,
-      "24H %": 31.37,
-      "turnover 24H USDT": 568471
+      "1H %": 14.64,
+      "24H %": 7.86,
+      "turnover 24H USDT": 234455345
     },
     {
       "coin": "MONTRA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.02765,
+      "giá": 0.03182,
       "5m %": null,
       "15m %": null,
-      "1H %": 13.51,
-      "24H %": 34.35,
-      "turnover 24H USDT": 168368
+      "1H %": 15.08,
+      "24H %": 7.57,
+      "turnover 24H USDT": 176822
     },
     {
-      "coin": "FIONA/USDT",
+      "coin": "DCTY/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.000507,
+      "giá": 0.000839,
       "5m %": null,
       "15m %": null,
-      "1H %": 15.23,
-      "24H %": -24.32,
-      "turnover 24H USDT": 127741
+      "1H %": 13.69,
+      "24H %": 15.24,
+      "turnover 24H USDT": 264294
     },
     {
-      "coin": "BEAMX/USDT",
+      "coin": "RT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.003649,
+      "giá": 0.0005184,
       "5m %": null,
       "15m %": null,
-      "1H %": 15.51,
-      "24H %": 19.75,
-      "turnover 24H USDT": 211912
+      "1H %": 14.36,
+      "24H %": 14.03,
+      "turnover 24H USDT": 126941
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
