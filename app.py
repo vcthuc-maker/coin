@@ -355,41 +355,61 @@ if st.button("🔄 QUÉT NGAY", type="primary"):
         st.session_state["status"] = status
         st.session_state["scan_time"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
-st.subheader("📡 MEXC RADAR — TĂNG TỐC 1–3% / MỐC +5% +10%")
-st.caption("Toàn thị trường Futures USDT đủ thanh khoản; chỉ số giá và mức tăng được "
-           "ghi nhận giữa các snapshot thực, không phải xác suất pump. "
-           "Cảnh báo 1–3% được đo trong 5 phút; +5/+10% là biến động 24H của MEXC.")
-from mexc_radar import LATEST as RADAR_LATEST
-import json as _radar_json
+st.subheader("📡 MEXC RADAR — SPOT + FUTURES TOP 30")
+st.caption("Gom 30 mã tăng 24H mạnh nhất của Spot và 30 mã Futures USDT vào một bảng theo dõi. Coin trùng được hợp nhất; thứ hạng vẫn giữ riêng theo từng thị trường.")
+from pathlib import Path as _Path
+import json as _top_json
+_top_path = _Path(__file__).resolve().parent / "data" / "mexc_top_gainers" / "latest.json"
 try:
-    _radar = _radar_json.loads(RADAR_LATEST.read_text(encoding="utf-8"))
+    _top_data = _top_json.loads(_top_path.read_text(encoding="utf-8"))
 except (OSError, ValueError):
-    _radar = None
-if _radar is None:
-    st.info("Chưa có Radar snapshot. Cần ít nhất hai lần thu thập để phát hiện biến động.")
+    _top_data = None
+if _top_data is None:
+    st.info("Chưa có dữ liệu Top Gainers. Chạy workflow MEXC five-minute price acceleration watch để tạo snapshot đầu tiên.")
 else:
-    _rtime = pd.to_datetime(_radar.get("collected_at_utc"), utc=True, errors="coerce")
-    _r_age = ((pd.Timestamp.now(tz="UTC") - _rtime).total_seconds()
-              if pd.notna(_rtime) else float("inf"))
-    st.caption(f"Dữ liệu từ {_radar.get('universe', 0)} hợp đồng lúc "
-               f"{str(_rtime)[:19]} UTC; {_radar.get('snapshots', 0)} snapshot đã lưu.")
-    if _r_age < 0 or _r_age > 660:
-        st.error("Radar chưa cập nhật trong 11 phút. Không coi dữ liệu là cảnh báo hiện hành.")
-    _radar_events = pd.DataFrame(_radar.get("recent", []))
-    if _radar_events.empty:
-        st.info("Chưa ghi nhận coin mới tăng 1–3% trong 5 phút hoặc lần đầu vượt +5/+10% (24H).")
-    else:
-        _cols = ["coin", "status", "price", "change5_pct", "change24_pct",
-                 "change_prev_pct", "utc"]
-        st.dataframe(_radar_events[[x for x in _cols if x in _radar_events.columns]].head(30),
+    _top_time = pd.to_datetime(_top_data.get("collected_at_utc"), utc=True, errors="coerce")
+    _top_age = ((pd.Timestamp.now(tz="UTC") - _top_time).total_seconds()
+                if pd.notna(_top_time) else float("inf"))
+    st.caption(f"Snapshot UTC: {str(_top_time)[:19]} | Spot đủ điều kiện: {_top_data.get('spot_universe', 0)} | Futures đủ điều kiện: {_top_data.get('futures_universe', 0)}")
+    if _top_age < 0 or _top_age > 660:
+        st.error("Dữ liệu Top Gainers đã cũ hơn 11 phút hoặc thời gian không hợp lệ. Không dùng làm tín hiệu hiện hành.")
+    _new_top_alerts = pd.DataFrame(_top_data.get("new_alerts", []))
+    if not _new_top_alerts.empty:
+        st.markdown("**🆕 Mới vào Top 30 / tăng tốc 5 phút**")
+        st.dataframe(_new_top_alerts[["market", "coin", "rank", "status", "change24_pct", "change5m_pct", "price"]].head(20),
                      hide_index=True, use_container_width=True)
-    _late = pd.DataFrame(_radar.get("late_crossings", []))
-    if not _late.empty:
-        with st.expander(f"Đã vượt mốc nhưng dữ liệu đến trễ ({len(_late)})"):
-            st.dataframe(_late.head(30), hide_index=True, use_container_width=True)
-st.caption("GitHub Actions không bảo đảm chạy mỗi 5 phút. Để quan sát gần liên tục, "
-           "chạy mexc_radar.py --loop trên máy chủ/máy tính luôn bật; "
-           "bản web triển khai từ GitHub không tự đọc được file lưu riêng trên máy đó.")
+    _spot_top = pd.DataFrame(_top_data.get("spot_top30", []))
+    _futures_top = pd.DataFrame(_top_data.get("futures_top30", []))
+    _merged_top = pd.DataFrame(_top_data.get("merged", []))
+    _m1, _m2, _m3 = st.columns(3)
+    _m1.metric("Spot Top 30", len(_spot_top))
+    _m2.metric("Futures Top 30", len(_futures_top))
+    _m3.metric("Coin sau khi gộp trùng", len(_merged_top))
+    _tab_spot, _tab_futures, _tab_merged = st.tabs(["SPOT TOP 30", "FUTURES TOP 30", "GỘP COIN TRÙNG"])
+    _show_cols = ["rank", "coin", "change24_pct", "change5m_pct", "price", "turnover24_usdt", "phase"]
+    with _tab_spot:
+        if _spot_top.empty:
+            st.info("Spot chưa có mã đạt điều kiện thanh khoản.")
+        else:
+            st.dataframe(_spot_top[[c for c in _show_cols if c in _spot_top.columns]],
+                         hide_index=True, use_container_width=True)
+    with _tab_futures:
+        if _futures_top.empty:
+            st.info("Futures chưa có mã đạt điều kiện thanh khoản.")
+        else:
+            st.dataframe(_futures_top[[c for c in _show_cols if c in _futures_top.columns]],
+                         hide_index=True, use_container_width=True)
+    with _tab_merged:
+        if _merged_top.empty:
+            st.info("Chưa có coin để hợp nhất.")
+        else:
+            _merged_cols = ["coin", "markets", "best_24h_pct", "best_5m_pct", "best_rank", "turnover24_usdt", "phase"]
+            st.dataframe(_merged_top[[c for c in _merged_cols if c in _merged_top.columns]],
+                         hide_index=True, use_container_width=True)
+    st.download_button("📥 Tải MEXC Spot + Futures Top 30 (CSV)",
+                       pd.concat([_spot_top.assign(market="SPOT"), _futures_top.assign(market="FUTURES")], ignore_index=True).to_csv(index=False).encode("utf-8-sig"),
+                       file_name="mexc_spot_futures_top30.csv", mime="text/csv")
+st.caption("Top 30 được xếp theo % thay đổi 24H do MEXC cung cấp; 5M là chênh lệch giữa hai snapshot thực nếu có lịch sử. Workflow 5 phút có thể bỏ lỡ biến động nhanh. Không phải xác suất pump hay khuyến nghị mua.")
 st.divider()
 
 st.subheader("🔔 MEXC — VỪA VƯỢT +5% / +10% (24H)")
