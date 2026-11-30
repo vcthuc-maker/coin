@@ -1,50 +1,60 @@
 {
-  "collected_at_utc": "2026-11-30T06:08:00+00:00",
-  "universe_size": 872,
+  "collected_at_utc": "2026-11-30T07:09:06+00:00",
+  "universe_size": 882,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "EVAA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 12.6229,
+      "giá": 12.0188,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 163.33,
-      "turnover 24H USDT": 180459191
+      "1H %": -4.79,
+      "24H %": 150.73,
+      "turnover 24H USDT": 183167210
     },
     {
       "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.011294,
+      "giá": 0.012285,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 169.16,
-      "turnover 24H USDT": 7264299
+      "1H %": 8.77,
+      "24H %": 192.77,
+      "turnover 24H USDT": 8192811
     },
     {
       "coin": "EUL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.9553,
+      "giá": 1.1381,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 41.48,
-      "turnover 24H USDT": 676970
+      "1H %": 19.14,
+      "24H %": 68.55,
+      "turnover 24H USDT": 872766
     },
     {
       "coin": "NIUBI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001084,
+      "giá": 0.001071,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 48.08,
-      "turnover 24H USDT": 1832391
+      "1H %": -1.2,
+      "24H %": 46.31,
+      "turnover 24H USDT": 1769119
+    },
+    {
+      "coin": "SWARMS/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.00853,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 37.83,
+      "24H %": 44.67,
+      "turnover 24H USDT": 159803
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
-  "threshold_recent_count": 1
+  "threshold_recent_count": 0
 }
