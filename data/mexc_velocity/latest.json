@@ -1,57 +1,57 @@
 {
-  "collected_at_utc": "2026-11-30T07:09:06+00:00",
-  "universe_size": 882,
-  "history_intervals": 3,
+  "collected_at_utc": "2026-11-30T08:51:08+00:00",
+  "universe_size": 1071,
+  "history_intervals": 2,
   "rows": [
     {
       "coin": "EVAA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 12.0188,
+      "giá": 7.3436,
       "5m %": null,
       "15m %": null,
-      "1H %": -4.79,
-      "24H %": 150.73,
-      "turnover 24H USDT": 183167210
+      "1H %": null,
+      "24H %": 53.2,
+      "turnover 24H USDT": 200155961
     },
     {
       "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.012285,
+      "giá": 0.011986,
       "5m %": null,
       "15m %": null,
-      "1H %": 8.77,
-      "24H %": 192.77,
-      "turnover 24H USDT": 8192811
+      "1H %": null,
+      "24H %": 185.65,
+      "turnover 24H USDT": 9055440
     },
     {
       "coin": "EUL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 1.1381,
+      "giá": 1.1753,
       "5m %": null,
       "15m %": null,
-      "1H %": 19.14,
-      "24H %": 68.55,
-      "turnover 24H USDT": 872766
+      "1H %": null,
+      "24H %": 74.06,
+      "turnover 24H USDT": 1377109
     },
     {
       "coin": "NIUBI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001071,
+      "giá": 0.000945,
       "5m %": null,
       "15m %": null,
-      "1H %": -1.2,
-      "24H %": 46.31,
-      "turnover 24H USDT": 1769119
+      "1H %": null,
+      "24H %": 29.09,
+      "turnover 24H USDT": 1707892
     },
     {
-      "coin": "SWARMS/USDT",
+      "coin": "CASHCAT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00853,
+      "giá": 0.06049,
       "5m %": null,
       "15m %": null,
-      "1H %": 37.83,
-      "24H %": 44.67,
-      "turnover 24H USDT": 159803
+      "1H %": null,
+      "24H %": 32.36,
+      "turnover 24H USDT": 342473
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
