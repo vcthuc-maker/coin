@@ -143,7 +143,7 @@ def run():
     try:
         from mexc_early import scan_early
         early_rows, early_errors, early_count = scan_early(
-            markets, history, limit=48, now=now)
+            markets, history, limit=160, now=now)
     except Exception as exc:
         early_errors.append("1m scan: " + str(exc)[:180])
     quality_rows, quality_errors, quality_checked = [], [], 0
@@ -189,7 +189,7 @@ def run():
         "scanned_1m": early_count,
         "rows": early_rows[:60],
         "errors": early_errors[:25],
-        "notice": "Đọc nến 1 phút đã đóng; chạy lịch 5 phút có thể bỏ qua đợt pump xảy ra giữa các lần quét."
+        "notice": "Đọc nến 1 phút đã đóng trên mẫu tối đa 160 hợp đồng được chọn đa dạng; vẫn không phải toàn bộ hợp đồng. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét."
     }
     payload = {
         "collected_at_utc": datetime.fromtimestamp(now, timezone.utc).isoformat(),
