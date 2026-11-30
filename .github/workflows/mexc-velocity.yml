@@ -8,6 +8,8 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/mexc-velocity.yml'
+      - 'mexc_velocity.py'
+      - 'mexc_early.py'
 
 permissions:
   contents: write
