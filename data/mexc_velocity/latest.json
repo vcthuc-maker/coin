@@ -1,40 +1,50 @@
 {
-  "collected_at_utc": "2026-11-30T02:35:09+00:00",
-  "universe_size": 1058,
+  "collected_at_utc": "2026-11-30T03:35:34+00:00",
+  "universe_size": 1057,
   "history_intervals": 4,
   "rows": [
     {
-      "coin": "EVAA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 10.6168,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 121.48,
-      "turnover 24H USDT": 174233794
-    },
-    {
       "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.014576,
+      "giá": 0.015116,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 247.37,
-      "turnover 24H USDT": 5885066
+      "1H %": 3.7,
+      "24H %": 260.24,
+      "turnover 24H USDT": 6159927
+    },
+    {
+      "coin": "EVAA/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 11.1457,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 4.98,
+      "24H %": 132.52,
+      "turnover 24H USDT": 176824810
+    },
+    {
+      "coin": "BULLA/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.05656,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 13.57,
+      "24H %": 10.59,
+      "turnover 24H USDT": 2002618
     },
     {
       "coin": "NIUBI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001232,
+      "giá": 0.00132,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 68.3,
-      "turnover 24H USDT": 1906477
+      "1H %": 7.14,
+      "24H %": 80.32,
+      "turnover 24H USDT": 1902422
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
-  "threshold_new_count": 5,
-  "threshold_recent_count": 5
+  "threshold_new_count": 0,
+  "threshold_recent_count": 0
 }
