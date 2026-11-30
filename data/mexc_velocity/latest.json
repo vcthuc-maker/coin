@@ -1,47 +1,17 @@
 {
-  "collected_at_utc": "2026-11-30T16:41:05+00:00",
-  "universe_size": 1053,
+  "collected_at_utc": "2026-11-30T17:41:34+00:00",
+  "universe_size": 1054,
   "history_intervals": 3,
   "rows": [
     {
-      "coin": "EVAA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 16.8537,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 14.64,
-      "24H %": 7.86,
-      "turnover 24H USDT": 234455345
-    },
-    {
-      "coin": "MONTRA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03182,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 15.08,
-      "24H %": 7.57,
-      "turnover 24H USDT": 176822
-    },
-    {
-      "coin": "DCTY/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.000839,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 13.69,
-      "24H %": 15.24,
-      "turnover 24H USDT": 264294
-    },
-    {
       "coin": "RT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0005184,
+      "giá": 0.0006999,
       "5m %": null,
       "15m %": null,
-      "1H %": 14.36,
-      "24H %": 14.03,
-      "turnover 24H USDT": 126941
+      "1H %": 35.01,
+      "24H %": 53.95,
+      "turnover 24H USDT": 161247
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
