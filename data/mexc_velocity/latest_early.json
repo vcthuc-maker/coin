@@ -1,18 +1,25 @@
 {
-  "collected_at_utc": "2026-11-30T02:07:30+00:00",
-  "universe_size": 860,
+  "collected_at_utc": "2026-11-30T02:28:35+00:00",
+  "universe_size": 1044,
   "scanned_1m": 48,
   "rows": [],
   "errors": [
-    "GUA_USDT: MEXC API 510",
-    "M_USDT: MEXC API 510",
-    "ROBO_USDT: MEXC API 510",
+    "ASESTOCK_USDT: MEXC API 510",
     "MYX_USDT: MEXC API 510",
-    "ORLYSTOCK_USDT: MEXC API 510",
     "ON_USDT: MEXC API 510",
-    "INNOLUXSTOCK_USDT: MEXC API 510",
+    "POWER_USDT: MEXC API 510",
+    "FOGO_USDT: MEXC API 510",
+    "TRUST_USDT: MEXC API 510",
+    "AT_USDT: MEXC API 510",
+    "XNY_USDT: MEXC API 510",
     "TRADOOR_USDT: MEXC API 510",
-    "WINBONDSTOCK_USDT: MEXC API 510"
+    "ACT_USDT: MEXC API 510",
+    "ELITEMATSTOCK_USDT: MEXC API 510",
+    "MEDIATEKSTOCK_USDT: MEXC API 510",
+    "KINSUSSTOCK_USDT: MEXC API 510",
+    "AVCSTOCK_USDT: MEXC API 510",
+    "AVAAI_USDT: MEXC API 510",
+    "TRIA_USDT: MEXC API 510"
   ],
   "notice": "Đọc nến 1 phút đã đóng; chạy lịch 5 phút có thể bỏ qua đợt pump xảy ra giữa các lần quét."
 }
