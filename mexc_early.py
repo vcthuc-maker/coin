@@ -160,7 +160,7 @@ def scan_early(markets, history, *, limit=24, now=None):
     now = int(time.time()) if now is None else int(now)
     candidates = select_candidates(markets, history, limit=limit)
     results, errors = [], []
-    with ThreadPoolExecutor(max_workers=2) as pool:
+    with ThreadPoolExecutor(max_workers=4) as pool:
         jobs = {pool.submit(fetch_closed_1m, item["native"], now=now): item for item in candidates}
         for future in as_completed(jobs):
             candidate = jobs[future]
