@@ -1,0 +1,284 @@
+"""Unified MEXC Spot + Futures Top-30 gainers radar.
+
+Ranks each market independently by the exchange's rolling 24h percentage change,
+then merges matching base assets for one compact dashboard. Snapshot deltas are
+observed ticker-to-ticker changes, not predictions or trade instructions.
+"""
+from __future__ import annotations
+
+import json
+import os
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+import httpx
+
+from mexc_fast import EXCLUDE as FUTURES_EXCLUDE, get_json as futures_get_json
+
+ROOT = Path(__file__).resolve().parent / "data" / "mexc_top_gainers"
+HISTORY = ROOT / "history.json"
+LATEST = ROOT / "latest.json"
+SPOT_BASE = "https://api.mexc.com"
+MIN_SPOT_TURNOVER = 100_000
+MIN_FUTURES_TURNOVER = 100_000
+MAX_HISTORY = 36
+TOP_N = 30
+COOLDOWN_SECONDS = 45 * 60
+
+
+def _read(path, fallback):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError, TypeError):
+        return fallback
+
+
+def _write(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(path.suffix + ".tmp")
+    tmp.write_text(json.dumps(value, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    tmp.replace(path)
+
+
+def _number(value):
+    try:
+        n = float(value)
+        return n if n == n and abs(n) != float("inf") else None
+    except (TypeError, ValueError):
+        return None
+
+
+def _spot_markets():
+    headers = {"User-Agent": "MEXC-RADAR/1.0"}
+    with httpx.Client(headers=headers, timeout=15) as client:
+        info = client.get(SPOT_BASE + "/api/v3/exchangeInfo")
+        info.raise_for_status()
+        info_data = info.json()
+        allowed = {
+            item.get("symbol") for item in info_data.get("symbols", [])
+            if item.get("status") == "1"
+            and item.get("quoteAsset") == "USDT"
+            and item.get("isSpotTradingAllowed", True)
+        }
+        tick = client.get(SPOT_BASE + "/api/v3/ticker/24hr")
+        tick.raise_for_status()
+        tickers = tick.json()
+
+    rows = {}
+    for item in tickers if isinstance(tickers, list) else [tickers]:
+        symbol = item.get("symbol", "")
+        if not symbol.endswith("USDT") or symbol not in allowed:
+            continue
+        base = symbol[:-4].upper()
+        if not base or base in FUTURES_EXCLUDE:
+            continue
+        price = _number(item.get("lastPrice"))
+        change = _number(item.get("priceChangePercent"))
+        turnover = _number(item.get("quoteVolume"))
+        if price is None or price <= 0 or change is None or turnover is None:
+            continue
+        if turnover < MIN_SPOT_TURNOVER:
+            continue
+        rows[base] = {
+            "market": "SPOT", "coin": base, "pair": symbol,
+            "price": price, "change24_pct": change,
+            "turnover24_usdt": turnover,
+        }
+    return rows
+
+
+def _futures_markets():
+    metadata = futures_get_json("/api/v1/contract/detail")
+    tickers = futures_get_json("/api/v1/contract/ticker")
+    permitted = {
+        item.get("symbol") for item in metadata
+        if str(item.get("state")) == "0"
+        and item.get("quoteCoin") == "USDT"
+        and str(item.get("futureType", 1)) == "1"
+    }
+    rows = {}
+    for item in tickers if isinstance(tickers, list) else [tickers]:
+        pair = item.get("symbol", "")
+        if not pair.endswith("_USDT") or pair not in permitted:
+            continue
+        base = pair[:-5].upper()
+        if not base or base in FUTURES_EXCLUDE:
+            continue
+        price = _number(item.get("lastPrice"))
+        change = _number(item.get("riseFallRate"))
+        turnover = _number(item.get("amount24"))
+        if price is None or price <= 0 or change is None or turnover is None:
+            continue
+        if turnover < MIN_FUTURES_TURNOVER:
+            continue
+        rows[base] = {
+            "market": "FUTURES", "coin": base, "pair": pair,
+            "price": price, "change24_pct": change * 100,
+            "turnover24_usdt": turnover,
+        }
+    return rows
+
+
+def _change_since(history, market, coin, price, now, seconds=300):
+    target = now - seconds
+    candidates = []
+    for snap in history:
+        age = now - int(snap.get("ts", 0))
+        if age <= 0 or abs(age - seconds) > 240:
+            continue
+        old = snap.get("markets", {}).get(market, {}).get(coin)
+        if old and old.get("price", 0) > 0:
+            candidates.append((abs(int(snap["ts"]) - target), old["price"]))
+    if not candidates:
+        return None
+    old_price = min(candidates, key=lambda x: x[0])[1]
+    return round((price / old_price - 1) * 100, 2)
+
+
+def _rank(rows, history, now):
+    ranked = []
+    for market in ("SPOT", "FUTURES"):
+        current = [dict(row) for row in rows.values() if row["market"] == market]
+        current.sort(key=lambda x: (x["change24_pct"], x["turnover24_usdt"]), reverse=True)
+        for rank, row in enumerate(current[:TOP_N], 1):
+            row["rank"] = rank
+            row["change5m_pct"] = _change_since(
+                history, market, row["coin"], row["price"], now
+            )
+            row["phase"] = (
+                "ĐÃ TĂNG NÓNG — CẨN TRỌNG"
+                if row["change24_pct"] >= 25 or
+                   (row["change5m_pct"] is not None and row["change5m_pct"] >= 5)
+                else "TĂNG TỐC"
+                if row["change5m_pct"] is not None and row["change5m_pct"] >= 0.8
+                else "TOP GAINER — THEO DÕI"
+            )
+            ranked.append(row)
+    return ranked
+
+
+def _merged(ranked):
+    grouped = {}
+    for row in ranked:
+        grouped.setdefault(row["coin"], []).append(row)
+    output = []
+    for coin, rows in grouped.items():
+        rows.sort(key=lambda x: x["change24_pct"], reverse=True)
+        output.append({
+            "coin": coin,
+            "markets": " + ".join(sorted({x["market"] for x in rows})),
+            "best_24h_pct": round(max(x["change24_pct"] for x in rows), 2),
+            "best_5m_pct": max(
+                (x["change5m_pct"] for x in rows if x["change5m_pct"] is not None),
+                default=None,
+            ),
+            "best_rank": min(x["rank"] for x in rows),
+            "turnover24_usdt": int(max(x["turnover24_usdt"] for x in rows)),
+            "phase": "ĐÃ TĂNG NÓNG — CẨN TRỌNG"
+                     if any(x["phase"] == "ĐÃ TĂNG NÓNG — CẨN TRỌNG" for x in rows)
+                     else "TĂNG TỐC" if any(x["phase"] == "TĂNG TỐC" for x in rows)
+                     else "TOP GAINER — THEO DÕI",
+            "detail": rows,
+        })
+    return sorted(output, key=lambda x: (x["best_24h_pct"], x["best_5m_pct"] or -999),
+                  reverse=True)
+
+
+def _new_alerts(ranked, previous_latest, now):
+    old_keys = set(previous_latest.get("top_keys", []))
+    old_alerts = previous_latest.get("alert_log", [])
+    alerts = []
+    for row in ranked:
+        key = f'{row["market"]}:{row["coin"]}'
+        newly_ranked = key not in old_keys
+        accelerating = row["change5m_pct"] is not None and row["change5m_pct"] >= 1.0
+        if not newly_ranked and not accelerating:
+            continue
+        if any(a.get("key") == key and now - int(a.get("ts", 0)) < COOLDOWN_SECONDS
+               for a in old_alerts):
+            continue
+        alerts.append({
+            "key": key, "coin": row["coin"], "market": row["market"],
+            "rank": row["rank"], "change24_pct": row["change24_pct"],
+            "change5m_pct": row["change5m_pct"], "price": row["price"],
+            "ts": now,
+            "status": "MỚI VÀO TOP 30" if newly_ranked else "TĂNG TỐC 5 PHÚT",
+        })
+    return alerts
+
+
+def _notify(alerts):
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not alerts or not token or not chat:
+        return "No alerts or Telegram is not configured"
+    sent = 0
+    with httpx.Client(timeout=8) as client:
+        for item in alerts[:20]:
+            msg = (
+                f"📡 MEXC RADAR {item['market']} — {item['coin']}\n"
+                f"{item['status']} | Top {item['rank']}\n"
+                f"24H: {item['change24_pct']:+.2f}% | "
+                f"5M quan sát: {item['change5m_pct'] if item['change5m_pct'] is not None else 'N/A'}%\n"
+                f"Giá: {item['price']} USDT\n"
+                "Theo dõi biến động, không phải khuyến nghị mua."
+            )
+            response = client.post(
+                f"https://api.telegram.org/bot{token}/sendMessage",
+                data={"chat_id": chat, "text": msg},
+            )
+            response.raise_for_status()
+            if not response.json().get("ok"):
+                break
+            sent += 1
+    return f"Telegram alerts sent: {sent}"
+
+
+def run(now=None):
+    now = int(time.time()) if now is None else int(now)
+    spot = _spot_markets()
+    futures = _futures_markets()
+    if not spot and not futures:
+        raise RuntimeError("Both MEXC Spot and Futures returned no eligible USDT markets")
+
+    markets = {"SPOT": spot, "FUTURES": futures}
+    old_history = _read(HISTORY, {"snapshots": []})
+    history = old_history.get("snapshots", []) if isinstance(old_history, dict) else []
+    history = [s for s in history if 0 < now - int(s.get("ts", now)) <= 4 * 3600]
+    history.append({"ts": now, "markets": {
+        market: {coin: {"price": row["price"], "change24_pct": row["change24_pct"]}
+                 for coin, row in values.items()}
+        for market, values in markets.items()
+    }})
+    history = history[-MAX_HISTORY:]
+
+    previous = _read(LATEST, {})
+    ranked = _rank(
+        {f"{market}:{coin}": row for market, values in markets.items()
+         for coin, row in values.items()}, history[:-1], now
+    )
+    merged = _merged(ranked)
+    alerts = _new_alerts(ranked, previous, now)
+    alert_log = (previous.get("alert_log", []) + alerts)[-500:]
+    payload = {
+        "collected_at_utc": datetime.fromtimestamp(now, timezone.utc).isoformat(),
+        "spot_universe": len(spot), "futures_universe": len(futures),
+        "spot_top30": [x for x in ranked if x["market"] == "SPOT"],
+        "futures_top30": [x for x in ranked if x["market"] == "FUTURES"],
+        "merged": merged,
+        "new_alerts": alerts,
+        "alert_log": alert_log,
+        "top_keys": [f'{x["market"]}:{x["coin"]}' for x in ranked],
+        "note": "Top 30 theo % thay đổi 24H của từng thị trường. 5M là chênh lệch snapshot thực; không dự báo pump.",
+    }
+    _write(HISTORY, {"snapshots": history})
+    _write(LATEST, payload)
+    print(_notify(alerts))
+    print(f"MEXC Top Gainers: spot={len(spot)} futures={len(futures)} "
+          f"top30={len(ranked)} merged={len(merged)} new_alerts={len(alerts)}")
+    return payload
+
+
+if __name__ == "__main__":
+    run()
