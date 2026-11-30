@@ -1,87 +1,67 @@
 {
-  "collected_at_utc": "2026-11-30T12:12:32+00:00",
-  "universe_size": 913,
+  "collected_at_utc": "2026-11-30T13:29:59+00:00",
+  "universe_size": 1028,
   "history_intervals": 2,
   "rows": [
     {
       "coin": "EVAA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 11.355,
+      "giá": 11.59,
       "5m %": null,
       "15m %": null,
-      "1H %": 12.62,
-      "24H %": 136.88,
-      "turnover 24H USDT": 218050612
+      "1H %": null,
+      "24H %": 141.79,
+      "turnover 24H USDT": 223450634
     },
     {
       "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.017325,
+      "giá": 0.020127,
       "5m %": null,
       "15m %": null,
-      "1H %": 15.3,
-      "24H %": 312.89,
-      "turnover 24H USDT": 11904507
+      "1H %": null,
+      "24H %": 379.67,
+      "turnover 24H USDT": 13898090
     },
     {
       "coin": "EUL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 1.29,
+      "giá": 1.1652,
       "5m %": null,
       "15m %": null,
-      "1H %": -4.56,
-      "24H %": 91.05,
-      "turnover 24H USDT": 3730209
+      "1H %": null,
+      "24H %": 72.57,
+      "turnover 24H USDT": 4436092
     },
     {
       "coin": "NIUBI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.000991,
+      "giá": 0.000915,
       "5m %": null,
       "15m %": null,
-      "1H %": -6.77,
-      "24H %": 35.38,
-      "turnover 24H USDT": 1520899
+      "1H %": null,
+      "24H %": 25.0,
+      "turnover 24H USDT": 1420128
     },
     {
       "coin": "SWARMS/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00822,
+      "giá": 0.007931,
       "5m %": null,
       "15m %": null,
-      "1H %": -2.86,
-      "24H %": 39.41,
-      "turnover 24H USDT": 406878
+      "1H %": null,
+      "24H %": 34.51,
+      "turnover 24H USDT": 439552
     },
     {
-      "coin": "CASHCAT/USDT",
+      "coin": "VANA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.05933,
+      "giá": 0.6961,
       "5m %": null,
       "15m %": null,
-      "1H %": -7.56,
-      "24H %": 29.82,
-      "turnover 24H USDT": 687391
-    },
-    {
-      "coin": "DCTY/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00076,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 12.76,
-      "24H %": 13.6,
-      "turnover 24H USDT": 212833
-    },
-    {
-      "coin": "RE/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.2796,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 20.15,
-      "24H %": 40.43,
-      "turnover 24H USDT": 603029
+      "1H %": null,
+      "24H %": 29.99,
+      "turnover 24H USDT": 267514
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
