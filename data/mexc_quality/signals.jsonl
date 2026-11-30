@@ -729,3 +729,5 @@
 {"ts": 1796018180, "coin": "XRP/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.9443, "entry_snapshot_price": 0.9436, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
 {"ts": 1796018180, "coin": "MUSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 679.02, "entry_snapshot_price": 679.3, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
 {"ts": 1796018776, "coin": "PEPE/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 3.5313e-06, "entry_snapshot_price": 3.5341e-06, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796018880, "coin": "SOL/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 71.72, "entry_snapshot_price": 71.84, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796018880, "coin": "SKHYNIXSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 903.79, "entry_snapshot_price": 906.31, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
