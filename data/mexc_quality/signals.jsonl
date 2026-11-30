@@ -728,3 +728,4 @@
 {"ts": 1796014135, "coin": "SOXL/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 38.97, "entry_snapshot_price": 39.12, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": 1.1759}, "stale": false}
 {"ts": 1796018180, "coin": "XRP/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.9443, "entry_snapshot_price": 0.9436, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
 {"ts": 1796018180, "coin": "MUSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 679.02, "entry_snapshot_price": 679.3, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796018776, "coin": "PEPE/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 3.5313e-06, "entry_snapshot_price": 3.5341e-06, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
