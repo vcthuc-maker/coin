@@ -1,17 +1,17 @@
 {
-  "collected_at_utc": "2026-11-30T17:41:34+00:00",
-  "universe_size": 1054,
+  "collected_at_utc": "2026-11-30T18:38:10+00:00",
+  "universe_size": 1052,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "RT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0006999,
+      "giá": 0.0006961,
       "5m %": null,
       "15m %": null,
-      "1H %": 35.01,
-      "24H %": 53.95,
-      "turnover 24H USDT": 161247
+      "1H %": -0.54,
+      "24H %": 53.12,
+      "turnover 24H USDT": 193240
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
