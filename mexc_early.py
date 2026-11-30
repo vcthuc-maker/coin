@@ -19,10 +19,12 @@ LATE = "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI"
 MIN_1M_HISTORY = 40
 
 
-def select_candidates(markets, history, limit=24):
-    """Sample liquid, mildly moving and fresh accelerators; no claim of full coverage.
+def select_candidates(markets, history, limit=160):
+    """Diversified 1m sample: liquid, warming, moderate and already-hot contracts.
 
-    Uses the most recent snapshots only; does not select based on future outcomes.
+    The ticker universe is market-wide, but 1m kline requests are bounded to
+    limit to respect API load. Hot contracts are included so they can be
+    explicitly labelled LATE / DO NOT CHASE rather than silently omitted.
     """
     if not markets:
         return []
@@ -30,7 +32,7 @@ def select_candidates(markets, history, limit=24):
     now = int(history[-1]["ts"]) if history else int(time.time())
     candidates = []
     for symbol, (price, turnover, ch24) in markets.items():
-        if ch24 >= 30 or ch24 < -20 or turnover < 100_000:
+        if ch24 < -20 or turnover < 100_000:
             continue
         ref = _reference(history, symbol, now, 5/60, 3*60) if history else None
         change5 = 100 * (price/ref - 1) if ref else None
@@ -41,19 +43,24 @@ def select_candidates(markets, history, limit=24):
         })
     if not candidates:
         return []
-    # Fixed shares to retain small but active names without scanning every symbol.
+    # Reserve capacity for early movers AND the strongest gainers. This prevents
+    # very large 24h movers from disappearing before the late/chasing guard runs.
     warming = sorted(
         [x for x in candidates if x["change5_snapshot"] is not None
          and .05 <= x["change5_snapshot"] <= 3],
         key=lambda x: x["change5_snapshot"], reverse=True,
-    )[:max(1, limit // 2)]
+    )[:max(1, limit // 3)]
     liquid = sorted(candidates, key=lambda x: x["turnover24"], reverse=True)[:max(1, limit // 4)]
     moderate = sorted(
         [x for x in candidates if -2 <= x["change24"] <= 10],
         key=lambda x: x["change24"], reverse=True,
-    )[:limit]
+    )[:max(1, limit // 4)]
+    hot = sorted(
+        [x for x in candidates if x["change24"] > 10],
+        key=lambda x: (x["change24"], x["turnover24"]), reverse=True,
+    )[:max(1, limit // 3)]
     pooled = {}
-    for item in warming + liquid + moderate:
+    for item in warming + liquid + moderate + hot:
         pooled.setdefault(item["native"], item)
     return list(pooled.values())[:limit]
 
@@ -160,7 +167,7 @@ def scan_early(markets, history, *, limit=24, now=None):
     now = int(time.time()) if now is None else int(now)
     candidates = select_candidates(markets, history, limit=limit)
     results, errors = [], []
-    with ThreadPoolExecutor(max_workers=4) as pool:
+    with ThreadPoolExecutor(max_workers=8) as pool:
         jobs = {pool.submit(fetch_closed_1m, item["native"], now=now): item for item in candidates}
         for future in as_completed(jobs):
             candidate = jobs[future]
