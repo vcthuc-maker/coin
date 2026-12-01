@@ -738,3 +738,6 @@
 {"ts": 1796032960, "coin": "XRP/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.9338, "entry_snapshot_price": 0.9336, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": 0.9212}, "stale": false}
 {"ts": 1796067839, "coin": "SOL/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 70.3, "entry_snapshot_price": 70.33, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
 {"ts": 1796084149, "coin": "SILVER/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 42.97, "entry_snapshot_price": 42.99, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
+{"ts": 1796097805, "coin": "XAUT/USDT", "trạng thái": "0. MỚI PHÁ NỀN — QUAN SÁT", "signal_close_5m": 3633.34, "entry_snapshot_price": 3632.5, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796097805, "coin": "XRP/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.9567, "entry_snapshot_price": 0.956, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796097805, "coin": "SILVER/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 43.69, "entry_snapshot_price": 43.7, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
