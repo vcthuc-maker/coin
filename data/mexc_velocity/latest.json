@@ -1,37 +1,37 @@
 {
-  "collected_at_utc": "2026-12-01T20:59:19+00:00",
-  "universe_size": 1058,
+  "collected_at_utc": "2026-12-01T22:36:25+00:00",
+  "universe_size": 1044,
   "history_intervals": 2,
   "rows": [
     {
       "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.023099,
+      "giá": 0.027829,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 60.14,
-      "turnover 24H USDT": 14656224
+      "24H %": 92.93,
+      "turnover 24H USDT": 17355390
     },
     {
       "coin": "CLAUDIA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0144,
+      "giá": 0.0131,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 104.08,
-      "turnover 24H USDT": 1661653
+      "24H %": 85.65,
+      "turnover 24H USDT": 1986875
     },
     {
-      "coin": "SI/USDT",
+      "coin": "GTLBSTOCK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.015175,
+      "giá": 60.28,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 27.01,
-      "turnover 24H USDT": 860216
+      "24H %": 29.27,
+      "turnover 24H USDT": 440218
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
