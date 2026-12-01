@@ -1,57 +1,57 @@
 {
-  "collected_at_utc": "2026-12-01T06:15:43+00:00",
-  "universe_size": 997,
+  "collected_at_utc": "2026-12-01T08:42:53+00:00",
+  "universe_size": 1057,
   "history_intervals": 1,
   "rows": [
     {
       "coin": "RIVER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 1.172,
+      "giá": 1.0779,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 108.8,
-      "turnover 24H USDT": 16158171
-    },
-    {
-      "coin": "BTW/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 2.1614,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 28.01,
-      "turnover 24H USDT": 9961809
+      "24H %": 92.03,
+      "turnover 24H USDT": 18231153
     },
     {
       "coin": "RT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0008402,
+      "giá": 0.0008991,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 84.82,
-      "turnover 24H USDT": 386337
+      "24H %": 97.77,
+      "turnover 24H USDT": 420601
     },
     {
       "coin": "DCTY/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001075,
+      "giá": 0.000999,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 47.66,
-      "turnover 24H USDT": 479145
+      "24H %": 37.22,
+      "turnover 24H USDT": 527303
     },
     {
       "coin": "NES/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.3558,
+      "giá": 0.3273,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 39.31,
-      "turnover 24H USDT": 383679
+      "24H %": 28.15,
+      "turnover 24H USDT": 426660
+    },
+    {
+      "coin": "KNTQ/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.3008,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 29.43,
+      "turnover 24H USDT": 208876
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
