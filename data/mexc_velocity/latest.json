@@ -1,69 +1,8 @@
 {
-  "collected_at_utc": "2026-12-02T15:42:54+00:00",
-  "universe_size": 1056,
-  "history_intervals": 1,
-  "rows": [
-    {
-      "coin": "FIGHT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.02275,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 57.72,
-      "turnover 24H USDT": 30133818
-    },
-    {
-      "coin": "CLAUDIA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01431,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 102.8,
-      "turnover 24H USDT": 3774257
-    },
-    {
-      "coin": "MEME/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0005883,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 100.17,
-      "turnover 24H USDT": 8700426
-    },
-    {
-      "coin": "SI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01525,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 27.64,
-      "turnover 24H USDT": 1227068
-    },
-    {
-      "coin": "AGT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.02096,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 26.11,
-      "turnover 24H USDT": 2230582
-    },
-    {
-      "coin": "DCTY/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00159,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 73.01,
-      "turnover 24H USDT": 701295
-    }
-  ],
+  "collected_at_utc": "2026-12-02T17:36:16+00:00",
+  "universe_size": 1055,
+  "history_intervals": 2,
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
