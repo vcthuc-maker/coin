@@ -1,47 +1,67 @@
 {
-  "collected_at_utc": "2026-12-02T04:36:03+00:00",
-  "universe_size": 1045,
+  "collected_at_utc": "2026-12-02T06:45:43+00:00",
+  "universe_size": 1049,
   "history_intervals": 1,
   "rows": [
     {
       "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.024982,
+      "giá": 0.027476,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 73.19,
-      "turnover 24H USDT": 23275425
+      "24H %": 90.48,
+      "turnover 24H USDT": 24874549
     },
     {
       "coin": "CLAUDIA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0155,
+      "giá": 0.014865,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 119.67,
-      "turnover 24H USDT": 2612488
+      "24H %": 110.67,
+      "turnover 24H USDT": 2862667
+    },
+    {
+      "coin": "SI/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.017005,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 42.33,
+      "turnover 24H USDT": 1107162
     },
     {
       "coin": "BULLA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.05716,
+      "giá": 0.05845,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 26.9,
-      "turnover 24H USDT": 1145314
+      "24H %": 29.77,
+      "turnover 24H USDT": 1325721
+    },
+    {
+      "coin": "DCTY/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.001226,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 33.4,
+      "turnover 24H USDT": 530340
     },
     {
       "coin": "GTLBSTOCK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 61.97,
+      "giá": 61.85,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 32.89,
-      "turnover 24H USDT": 607944
+      "24H %": 32.63,
+      "turnover 24H USDT": 637342
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
