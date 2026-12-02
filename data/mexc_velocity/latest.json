@@ -1,37 +1,37 @@
 {
-  "collected_at_utc": "2026-12-01T22:36:25+00:00",
-  "universe_size": 1044,
+  "collected_at_utc": "2026-12-02T00:12:45+00:00",
+  "universe_size": 960,
   "history_intervals": 2,
   "rows": [
     {
       "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.027829,
+      "giá": 0.025587,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 92.93,
-      "turnover 24H USDT": 17355390
+      "24H %": 77.39,
+      "turnover 24H USDT": 20509615
     },
     {
       "coin": "CLAUDIA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0131,
+      "giá": 0.012801,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 85.65,
-      "turnover 24H USDT": 1986875
+      "24H %": 81.42,
+      "turnover 24H USDT": 2145588
     },
     {
       "coin": "GTLBSTOCK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 60.28,
+      "giá": 60.66,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 29.27,
-      "turnover 24H USDT": 440218
+      "24H %": 30.08,
+      "turnover 24H USDT": 510756
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
