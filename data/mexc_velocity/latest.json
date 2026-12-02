@@ -1,8 +1,19 @@
 {
-  "collected_at_utc": "2026-12-02T17:36:16+00:00",
-  "universe_size": 1055,
+  "collected_at_utc": "2026-12-02T19:29:15+00:00",
+  "universe_size": 1044,
   "history_intervals": 2,
-  "rows": [],
+  "rows": [
+    {
+      "coin": "MARSCOIN/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.04778,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 32.79,
+      "turnover 24H USDT": 1263657
+    }
+  ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
