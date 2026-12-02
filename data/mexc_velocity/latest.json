@@ -1,67 +1,77 @@
 {
-  "collected_at_utc": "2026-12-02T09:15:40+00:00",
-  "universe_size": 983,
+  "collected_at_utc": "2026-12-02T11:29:52+00:00",
+  "universe_size": 1036,
   "history_intervals": 1,
   "rows": [
     {
-      "coin": "FIGHT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.02611,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 81.01,
-      "turnover 24H USDT": 25837832
-    },
-    {
       "coin": "EVAA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 18.7715,
+      "giá": 20.4305,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 25.4,
-      "turnover 24H USDT": 132488127
+      "24H %": 36.48,
+      "turnover 24H USDT": 146852961
+    },
+    {
+      "coin": "FIGHT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.027235,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 88.81,
+      "turnover 24H USDT": 27116031
     },
     {
       "coin": "CLAUDIA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.015632,
+      "giá": 0.014812,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 121.54,
-      "turnover 24H USDT": 3087740
+      "24H %": 109.92,
+      "turnover 24H USDT": 3301646
     },
     {
       "coin": "SI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.018126,
+      "giá": 0.017458,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 51.72,
-      "turnover 24H USDT": 1194654
+      "24H %": 46.12,
+      "turnover 24H USDT": 1275876
+    },
+    {
+      "coin": "MEME/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.0006323,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 115.14,
+      "turnover 24H USDT": 2015942
     },
     {
       "coin": "DCTY/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001216,
+      "giá": 0.001152,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 32.31,
-      "turnover 24H USDT": 529956
+      "24H %": 25.35,
+      "turnover 24H USDT": 527094
     },
     {
       "coin": "GTLBSTOCK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 60.87,
+      "giá": 59.86,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 30.53,
-      "turnover 24H USDT": 655477
+      "24H %": 28.37,
+      "turnover 24H USDT": 720001
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
