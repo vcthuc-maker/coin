@@ -1,37 +1,57 @@
 {
-  "collected_at_utc": "2026-12-03T12:50:03+00:00",
-  "universe_size": 1062,
+  "collected_at_utc": "2026-12-03T15:10:57+00:00",
+  "universe_size": 994,
   "history_intervals": 1,
   "rows": [
     {
-      "coin": "RIVER/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 1.02,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 36.18,
-      "turnover 24H USDT": 40454270
-    },
-    {
       "coin": "STRK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03323,
+      "giá": 0.03766,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 26.88,
-      "turnover 24H USDT": 5028625
+      "24H %": 43.79,
+      "turnover 24H USDT": 10277157
     },
     {
       "coin": "ALGO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.104,
+      "giá": 0.105,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 29.56,
-      "turnover 24H USDT": 7025579
+      "24H %": 30.8,
+      "turnover 24H USDT": 10427837
+    },
+    {
+      "coin": "STONK/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.06025,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 26.41,
+      "turnover 24H USDT": 1290060
+    },
+    {
+      "coin": "NAORIS/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.03549,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 25.31,
+      "turnover 24H USDT": 389569
+    },
+    {
+      "coin": "LSCCSTOCK/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 150.02,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 26.71,
+      "turnover 24H USDT": 106378
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
