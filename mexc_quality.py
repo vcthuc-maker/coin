@@ -119,84 +119,55 @@ def analyze(market, candles, now=None):
     }
 
 
-def scan_quality(markets, history, now, *, limit=30):
-    """Sample diverse candidates to control API load. Not full-market verification."""
+def scan_quality(markets, history, now, *, limit=160):
+    """Rotate 5m candle analysis across the full eligible Futures universe.
+
+    All-market tickers are observed every run; closed 5m candles are inspected
+    in fair rotating batches. Hourly history is fetched only for actual 5m
+    candidates, reducing API load while retaining the 48h late-move guard.
+    """
     from mexc_early import select_candidates
     from mexc_fast import get_json
     from mexc_fresh import hourly_context, fresh_breakout, apply_48h_guard, FRESH, LATE48
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
-    # Detect compressed / quiet names as well as mild accelerators.
-    picks = select_candidates(markets, history, limit=limit)
-    quiet = sorted(
-        [{"native": symbol, "coin": symbol[:-5]+"/USDT",
-          "change24": values[2], "turnover24": values[1]}
-         for symbol, values in markets.items()
-         if -5 <= values[2] <= 5 and values[1] >= 100000],
-        key=lambda x: x["turnover24"], reverse=True,
-    )[:max(5, limit//3)]
-    pick_by_sym = {x["native"]: x for x in quiet}
-    for x in picks:
-        pick_by_sym.setdefault(x["native"], x)
-    # Reserve slots for active 24H movers to flag already-rallied coins.
-    # Other slots keep preparation candidates ahead of recent gainers.
-    movers = sorted(
-        [{"native": sym, "coin": sym[:-5]+"/USDT",
-          "change24": values[2], "turnover24": values[1]}
-         for sym, values in markets.items()
-         if 6 <= values[2] <= 40 and values[1] >= 100000],
-        key=lambda x: x["change24"], reverse=True
-    )[:max(4, limit//4)]
-    chosen = list(pick_by_sym.values())[:max(1, limit-len(movers))]
-    seen = {x["native"] for x in chosen}
-    for item in movers:
-        if item["native"] not in seen and len(chosen) < limit:
-            chosen.append(item)
-            seen.add(item["native"])
+    chosen = select_candidates(markets, history, limit=limit)
     errors, rows = [], []
+
     def fetch(item):
-        raw = get_json("/api/v1/contract/kline/"+item["native"],
-                       {"interval":"Min5", "start": now-110*300, "end": now})
+        raw = get_json("/api/v1/contract/kline/" + item["native"],
+                       {"interval": "Min5", "start": now-110*300, "end": now})
         ts = raw.get("time", [])
         frame = pd.DataFrame([{
             "t": int(t), "open": float(raw["open"][i]), "high": float(raw["high"][i]),
             "low": float(raw["low"][i]), "close": float(raw["close"][i]),
-            "amount": float(raw["amount"][i])} for i,t in enumerate(ts)])
+            "amount": float(raw["amount"][i])} for i, t in enumerate(ts)])
         if frame.empty:
             return None
-        frame = frame[frame["t"] + 300 <= now]
-        # Hourly candles are essential: 24H percentage alone misses 2-day rallies.
-        long_raw = get_json("/api/v1/contract/kline/"+item["native"],
-                            {"interval":"Min60","start":now-58*3600,"end":now})
-        times = long_raw.get("time", [])
-        hourly = pd.DataFrame([{
-            "t":int(t), "high":float(long_raw["high"][i]),
-            "low":float(long_raw["low"][i]),
-            "close":float(long_raw["close"][i])
-        } for i,t in enumerate(times)], columns=["t","high","low","close"])
-        hourly = hourly[hourly["t"] + 3600 <= now] if not hourly.empty else hourly
+        frame = frame[frame["t"] + 300 <= now].sort_values("t").drop_duplicates("t")
         if len(frame) < 70:
             return None
-        current_price = float(frame.sort_values("t")["close"].iloc[-1])
-        context = hourly_context(hourly, current_price, now=now)
-        if context is None:
-            return None
-        # First closed 5m breakout is eligible before the 2-bar hold classification.
+
+        # Only retrieve 48h context after a genuine closed-candle setup exists.
         first = fresh_breakout(item, frame, now=now)
         row = first if first is not None else analyze(item, frame, now=now)
-        if row is None and context["late"]:
-            # Diagnose late coins even when they have no compression setup.
-            row = {
-                "coin":item["coin"],"trạng thái":LATE48,"giá":round(current_price,12),
-                "nén (phút)":None,"biên nén %":None,"RVOL 5m":None,
-                "đến đỉnh nền %":None,"tăng từ đáy 1H %":None,
-                "giá so EMA20 %":None,"râu trên %":None,"số nến giữ nền":None,
-                "24H %":float(item["change24"]),
-                "lý do":"Đã tăng mạnh nhiều giờ; không phải tín hiệu vào sớm",
-                "nến cuối UTC":pd.to_datetime(int(frame["t"].max()),unit="s",utc=True).strftime("%Y-%m-%d %H:%M")
-            }
+        if row is None:
+            return None
+
+        long_raw = get_json("/api/v1/contract/kline/" + item["native"],
+                            {"interval": "Min60", "start": now-58*3600, "end": now})
+        times = long_raw.get("time", [])
+        hourly = pd.DataFrame([{
+            "t": int(t), "high": float(long_raw["high"][i]),
+            "low": float(long_raw["low"][i]), "close": float(long_raw["close"][i])
+        } for i, t in enumerate(times)], columns=["t", "high", "low", "close"])
+        hourly = hourly[hourly["t"] + 3600 <= now] if not hourly.empty else hourly
+        context = hourly_context(hourly, float(frame["close"].iloc[-1]), now=now)
+        if context is None:
+            return None
         return apply_48h_guard(row, context)
-    with ThreadPoolExecutor(max_workers=2) as pool:
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
         futures = {pool.submit(fetch, item): item for item in chosen}
         for future in as_completed(futures):
             try:
