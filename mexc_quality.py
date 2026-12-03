@@ -89,7 +89,7 @@ def analyze(market, candles, now=None):
                  -.8 <= distance_to_base <= 2.0 and
                  -.8 <= ema_gap <= 1.8 and trend_slope >= -.3 and
                  extended <= 2.5 and ch24 < 12 and
-                 upper_wick < 45 and rvol < 3.0)
+                 upper_wick < 55 and rvol < 3.0)
     flag_hold = (is_compressed and closes_above >= 2 and held >= 2 and
                  1.2 <= rvol <= 3.8 and
                  0 <= (price / high_base - 1) * 100 <= 2.0 and
