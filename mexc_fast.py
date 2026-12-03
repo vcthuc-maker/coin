@@ -8,6 +8,7 @@ from __future__ import annotations
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
 import time
+import threading
 
 import httpx
 import numpy as np
@@ -21,18 +22,40 @@ EXCLUDE = {"SNDK", "NVDA", "NVIDIA", "TSLA", "AAPL", "MSFT", "AMZN",
            "UKOIL", "USOIL", "SNDKSTOCK", "SNOWSTOCK", "SKHYSTOCK"}
 
 
+# Shared pacing for all Futures public requests within this process.
+_request_lock = threading.Lock()
+_next_request = 0.0
+
+def _pace(delay=0):
+    global _next_request
+    with _request_lock:
+        if delay:
+            _next_request = max(_next_request, time.monotonic() + delay)
+            return
+        time.sleep(max(0.0, _next_request - time.monotonic()))
+        _next_request = time.monotonic() + 0.35
+
 def get_json(path, params=None, timeout=12):
     with httpx.Client(headers={"User-Agent": "PrePumpScanner-FastMover/1.0"},
                       timeout=timeout) as client:
-        resp = client.get(BASE + path, params=params)
-        if resp.status_code in (403, 451, 429):
-            raise RuntimeError(f"MEXC HTTP {resp.status_code}: không truy cập được API")
-        resp.raise_for_status()
-        obj = resp.json()
-        if not isinstance(obj, dict) or not obj.get("success"):
-            raise RuntimeError(f"MEXC API {obj.get('code') if isinstance(obj, dict) else 'invalid'}")
-        return obj["data"]
-
+        for attempt in range(3):
+            _pace()
+            resp = client.get(BASE + path, params=params)
+            if resp.status_code in (403, 451):
+                raise RuntimeError(f"MEXC HTTP {resp.status_code}: không truy cập được API")
+            if resp.status_code == 429:
+                _pace(60)
+                raise RuntimeError("MEXC HTTP 429: rate limited")
+            resp.raise_for_status()
+            obj = resp.json()
+            if isinstance(obj, dict) and obj.get("success"):
+                return obj["data"]
+            code = str(obj.get("code")) if isinstance(obj, dict) else "invalid"
+            if code in ("510", "501"):
+                _pace(2 ** (attempt + 1))
+                if attempt < 2:
+                    continue
+            raise RuntimeError(f"MEXC API {code}")
 
 def universe(min_turnover_usdt=250_000, max_candidates=45):
     metadata = get_json("/api/v1/contract/detail")
