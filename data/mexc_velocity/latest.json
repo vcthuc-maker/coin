@@ -1,50 +1,60 @@
 {
-  "collected_at_utc": "2026-12-03T00:26:23+00:00",
-  "universe_size": 1035,
-  "history_intervals": 3,
+  "collected_at_utc": "2026-12-03T01:12:35+00:00",
+  "universe_size": 955,
+  "history_intervals": 4,
   "rows": [
     {
-      "coin": "SI/USDT",
+      "coin": "RIVER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.019539,
+      "giá": 1.0319,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 28.18,
-      "turnover 24H USDT": 1491252
+      "1H %": 13.86,
+      "24H %": 37.77,
+      "turnover 24H USDT": 12128946
     },
     {
       "coin": "MARSCOIN/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.04807,
+      "giá": 0.04635,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 33.6,
-      "turnover 24H USDT": 2119575
+      "1H %": -2.63,
+      "24H %": 28.82,
+      "turnover 24H USDT": 2268985
     },
     {
       "coin": "BILL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.005804,
+      "giá": 0.005773,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 29.2,
-      "turnover 24H USDT": 846677
+      "1H %": 1.71,
+      "24H %": 28.51,
+      "turnover 24H USDT": 890055
     },
     {
       "coin": "STONK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0627,
+      "giá": 0.06654,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 31.55,
-      "turnover 24H USDT": 653466
+      "1H %": 5.49,
+      "24H %": 39.61,
+      "turnover 24H USDT": 696404
+    },
+    {
+      "coin": "FIONA/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.000449,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 7.16,
+      "24H %": 25.77,
+      "turnover 24H USDT": 141314
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
-  "threshold_new_count": 4,
+  "threshold_new_count": 0,
   "threshold_recent_count": 4
 }
