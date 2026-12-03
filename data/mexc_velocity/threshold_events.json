@@ -178,5 +178,53 @@
     "lúc UTC": "2026-12-03T09:31:03+00:00",
     "ts": 1796290263,
     "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "RENESASSTOCK/USDT",
+    "symbol": "RENESASSTOCK_USDT",
+    "mốc": 5,
+    "giá lần đầu": 18.45,
+    "tăng 24H %": 5.18,
+    "tăng từ snapshot trước %": 0.22,
+    "turnover 24H USDT": 166078,
+    "lúc UTC": "2026-12-03T09:40:57+00:00",
+    "ts": 1796290857,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "ASESTOCK/USDT",
+    "symbol": "ASESTOCK_USDT",
+    "mốc": 5,
+    "giá lần đầu": 17.72,
+    "tăng 24H %": 5.1,
+    "tăng từ snapshot trước %": 0.4,
+    "turnover 24H USDT": 135334,
+    "lúc UTC": "2026-12-03T09:40:57+00:00",
+    "ts": 1796290857,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "IBMSTOCK/USDT",
+    "symbol": "IBMSTOCK_USDT",
+    "mốc": 5,
+    "giá lần đầu": 264.18,
+    "tăng 24H %": 5.46,
+    "tăng từ snapshot trước %": 0.6,
+    "turnover 24H USDT": 239205,
+    "lúc UTC": "2026-12-03T09:40:57+00:00",
+    "ts": 1796290857,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "NAORIS/USDT",
+    "symbol": "NAORIS_USDT",
+    "mốc": 10,
+    "giá lần đầu": 0.0314,
+    "tăng 24H %": 10.87,
+    "tăng từ snapshot trước %": 3.7,
+    "turnover 24H USDT": 285792,
+    "lúc UTC": "2026-12-03T09:40:57+00:00",
+    "ts": 1796290857,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
   }
 ]

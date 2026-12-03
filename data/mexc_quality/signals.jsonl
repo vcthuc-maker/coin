@@ -791,3 +791,9 @@
 {"ts": 1796290263, "coin": "SIGN/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.008613, "entry_snapshot_price": 0.008609, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
 {"ts": 1796290263, "coin": "SKINNOVSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 73.44, "entry_snapshot_price": 73.41, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
 {"ts": 1796290263, "coin": "GDX/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 79.82, "entry_snapshot_price": 79.92, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796290857, "coin": "FF/USDT", "trạng thái": "0. MỚI PHÁ NỀN — QUAN SÁT", "signal_close_5m": 0.08485, "entry_snapshot_price": 0.08532, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796290857, "coin": "USDC/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 1.00096, "entry_snapshot_price": 1.00095, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796290857, "coin": "US30/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 50998.83, "entry_snapshot_price": 50992.37, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796290857, "coin": "AAPLSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 350.05, "entry_snapshot_price": 349.97, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796290857, "coin": "PAXG/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 3658.8, "entry_snapshot_price": 3659.11, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796290857, "coin": "UNITREE/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 110.88, "entry_snapshot_price": 110.97, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
