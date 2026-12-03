@@ -150,7 +150,7 @@ def run():
     try:
         from mexc_quality import scan_quality
         quality_rows, quality_errors, quality_checked = scan_quality(
-            markets, history, now, limit=30)
+            markets, history, now, limit=80)
     except Exception as exc:
         quality_errors.append("5m preparation scan: " + str(exc)[:180])
     quality_payload = {
