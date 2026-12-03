@@ -428,6 +428,7 @@ _pm1, _pm2, _pm3 = st.columns(3)
 _pm1.metric("Hợp đồng có dữ liệu", int(_quality_main.get("universe_size", 0)))
 _pm2.metric("Mẫu phân tích nền 5M", int(_quality_main.get("scanned_5m", 0)))
 _pm3.metric("Mẫu phân tích động lượng 1M", int(_early_main.get("scanned_1m", 0)))
+st.caption(f"Quét xoay vòng toàn bộ thị trường: 5M dự kiến phủ hết sau {_quality_main.get('estimated_full_cycle_minutes', '—')} phút; 1M dự kiến phủ hết sau {_early_main.get('estimated_full_cycle_minutes', '—')} phút. Mỗi lượt không thể gọi mọi nến của mọi hợp đồng cùng lúc.")
 st.caption("Nền 5M: " + (f"cập nhật {str(_qstamp)[:19]} UTC" if pd.notna(_qstamp) else "chưa có dữ liệu") +
            (" · ĐANG CẬP NHẬT" if _qfresh else " · DỮ LIỆU CŨ / KHÔNG DÙNG LÀM TÍN HIỆU") +
            " | Động lượng 1M: " +
