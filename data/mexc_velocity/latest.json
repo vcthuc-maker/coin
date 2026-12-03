@@ -1,60 +1,60 @@
 {
-  "collected_at_utc": "2026-12-03T01:12:35+00:00",
-  "universe_size": 955,
-  "history_intervals": 4,
+  "collected_at_utc": "2026-12-03T03:44:34+00:00",
+  "universe_size": 1051,
+  "history_intervals": 1,
   "rows": [
     {
       "coin": "RIVER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 1.0319,
+      "giá": 1.1267,
       "5m %": null,
       "15m %": null,
-      "1H %": 13.86,
-      "24H %": 37.77,
-      "turnover 24H USDT": 12128946
+      "1H %": null,
+      "24H %": 50.42,
+      "turnover 24H USDT": 22431226
     },
     {
       "coin": "MARSCOIN/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.04635,
+      "giá": 0.04568,
       "5m %": null,
       "15m %": null,
-      "1H %": -2.63,
-      "24H %": 28.82,
-      "turnover 24H USDT": 2268985
+      "1H %": null,
+      "24H %": 26.95,
+      "turnover 24H USDT": 2395693
     },
     {
       "coin": "BILL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.005773,
+      "giá": 0.005944,
       "5m %": null,
       "15m %": null,
-      "1H %": 1.71,
-      "24H %": 28.51,
-      "turnover 24H USDT": 890055
+      "1H %": null,
+      "24H %": 32.32,
+      "turnover 24H USDT": 1017837
     },
     {
       "coin": "STONK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.06654,
+      "giá": 0.07243,
       "5m %": null,
       "15m %": null,
-      "1H %": 5.49,
-      "24H %": 39.61,
-      "turnover 24H USDT": 696404
+      "1H %": null,
+      "24H %": 51.97,
+      "turnover 24H USDT": 994874
     },
     {
       "coin": "FIONA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.000449,
+      "giá": 0.000479,
       "5m %": null,
       "15m %": null,
-      "1H %": 7.16,
-      "24H %": 25.77,
-      "turnover 24H USDT": 141314
+      "1H %": null,
+      "24H %": 34.17,
+      "turnover 24H USDT": 145427
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
-  "threshold_recent_count": 4
+  "threshold_recent_count": 0
 }
