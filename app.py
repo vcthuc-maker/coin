@@ -17,7 +17,7 @@ from signal_archive import load_signals, tracking_table
 from confirmation import confirmation_table
 from simple_view import three_state_view, DOWN, RECOVER, BREAK
 from mexc_fast import scan_fast
-from mexc_velocity import read_latest, read_early_latest, read_quality_latest, MAX_LAG_SECONDS
+from mexc_velocity import read_latest as _local_velocity, read_early_latest as _local_early, read_quality_latest as _local_quality, MAX_LAG_SECONDS
 from mexc_outcomes import read_events, outcomes_table, simple_summary
 from validation_v3 import (
     collect_events, temporal_split, report_rows, report_groups, evaluate, summarize,
@@ -355,321 +355,359 @@ if st.button("🔄 QUÉT NGAY", type="primary"):
         st.session_state["status"] = status
         st.session_state["scan_time"] = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
-st.subheader("📡 MEXC RADAR — SPOT + FUTURES TOP 30")
-st.caption("Gom 30 mã tăng 24H mạnh nhất của Spot và 30 mã Futures USDT vào một bảng theo dõi. Coin trùng được hợp nhất; thứ hạng vẫn giữ riêng theo từng thị trường.")
-from pathlib import Path as _Path
-import json as _top_json
-_top_path = _Path(__file__).resolve().parent / "data" / "mexc_top_gainers" / "latest.json"
-try:
-    _top_data = _top_json.loads(_top_path.read_text(encoding="utf-8"))
-except (OSError, ValueError):
-    _top_data = None
-if _top_data is None:
-    st.info("Chưa có dữ liệu Top Gainers. Chạy workflow MEXC five-minute price acceleration watch để tạo snapshot đầu tiên.")
-else:
-    _top_time = pd.to_datetime(_top_data.get("collected_at_utc"), utc=True, errors="coerce")
-    _top_age = ((pd.Timestamp.now(tz="UTC") - _top_time).total_seconds()
-                if pd.notna(_top_time) else float("inf"))
-    st.caption(f"Snapshot UTC: {str(_top_time)[:19]} | Spot đủ điều kiện: {_top_data.get('spot_universe', 0)} | Futures đủ điều kiện: {_top_data.get('futures_universe', 0)}")
-    if _top_age < 0 or _top_age > 660:
-        st.error("Dữ liệu Top Gainers đã cũ hơn 11 phút hoặc thời gian không hợp lệ. Không dùng làm tín hiệu hiện hành.")
-    _new_top_alerts = pd.DataFrame(_top_data.get("new_alerts", []))
-    if not _new_top_alerts.empty:
-        st.markdown("**🆕 Mới vào Top 30 / tăng tốc 5 phút**")
-        st.dataframe(_new_top_alerts[["market", "coin", "rank", "status", "change24_pct", "change5m_pct", "price"]].head(20),
-                     hide_index=True, use_container_width=True)
-    _spot_top = pd.DataFrame(_top_data.get("spot_top30", []))
-    _futures_top = pd.DataFrame(_top_data.get("futures_top30", []))
-    _merged_top = pd.DataFrame(_top_data.get("merged", []))
-    _m1, _m2, _m3 = st.columns(3)
-    _m1.metric("Spot Top 30", len(_spot_top))
-    _m2.metric("Futures Top 30", len(_futures_top))
-    _m3.metric("Coin sau khi gộp trùng", len(_merged_top))
-    _tab_spot, _tab_futures, _tab_merged = st.tabs(["SPOT TOP 30", "FUTURES TOP 30", "GỘP COIN TRÙNG"])
-    _show_cols = ["rank", "coin", "change24_pct", "change5m_pct", "price", "turnover24_usdt", "phase"]
-    with _tab_spot:
-        if _spot_top.empty:
-            st.info("Spot chưa có mã đạt điều kiện thanh khoản.")
-        else:
-            st.dataframe(_spot_top[[c for c in _show_cols if c in _spot_top.columns]],
-                         hide_index=True, use_container_width=True)
-    with _tab_futures:
-        if _futures_top.empty:
-            st.info("Futures chưa có mã đạt điều kiện thanh khoản.")
-        else:
-            st.dataframe(_futures_top[[c for c in _show_cols if c in _futures_top.columns]],
-                         hide_index=True, use_container_width=True)
-    with _tab_merged:
-        if _merged_top.empty:
-            st.info("Chưa có coin để hợp nhất.")
-        else:
-            _merged_cols = ["coin", "markets", "best_24h_pct", "best_5m_pct", "best_rank", "turnover24_usdt", "phase"]
-            st.dataframe(_merged_top[[c for c in _merged_cols if c in _merged_top.columns]],
-                         hide_index=True, use_container_width=True)
-    st.download_button("📥 Tải MEXC Spot + Futures Top 30 (CSV)",
-                       pd.concat([_spot_top.assign(market="SPOT"), _futures_top.assign(market="FUTURES")], ignore_index=True).to_csv(index=False).encode("utf-8-sig"),
-                       file_name="mexc_spot_futures_top30.csv", mime="text/csv")
-st.caption("Top 30 được xếp theo % thay đổi 24H do MEXC cung cấp; 5M là chênh lệch giữa hai snapshot thực nếu có lịch sử. Workflow 5 phút có thể bỏ lỡ biến động nhanh. Không phải xác suất pump hay khuyến nghị mua.")
-st.divider()
+@st.cache_data(ttl=45, show_spinner=False)
+def _remote_mexc_snapshot(relative_path):
+    import json
+    import time
+    url = "https://raw.githubusercontent.com/vcthuc-maker/coin/main/" + relative_path
+    try:
+        response = httpx.get(url, params={"refresh": int(time.time() // 60)},
+                             headers={"Cache-Control": "no-cache"}, timeout=6)
+        response.raise_for_status()
+        payload = response.json()
+        return payload if isinstance(payload, dict) else None
+    except (httpx.HTTPError, ValueError):
+        return None
 
-# Main-screen early-warning panel: keep pre-pump candidates separate from 24H gainers.
-st.subheader("🎯 MEXC PRE-PUMP RADAR — COIN ĐANG TÍCH LŨY / MỚI CÓ DÒNG TIỀN")
-st.caption("Ưu tiên dấu hiệu sớm: nền giá co hẹp, volume nền giảm rồi tăng trở lại, giá áp sát vùng cản và động lượng 1–3 phút mới xuất hiện. Không yêu cầu coin phải tăng 25%, 50% hay 100%.")
-_quality_main = read_quality_latest() or {}
-_early_main = read_early_latest() or {}
-_now_main = pd.Timestamp.now(tz="UTC")
-def _feed_fresh(payload):
-    stamp = pd.to_datetime(payload.get("collected_at_utc"), utc=True, errors="coerce")
-    age = (_now_main - stamp).total_seconds() if pd.notna(stamp) else float("inf")
-    return stamp, age, 0 <= age <= MAX_LAG_SECONDS
-_qstamp, _qage, _qfresh = _feed_fresh(_quality_main)
-_estamp, _eage, _efresh = _feed_fresh(_early_main)
-_pm1, _pm2, _pm3 = st.columns(3)
-_pm1.metric("Hợp đồng có dữ liệu", int(_quality_main.get("universe_size", 0)))
-_pm2.metric("Mẫu phân tích nền 5M", int(_quality_main.get("scanned_5m", 0)))
-_pm3.metric("Mẫu phân tích động lượng 1M", int(_early_main.get("scanned_1m", 0)))
-st.caption(f"Quét xoay vòng toàn bộ thị trường: 5M dự kiến phủ hết sau {_quality_main.get('estimated_full_cycle_minutes', '—')} phút; 1M dự kiến phủ hết sau {_early_main.get('estimated_full_cycle_minutes', '—')} phút. Mỗi lượt không thể gọi mọi nến của mọi hợp đồng cùng lúc.")
-st.caption("Nền 5M: " + (f"cập nhật {str(_qstamp)[:19]} UTC" if pd.notna(_qstamp) else "chưa có dữ liệu") +
-           (" · ĐANG CẬP NHẬT" if _qfresh else " · DỮ LIỆU CŨ / KHÔNG DÙNG LÀM TÍN HIỆU") +
-           " | Động lượng 1M: " +
-           (f"cập nhật {str(_estamp)[:19]} UTC" if pd.notna(_estamp) else "chưa có dữ liệu") +
-           (" · ĐANG CẬP NHẬT" if _efresh else " · DỮ LIỆU CŨ / KHÔNG DÙNG LÀM TÍN HIỆU"))
-_main_candidates = []
-if _qfresh:
-    for _r in _quality_main.get("rows", []):
-        _state = str(_r.get("trạng thái", ""))
-        if _state.startswith(("1.", "2.", "0.")):
-            _main_candidates.append({
-                "coin": _r.get("coin"), "nguồn": "NỀN 5M",
-                "trạng thái": _state, "giá": _r.get("giá"),
-                "RVOL": _r.get("RVOL 5m"), "24H %": _r.get("24H %"),
-                "đến đỉnh nền %": _r.get("đến đỉnh nền %"),
-                "tăng từ đáy 1H %": _r.get("tăng từ đáy 1H %"),
-                "lý do": _r.get("lý do"),
-            })
-if _efresh:
-    for _r in _early_main.get("rows", []):
-        _state = str(_r.get("trạng thái", ""))
-        if _state in ("MỚI BẬT LÊN — 1–2 NẾN", "DÒNG TIỀN NHÍCH LÊN — THEO DÕI"):
-            _main_candidates.append({
-                "coin": _r.get("coin"), "nguồn": "ĐỘNG LƯỢNG 1M",
-                "trạng thái": _state, "giá": _r.get("giá"),
-                "RVOL": _r.get("RVOL 1m"), "24H %": _r.get("24h %"),
-                "đến đỉnh nền %": _r.get("so với đỉnh trước %"),
-                "tăng từ đáy 1H %": _r.get("tăng từ đáy 30m %"),
-                "lý do": f"1M {_r.get('1m %')}% · 3M {_r.get('3m %')}% · 15M {_r.get('15m %')}%",
-            })
-if _main_candidates:
-    _main_df = pd.DataFrame(_main_candidates)
-    _main_df["_priority"] = _main_df["trạng thái"].map({
-        "MỚI BẬT LÊN — 1–2 NẾN": 0,
-        "1. NÉN GIÁ — CHỜ DÒNG TIỀN": 1,
-        "DÒNG TIỀN NHÍCH LÊN — THEO DÕI": 2,
-        "2. BREAKOUT GIỮ GIÁ — CHƯA ĐUỔI": 3,
-    }).fillna(9)
-    _main_df = _main_df.sort_values(["_priority", "RVOL"], ascending=[True, False]).drop(columns="_priority")
-    st.metric("Ứng viên PRE-PUMP đang còn dữ liệu mới", len(_main_df))
-    st.dataframe(_main_df.head(35), hide_index=True, use_container_width=True)
-    st.download_button("📥 Tải danh sách PRE-PUMP MEXC (CSV)",
-                       _main_df.to_csv(index=False).encode("utf-8-sig"),
-                       file_name="mexc_prepump_candidates.csv", mime="text/csv")
-else:
-    st.info("Chưa có ứng viên đạt tiêu chí PRE-PUMP trong snapshot mới. Bộ lọc không tự gắn nhãn chỉ vì giá tăng.")
-if _quality_main.get("errors") or _early_main.get("errors"):
-    with st.expander("Lỗi API của bộ quét PRE-PUMP"):
-        st.code("\n".join(((_quality_main.get("errors") or []) + (_early_main.get("errors") or []))[:30]))
 
-st.divider()
+def _newest_mexc_snapshot(relative_path, local_payload):
+    remote = _remote_mexc_snapshot(relative_path)
+    def stamp(payload):
+        return pd.to_datetime((payload or {}).get("collected_at_utc"), utc=True, errors="coerce")
+    rt, lt = stamp(remote), stamp(local_payload)
+    if pd.notna(rt) and rt <= pd.Timestamp.now(tz="UTC") and (pd.isna(lt) or rt > lt):
+        return remote
+    return local_payload
 
-st.subheader("🔔 MEXC — VỪA VƯỢT +5% / +10% (24H)")
-st.caption("Cảnh báo ghi nhận lần đầu vượt ngưỡng theo ticker 24H của MEXC. "
-           "Chỉ xác nhận việc vượt mốc, KHÔNG dự báo giá sẽ tăng tiếp hay điểm mua an toàn.")
-from mexc_threshold import read_events as read_threshold_events, recent_events as recent_threshold_events
-_recent = recent_threshold_events(read_threshold_events(), int(pd.Timestamp.now(tz="UTC").timestamp()))
-_vel_now = read_latest()
-if _vel_now is None:
-    st.info("Chưa có snapshot MEXC. Cần chạy bộ thu thập ít nhất hai lần cách nhau khoảng 5 phút.")
-else:
-    _vt = pd.to_datetime(_vel_now.get("collected_at_utc"), utc=True, errors="coerce")
-    _age = (pd.Timestamp.now(tz="UTC") - _vt).total_seconds() if pd.notna(_vt) else float("inf")
-    if _age < 0 or _age > MAX_LAG_SECONDS:
-        st.warning("Bộ thu thập MEXC đang chậm / lỗi, các cảnh báo dưới đây là lịch sử.")
-    if _recent:
-        _alert_frame = pd.DataFrame([{
-            "coin": e["coin"], "vừa vượt": f'+{e["mốc"]}% (24H)',
-            "giá phát hiện": e["giá lần đầu"], "tăng 24H lúc báo %": e["tăng 24H %"],
-            "tăng giữa 2 lần quét %": e["tăng từ snapshot trước %"],
-            "thời điểm UTC": e["lúc UTC"],
-            "trạng thái": e["trạng thái"]
-        } for e in _recent])
-        st.dataframe(_alert_frame.head(20), use_container_width=True, hide_index=True)
-        st.caption("Danh sách lưu 60 phút để theo dõi. Không phát lại một ngưỡng của cùng coin trong 24 giờ.")
+
+@st.fragment(run_every=60)
+def _render_mexc_live():
+    st.caption("Tự kiểm tra snapshot GitHub mỗi 60 giây khi trang đang mở. Ngưỡng dữ liệu cũ: 11 phút.")
+    def read_latest():
+        return _newest_mexc_snapshot("data/mexc_velocity/latest.json", _local_velocity())
+    def read_early_latest():
+        return _newest_mexc_snapshot("data/mexc_velocity/latest_early.json", _local_early())
+    def read_quality_latest():
+        return _newest_mexc_snapshot("data/mexc_velocity/latest_quality.json", _local_quality())
+    st.subheader("📡 MEXC RADAR — SPOT + FUTURES TOP 30")
+    st.caption("Gom 30 mã tăng 24H mạnh nhất của Spot và 30 mã Futures USDT vào một bảng theo dõi. Coin trùng được hợp nhất; thứ hạng vẫn giữ riêng theo từng thị trường.")
+    from pathlib import Path as _Path
+    import json as _top_json
+    _top_path = _Path(__file__).resolve().parent / "data" / "mexc_top_gainers" / "latest.json"
+    try:
+        _top_data = _top_json.loads(_top_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        _top_data = None
+    _top_data = _newest_mexc_snapshot("data/mexc_top_gainers/latest.json", _top_data)
+    if _top_data is None:
+        st.info("Chưa có dữ liệu Top Gainers. Chạy workflow MEXC five-minute price acceleration watch để tạo snapshot đầu tiên.")
     else:
-        st.info("Chưa có coin lần đầu vượt +5% hoặc +10% đủ điều kiện trong 60 phút gần nhất.")
-st.caption("Quét tất cả hợp đồng Futures USDT hợp lệ có turnover >=100.000 USDT mỗi lượt; "
-           "lịch 5 phút có thể trễ hoặc bỏ qua một lần vượt mốc. "
-           "Telegram chỉ gửi nếu đã thiết lập hai GitHub Actions Secrets; mặc định chỉ hiển thị trên web.")
-st.divider()
+        _top_time = pd.to_datetime(_top_data.get("collected_at_utc"), utc=True, errors="coerce")
+        _top_age = ((pd.Timestamp.now(tz="UTC") - _top_time).total_seconds()
+                    if pd.notna(_top_time) else float("inf"))
+        st.caption(f"Snapshot UTC: {str(_top_time)[:19]} | Spot đủ điều kiện: {_top_data.get('spot_universe', 0)} | Futures đủ điều kiện: {_top_data.get('futures_universe', 0)}")
+        if _top_age < 0 or _top_age > 660:
+            st.error("Dữ liệu Top Gainers đã cũ hơn 11 phút hoặc thời gian không hợp lệ. Không dùng làm tín hiệu hiện hành.")
+        _new_top_alerts = pd.DataFrame(_top_data.get("new_alerts", []))
+        if not _new_top_alerts.empty:
+            st.markdown("**🆕 Mới vào Top 30 / tăng tốc 5 phút**")
+            st.dataframe(_new_top_alerts[["market", "coin", "rank", "status", "change24_pct", "change5m_pct", "price"]].head(20),
+                         hide_index=True, use_container_width=True)
+        _spot_top = pd.DataFrame(_top_data.get("spot_top30", []))
+        _futures_top = pd.DataFrame(_top_data.get("futures_top30", []))
+        _merged_top = pd.DataFrame(_top_data.get("merged", []))
+        _m1, _m2, _m3 = st.columns(3)
+        _m1.metric("Spot Top 30", len(_spot_top))
+        _m2.metric("Futures Top 30", len(_futures_top))
+        _m3.metric("Coin sau khi gộp trùng", len(_merged_top))
+        _tab_spot, _tab_futures, _tab_merged = st.tabs(["SPOT TOP 30", "FUTURES TOP 30", "GỘP COIN TRÙNG"])
+        _show_cols = ["rank", "coin", "change24_pct", "change5m_pct", "price", "turnover24_usdt", "phase"]
+        with _tab_spot:
+            if _spot_top.empty:
+                st.info("Spot chưa có mã đạt điều kiện thanh khoản.")
+            else:
+                st.dataframe(_spot_top[[c for c in _show_cols if c in _spot_top.columns]],
+                             hide_index=True, use_container_width=True)
+        with _tab_futures:
+            if _futures_top.empty:
+                st.info("Futures chưa có mã đạt điều kiện thanh khoản.")
+            else:
+                st.dataframe(_futures_top[[c for c in _show_cols if c in _futures_top.columns]],
+                             hide_index=True, use_container_width=True)
+        with _tab_merged:
+            if _merged_top.empty:
+                st.info("Chưa có coin để hợp nhất.")
+            else:
+                _merged_cols = ["coin", "markets", "best_24h_pct", "best_5m_pct", "best_rank", "turnover24_usdt", "phase"]
+                st.dataframe(_merged_top[[c for c in _merged_cols if c in _merged_top.columns]],
+                             hide_index=True, use_container_width=True)
+        st.download_button("📥 Tải MEXC Spot + Futures Top 30 (CSV)",
+                           pd.concat([_spot_top.assign(market="SPOT"), _futures_top.assign(market="FUTURES")], ignore_index=True).to_csv(index=False).encode("utf-8-sig"),
+                           file_name="mexc_spot_futures_top30.csv", mime="text/csv")
+    st.caption("Top 30 được xếp theo % thay đổi 24H do MEXC cung cấp; 5M là chênh lệch giữa hai snapshot thực nếu có lịch sử. Workflow 5 phút có thể bỏ lỡ biến động nhanh. Không phải xác suất pump hay khuyến nghị mua.")
+    st.divider()
 
-st.subheader("🎯 MEXC — LỌC NÉN TRƯỚC PUMP / TRÁNH XẢ 15 PHÚT")
-st.caption("Thay đổi cách chọn: ưu tiên nền giá nén và volume nền suy giảm, sau đó mới "
-           "xem breakout giữ vùng giá. Cảnh báo xả hoặc tăng nóng không phải lệnh bán.")
-quality_state = read_quality_latest()
-if quality_state is None:
-    st.info("Chưa có lần quét theo bộ lọc mới. Mở GitHub Actions và chạy "
-            "MEXC five-minute price acceleration watch để bắt đầu thu thập.")
-else:
-    qt = pd.to_datetime(quality_state.get("collected_at_utc"), utc=True, errors="coerce")
-    lag = ((pd.Timestamp.now(tz="UTC") - qt).total_seconds()
-           if pd.notna(qt) else float("inf"))
-    st.caption(f"Bộ lọc đã xem {quality_state.get('scanned_5m', 0)} hợp đồng trong "
-               f"{quality_state.get('universe_size', 0)} hợp đồng có dữ liệu, "
-               f"lần quét UTC: {str(qt)[:19]}. Đây là một tập chọn mẫu.")
-    if lag < 0 or lag > MAX_LAG_SECONDS:
-        st.error("Dữ liệu quá cũ (>11 phút) hoặc thời gian không hợp lệ. "
-                 "Không coi trạng thái đang hiển thị là tín hiệu hiện hành.")
-    # Preserve first alerts for up to 15 minutes even if subsequent scans
-    # no longer show the one-candle breakout pattern.
-    from mexc_fresh import FRESH
-    recent_alerts = []
-    if 0 <= lag <= MAX_LAG_SECONDS:
-        for ev in read_events():
-            event_age = (pd.Timestamp.now(tz="UTC") -
-                         pd.to_datetime(ev["ts"], unit="s", utc=True)).total_seconds()
-            if ev.get("trạng thái") == FRESH and 0 <= event_age <= 15*60:
-                recent_alerts.append({
-                    "coin":ev["coin"],
-                    "báo lần đầu UTC":pd.to_datetime(ev["ts"],unit="s",utc=True),
-                    "giá lúc báo":ev["entry_snapshot_price"],
-                    "phút từ lúc báo":round(event_age/60,1),
-                    "trạng thái":"MỚI PHÁ NỀN — CHƯA XÁC NHẬN TIẾP DIỄN",
+    # Main-screen early-warning panel: keep pre-pump candidates separate from 24H gainers.
+    st.subheader("🎯 MEXC PRE-PUMP RADAR — COIN ĐANG TÍCH LŨY / MỚI CÓ DÒNG TIỀN")
+    st.caption("Ưu tiên dấu hiệu sớm: nền giá co hẹp, volume nền giảm rồi tăng trở lại, giá áp sát vùng cản và động lượng 1–3 phút mới xuất hiện. Không yêu cầu coin phải tăng 25%, 50% hay 100%.")
+    _quality_main = read_quality_latest() or {}
+    _early_main = read_early_latest() or {}
+    _now_main = pd.Timestamp.now(tz="UTC")
+    def _feed_fresh(payload):
+        stamp = pd.to_datetime(payload.get("collected_at_utc"), utc=True, errors="coerce")
+        age = (_now_main - stamp).total_seconds() if pd.notna(stamp) else float("inf")
+        return stamp, age, 0 <= age <= MAX_LAG_SECONDS
+    _qstamp, _qage, _qfresh = _feed_fresh(_quality_main)
+    _estamp, _eage, _efresh = _feed_fresh(_early_main)
+    _pm1, _pm2, _pm3 = st.columns(3)
+    _pm1.metric("Hợp đồng có dữ liệu", int(_quality_main.get("universe_size", 0)))
+    _pm2.metric("Mẫu phân tích nền 5M", int(_quality_main.get("scanned_5m", 0)))
+    _pm3.metric("Mẫu phân tích động lượng 1M", int(_early_main.get("scanned_1m", 0)))
+    st.caption(f"Quét xoay vòng toàn bộ thị trường: 5M dự kiến phủ hết sau {_quality_main.get('estimated_full_cycle_minutes', '—')} phút; 1M dự kiến phủ hết sau {_early_main.get('estimated_full_cycle_minutes', '—')} phút. Mỗi lượt không thể gọi mọi nến của mọi hợp đồng cùng lúc.")
+    st.caption("Nền 5M: " + (f"cập nhật {str(_qstamp)[:19]} UTC" if pd.notna(_qstamp) else "chưa có dữ liệu") +
+               (" · ĐANG CẬP NHẬT" if _qfresh else " · DỮ LIỆU CŨ / KHÔNG DÙNG LÀM TÍN HIỆU") +
+               " | Động lượng 1M: " +
+               (f"cập nhật {str(_estamp)[:19]} UTC" if pd.notna(_estamp) else "chưa có dữ liệu") +
+               (" · ĐANG CẬP NHẬT" if _efresh else " · DỮ LIỆU CŨ / KHÔNG DÙNG LÀM TÍN HIỆU"))
+    _main_candidates = []
+    if _qfresh:
+        for _r in _quality_main.get("rows", []):
+            _state = str(_r.get("trạng thái", ""))
+            if _state.startswith(("1.", "2.", "0.")):
+                _main_candidates.append({
+                    "coin": _r.get("coin"), "nguồn": "NỀN 5M",
+                    "trạng thái": _state, "giá": _r.get("giá"),
+                    "RVOL": _r.get("RVOL 5m"), "24H %": _r.get("24H %"),
+                    "đến đỉnh nền %": _r.get("đến đỉnh nền %"),
+                    "tăng từ đáy 1H %": _r.get("tăng từ đáy 1H %"),
+                    "lý do": _r.get("lý do"),
                 })
-    if recent_alerts:
-        st.caption("Cảnh báo mới trong 15 phút gần nhất (giữ lại từ nhật ký, không gửi lệnh).")
-        st.dataframe(pd.DataFrame(recent_alerts).drop_duplicates("coin").head(15),
-                     hide_index=True, use_container_width=True)
-    qr = pd.DataFrame(quality_state.get("rows", []))
-    if qr.empty:
-        st.info("Chưa có đồng nào đạt nền nén / breakout giữ giá; "
-                "không tạo tín hiệu chỉ vì volume tăng đột biến.")
+    if _efresh:
+        for _r in _early_main.get("rows", []):
+            _state = str(_r.get("trạng thái", ""))
+            if _state in ("MỚI BẬT LÊN — 1–2 NẾN", "DÒNG TIỀN NHÍCH LÊN — THEO DÕI"):
+                _main_candidates.append({
+                    "coin": _r.get("coin"), "nguồn": "ĐỘNG LƯỢNG 1M",
+                    "trạng thái": _state, "giá": _r.get("giá"),
+                    "RVOL": _r.get("RVOL 1m"), "24H %": _r.get("24h %"),
+                    "đến đỉnh nền %": _r.get("so với đỉnh trước %"),
+                    "tăng từ đáy 1H %": _r.get("tăng từ đáy 30m %"),
+                    "lý do": f"1M {_r.get('1m %')}% · 3M {_r.get('3m %')}% · 15M {_r.get('15m %')}%",
+                })
+    if _main_candidates:
+        _main_df = pd.DataFrame(_main_candidates)
+        _main_df["_priority"] = _main_df["trạng thái"].map({
+            "MỚI BẬT LÊN — 1–2 NẾN": 0,
+            "1. NÉN GIÁ — CHỜ DÒNG TIỀN": 1,
+            "DÒNG TIỀN NHÍCH LÊN — THEO DÕI": 2,
+            "2. BREAKOUT GIỮ GIÁ — CHƯA ĐUỔI": 3,
+        }).fillna(9)
+        _main_df = _main_df.sort_values(["_priority", "RVOL"], ascending=[True, False]).drop(columns="_priority")
+        st.metric("Ứng viên PRE-PUMP đang còn dữ liệu mới", len(_main_df))
+        st.dataframe(_main_df.head(35), hide_index=True, use_container_width=True)
+        st.download_button("📥 Tải danh sách PRE-PUMP MEXC (CSV)",
+                           _main_df.to_csv(index=False).encode("utf-8-sig"),
+                           file_name="mexc_prepump_candidates.csv", mime="text/csv")
     else:
-        newly = qr[(qr["trạng thái"].astype(str).str.startswith("0.")) &
-                   (qr["mới phát"].fillna(False) == True)] if "mới phát" in qr else qr.iloc[:0]
-        st.metric("Phá nền MỚI phát trong lượt quét", len(newly))
-        if not newly.empty:
-            st.dataframe(newly.head(10), hide_index=True, use_container_width=True)
-        good = qr[qr["trạng thái"].astype(str).str.startswith(("1.", "2."))]
-        if good.empty and newly.empty:
-            st.info("Chưa có coin vừa phá nền hoặc tích lũy/giữ giá đạt điều kiện.")
-        elif not good.empty:
-            st.caption("Theo dõi nền nén / xác nhận giữ giá (không phải tín hiệu mua)")
-            st.dataframe(good.head(15), hide_index=True, use_container_width=True)
-        with st.expander("Xem những coin có cảnh báo xả / dữ liệu quét", expanded=False):
-            st.dataframe(qr, hide_index=True, use_container_width=True)
-            st.download_button("📥 Xuất bảng nén / breakout",
-                               qr.to_csv(index=False).encode("utf-8-sig"),
-                               file_name="mexc_quality_watch.csv", mime="text/csv")
-    with st.expander("📊 Tự kiểm chứng: giá sau 15 / 30 / 60 phút", expanded=False):
-        events = read_events()
-        evaluation = simple_summary(events)
-        st.caption("So sánh giá ticker chụp tại tín hiệu với giá ticker chụp về sau. "
-                   "Không phải TP/SL, chưa tính phí, có thể thiếu mốc và không đại diện toàn thị trường.")
-        st.write(f"Tín hiệu đã đủ quan sát sau 15 phút: {evaluation['evaluated_15']}.")
-        if evaluation["evaluated_15"]:
-            st.write(f"Tỷ lệ giá cao hơn sau ~15 phút: {evaluation['positive_15_pct']}%; "
-                     f"biến động trung bình: {evaluation['avg_15_pct']}%; "
-                     f"tỷ lệ giảm sâu từ 2%: {evaluation.get('dump_15_pct')}%.")
-            by_state = pd.DataFrame(evaluation.get("by_state", []))
-            if not by_state.empty:
-                st.dataframe(by_state, use_container_width=True, hide_index=True)
-        detail = outcomes_table(events)
-        if not detail.empty:
-            st.dataframe(detail, hide_index=True, use_container_width=True)
-    if quality_state.get("errors"):
-        with st.expander(f"Lỗi API bộ quét mới ({len(quality_state['errors'])})"):
-            st.code("\n".join(quality_state["errors"][:20]))
-    if quality_state.get("evaluation_error"):
-        st.warning("Chưa lưu được báo cáo kiểm chứng: " +
-                   quality_state["evaluation_error"])
-st.caption("Tín hiệu phá nền mới yêu cầu 48H lịch sử hợp lệ, chỉ cảnh báo lần đầu. "
-           "Các ngưỡng là giả thuyết chưa kiểm định. Quét 5 phút có thể bỏ lỡ "
-           "các biến động ngắn; tiêu chuẩn nghiêm ngặt làm giảm cả tín hiệu giả lẫn số tín hiệu.")
-st.divider()
+        st.info("Chưa có ứng viên đạt tiêu chí PRE-PUMP trong snapshot mới. Bộ lọc không tự gắn nhãn chỉ vì giá tăng.")
+    if _quality_main.get("errors") or _early_main.get("errors"):
+        with st.expander("Lỗi API của bộ quét PRE-PUMP"):
+            st.code("\n".join(((_quality_main.get("errors") or []) + (_early_main.get("errors") or []))[:30]))
 
-with st.expander("📁 Bộ quét cũ: Early-Pump 1M và gia tốc 5–15M (đối chứng)", expanded=False):
-    st.subheader("🚀 MEXC EARLY-PUMP — NẾN 1M / 3M")
-    st.caption("Ưu tiên 1–2 nến xanh đầu, khối lượng mới tăng và giá chưa xa đáy gần nhất. "
-               "Không phải xác suất pump; lịch quét mỗi 5 phút có thể bỏ lỡ biến động dưới 5 phút.")
-    early_payload = read_early_latest()
-    if early_payload is None:
-        st.info("Chưa có lần quét MEXC 1M hoàn tất. Chạy workflow MEXC five-minute "
-                "price acceleration watch trên GitHub Actions.")
-    else:
-        e_time = pd.to_datetime(early_payload.get("collected_at_utc"), utc=True, errors="coerce")
-        e_age = ((pd.Timestamp.now(tz="UTC") - e_time).total_seconds()
-                 if pd.notna(e_time) else float("inf"))
-        st.caption(f"Đã kiểm tra {early_payload.get('scanned_1m', 0)}/"
-                   f"{early_payload.get('universe_size', 0)} hợp đồng (danh sách chọn mẫu); "
-                   f"lúc {str(e_time)[:19]} UTC.")
-        if e_age < 0 or e_age > MAX_LAG_SECONDS:
-            st.warning("Lần quét 1M đã cũ hoặc đồng hồ không hợp lệ. "
-                       "Dữ liệu dưới đây chỉ để xem lại, không phải tín hiệu đang hoạt động.")
-        early_df = pd.DataFrame(early_payload.get("rows", []))
-        if early_df.empty:
-            st.info("Chưa có mẫu 1–2 nến xanh đầu đạt các bộ lọc giá/volume tại thời điểm quét.")
-        else:
-            first_candles = early_df[early_df["trạng thái"] == "MỚI BẬT LÊN — 1–2 NẾN"]
-            st.metric("Mới bật lên 1–2 nến (quan sát)", len(first_candles))
-            if not first_candles.empty:
-                st.dataframe(first_candles.head(20), use_container_width=True, hide_index=True)
-            with st.expander("Các mã đang nhích lên hoặc đã tăng quá xa", expanded=False):
-                st.dataframe(early_df, use_container_width=True, hide_index=True)
-                st.download_button("📥 Tải kết quả Early-Pump 1M",
-                                   early_df.to_csv(index=False).encode("utf-8-sig"),
-                                   file_name="mexc_early_1m.csv", mime="text/csv")
-        err = early_payload.get("errors", [])
-        if err:
-            with st.expander(f"API / dữ liệu Min1 thiếu ({len(err)})"):
-                st.code("\n".join(err[:20]))
-    st.caption("Bộ lọc thử nghiệm: 1M +0,2–1,5%, 3M +0,3–2%, RVOL >=1,5; "
-               "không tăng quá 2,5% từ đáy 30 phút đã quan sát, số nến xanh 1–2. "
-               "Đáy 30 phút chỉ tính từ dữ liệu đã xảy ra; không dùng đáy tương lai.")
     st.divider()
 
-    st.subheader("⚡ MEXC — COIN ĐANG TĂNG TỐC 5–15 PHÚT")
-    velocity = read_latest()
-    if velocity is None:
-        st.info("Chưa có dữ liệu từ bộ quét MEXC theo chu kỳ 5 phút. "
-                "Mở GitHub Actions → MEXC five-minute price acceleration watch → Run workflow. "
-                "Cần ít nhất 2–4 lần quan sát hợp lệ để đo biến động 5–15 phút.")
+    st.subheader("🔔 MEXC — VỪA VƯỢT +5% / +10% (24H)")
+    st.caption("Cảnh báo ghi nhận lần đầu vượt ngưỡng theo ticker 24H của MEXC. "
+               "Chỉ xác nhận việc vượt mốc, KHÔNG dự báo giá sẽ tăng tiếp hay điểm mua an toàn.")
+    from mexc_threshold import read_events as read_threshold_events, recent_events as recent_threshold_events
+    _recent = recent_threshold_events(read_threshold_events(), int(pd.Timestamp.now(tz="UTC").timestamp()))
+    _vel_now = read_latest()
+    if _vel_now is None:
+        st.info("Chưa có snapshot MEXC. Cần chạy bộ thu thập ít nhất hai lần cách nhau khoảng 5 phút.")
     else:
-        timestamp = pd.to_datetime(velocity.get("collected_at_utc"), utc=True, errors="coerce")
-        age = ((pd.Timestamp.now(tz="UTC") - timestamp).total_seconds()
-               if pd.notna(timestamp) else float("inf"))
-        st.caption(f"Đã theo dõi {velocity.get('universe_size', 0)} hợp đồng MEXC; "
-                   f"{velocity.get('history_intervals', 0)} lần chụp giá; "
-                   f"bản ghi UTC: {str(timestamp)[:19]}. "
-                   "Dữ liệu có thể chậm do lịch GitHub Actions.")
-        if age < 0 or age > MAX_LAG_SECONDS:
-            st.warning("Dữ liệu MEXC đã cũ (>11 phút) hoặc đồng hồ không hợp lệ. "
-                       "Không sử dụng các trạng thái như tín hiệu đang xảy ra lúc này.")
-        ticks = pd.DataFrame(velocity.get("rows", []))
-        if ticks.empty:
-            st.info("Chưa xuất hiện coin đạt tiêu chí tăng tốc trong các lần chụp hợp lệ.")
+        _vt = pd.to_datetime(_vel_now.get("collected_at_utc"), utc=True, errors="coerce")
+        _age = (pd.Timestamp.now(tz="UTC") - _vt).total_seconds() if pd.notna(_vt) else float("inf")
+        if _age < 0 or _age > MAX_LAG_SECONDS:
+            st.warning("Bộ thu thập MEXC đang chậm / lỗi, các cảnh báo dưới đây là lịch sử.")
+        if _recent:
+            _alert_frame = pd.DataFrame([{
+                "coin": e["coin"], "vừa vượt": f'+{e["mốc"]}% (24H)',
+                "giá phát hiện": e["giá lần đầu"], "tăng 24H lúc báo %": e["tăng 24H %"],
+                "tăng giữa 2 lần quét %": e["tăng từ snapshot trước %"],
+                "thời điểm UTC": e["lúc UTC"],
+                "trạng thái": e["trạng thái"]
+            } for e in _recent])
+            st.dataframe(_alert_frame.head(20), use_container_width=True, hide_index=True)
+            st.caption("Danh sách lưu 60 phút để theo dõi. Không phát lại một ngưỡng của cùng coin trong 24 giờ.")
         else:
-            new_burst = ticks[ticks["trạng thái"] == "MỚI TĂNG TỐC — THEO DÕI"]
-            st.metric("Coin mới tăng tốc (quan sát, không phải dự báo)", len(new_burst))
-            if not new_burst.empty:
-                st.dataframe(new_burst.head(15), use_container_width=True, hide_index=True)
-            with st.expander("Xem cả coin đang nhích lên và đã tăng nóng", expanded=False):
-                st.dataframe(ticks, use_container_width=True, hide_index=True)
-                st.download_button("📥 Tải dữ liệu tăng tốc MEXC",
-                                   ticks.to_csv(index=False).encode("utf-8-sig"),
-                                   file_name="mexc_velocity.csv", mime="text/csv")
-    st.caption("Biến động 5/15/60 phút so sánh các giá snapshot đã lưu; "
-               "không phải chứng cứ lệnh mua, không tính volume 5m toàn thị trường, "
-               "không chứng minh khả năng phát hiện pump tương lai.")
+            st.info("Chưa có coin lần đầu vượt +5% hoặc +10% đủ điều kiện trong 60 phút gần nhất.")
+    st.caption("Quét tất cả hợp đồng Futures USDT hợp lệ có turnover >=100.000 USDT mỗi lượt; "
+               "lịch 5 phút có thể trễ hoặc bỏ qua một lần vượt mốc. "
+               "Telegram chỉ gửi nếu đã thiết lập hai GitHub Actions Secrets; mặc định chỉ hiển thị trên web.")
     st.divider()
+
+    st.subheader("🎯 MEXC — LỌC NÉN TRƯỚC PUMP / TRÁNH XẢ 15 PHÚT")
+    st.caption("Thay đổi cách chọn: ưu tiên nền giá nén và volume nền suy giảm, sau đó mới "
+               "xem breakout giữ vùng giá. Cảnh báo xả hoặc tăng nóng không phải lệnh bán.")
+    quality_state = read_quality_latest()
+    if quality_state is None:
+        st.info("Chưa có lần quét theo bộ lọc mới. Mở GitHub Actions và chạy "
+                "MEXC five-minute price acceleration watch để bắt đầu thu thập.")
+    else:
+        qt = pd.to_datetime(quality_state.get("collected_at_utc"), utc=True, errors="coerce")
+        lag = ((pd.Timestamp.now(tz="UTC") - qt).total_seconds()
+               if pd.notna(qt) else float("inf"))
+        st.caption(f"Bộ lọc đã xem {quality_state.get('scanned_5m', 0)} hợp đồng trong "
+                   f"{quality_state.get('universe_size', 0)} hợp đồng có dữ liệu, "
+                   f"lần quét UTC: {str(qt)[:19]}. Đây là một tập chọn mẫu.")
+        if lag < 0 or lag > MAX_LAG_SECONDS:
+            st.error("Dữ liệu quá cũ (>11 phút) hoặc thời gian không hợp lệ. "
+                     "Không coi trạng thái đang hiển thị là tín hiệu hiện hành.")
+        # Preserve first alerts for up to 15 minutes even if subsequent scans
+        # no longer show the one-candle breakout pattern.
+        from mexc_fresh import FRESH
+        recent_alerts = []
+        if 0 <= lag <= MAX_LAG_SECONDS:
+            for ev in read_events():
+                event_age = (pd.Timestamp.now(tz="UTC") -
+                             pd.to_datetime(ev["ts"], unit="s", utc=True)).total_seconds()
+                if ev.get("trạng thái") == FRESH and 0 <= event_age <= 15*60:
+                    recent_alerts.append({
+                        "coin":ev["coin"],
+                        "báo lần đầu UTC":pd.to_datetime(ev["ts"],unit="s",utc=True),
+                        "giá lúc báo":ev["entry_snapshot_price"],
+                        "phút từ lúc báo":round(event_age/60,1),
+                        "trạng thái":"MỚI PHÁ NỀN — CHƯA XÁC NHẬN TIẾP DIỄN",
+                    })
+        if recent_alerts:
+            st.caption("Cảnh báo mới trong 15 phút gần nhất (giữ lại từ nhật ký, không gửi lệnh).")
+            st.dataframe(pd.DataFrame(recent_alerts).drop_duplicates("coin").head(15),
+                         hide_index=True, use_container_width=True)
+        qr = pd.DataFrame(quality_state.get("rows", []))
+        if qr.empty:
+            st.info("Chưa có đồng nào đạt nền nén / breakout giữ giá; "
+                    "không tạo tín hiệu chỉ vì volume tăng đột biến.")
+        else:
+            newly = qr[(qr["trạng thái"].astype(str).str.startswith("0.")) &
+                       (qr["mới phát"].fillna(False) == True)] if "mới phát" in qr else qr.iloc[:0]
+            st.metric("Phá nền MỚI phát trong lượt quét", len(newly))
+            if not newly.empty:
+                st.dataframe(newly.head(10), hide_index=True, use_container_width=True)
+            good = qr[qr["trạng thái"].astype(str).str.startswith(("1.", "2."))]
+            if good.empty and newly.empty:
+                st.info("Chưa có coin vừa phá nền hoặc tích lũy/giữ giá đạt điều kiện.")
+            elif not good.empty:
+                st.caption("Theo dõi nền nén / xác nhận giữ giá (không phải tín hiệu mua)")
+                st.dataframe(good.head(15), hide_index=True, use_container_width=True)
+            with st.expander("Xem những coin có cảnh báo xả / dữ liệu quét", expanded=False):
+                st.dataframe(qr, hide_index=True, use_container_width=True)
+                st.download_button("📥 Xuất bảng nén / breakout",
+                                   qr.to_csv(index=False).encode("utf-8-sig"),
+                                   file_name="mexc_quality_watch.csv", mime="text/csv")
+        with st.expander("📊 Tự kiểm chứng: giá sau 15 / 30 / 60 phút", expanded=False):
+            events = read_events()
+            evaluation = simple_summary(events)
+            st.caption("So sánh giá ticker chụp tại tín hiệu với giá ticker chụp về sau. "
+                       "Không phải TP/SL, chưa tính phí, có thể thiếu mốc và không đại diện toàn thị trường.")
+            st.write(f"Tín hiệu đã đủ quan sát sau 15 phút: {evaluation['evaluated_15']}.")
+            if evaluation["evaluated_15"]:
+                st.write(f"Tỷ lệ giá cao hơn sau ~15 phút: {evaluation['positive_15_pct']}%; "
+                         f"biến động trung bình: {evaluation['avg_15_pct']}%; "
+                         f"tỷ lệ giảm sâu từ 2%: {evaluation.get('dump_15_pct')}%.")
+                by_state = pd.DataFrame(evaluation.get("by_state", []))
+                if not by_state.empty:
+                    st.dataframe(by_state, use_container_width=True, hide_index=True)
+            detail = outcomes_table(events)
+            if not detail.empty:
+                st.dataframe(detail, hide_index=True, use_container_width=True)
+        if quality_state.get("errors"):
+            with st.expander(f"Lỗi API bộ quét mới ({len(quality_state['errors'])})"):
+                st.code("\n".join(quality_state["errors"][:20]))
+        if quality_state.get("evaluation_error"):
+            st.warning("Chưa lưu được báo cáo kiểm chứng: " +
+                       quality_state["evaluation_error"])
+    st.caption("Tín hiệu phá nền mới yêu cầu 48H lịch sử hợp lệ, chỉ cảnh báo lần đầu. "
+               "Các ngưỡng là giả thuyết chưa kiểm định. Quét 5 phút có thể bỏ lỡ "
+               "các biến động ngắn; tiêu chuẩn nghiêm ngặt làm giảm cả tín hiệu giả lẫn số tín hiệu.")
+    st.divider()
+
+    with st.expander("📁 Bộ quét cũ: Early-Pump 1M và gia tốc 5–15M (đối chứng)", expanded=False):
+        st.subheader("🚀 MEXC EARLY-PUMP — NẾN 1M / 3M")
+        st.caption("Ưu tiên 1–2 nến xanh đầu, khối lượng mới tăng và giá chưa xa đáy gần nhất. "
+                   "Không phải xác suất pump; lịch quét mỗi 5 phút có thể bỏ lỡ biến động dưới 5 phút.")
+        early_payload = read_early_latest()
+        if early_payload is None:
+            st.info("Chưa có lần quét MEXC 1M hoàn tất. Chạy workflow MEXC five-minute "
+                    "price acceleration watch trên GitHub Actions.")
+        else:
+            e_time = pd.to_datetime(early_payload.get("collected_at_utc"), utc=True, errors="coerce")
+            e_age = ((pd.Timestamp.now(tz="UTC") - e_time).total_seconds()
+                     if pd.notna(e_time) else float("inf"))
+            st.caption(f"Đã kiểm tra {early_payload.get('scanned_1m', 0)}/"
+                       f"{early_payload.get('universe_size', 0)} hợp đồng (danh sách chọn mẫu); "
+                       f"lúc {str(e_time)[:19]} UTC.")
+            if e_age < 0 or e_age > MAX_LAG_SECONDS:
+                st.warning("Lần quét 1M đã cũ hoặc đồng hồ không hợp lệ. "
+                           "Dữ liệu dưới đây chỉ để xem lại, không phải tín hiệu đang hoạt động.")
+            early_df = pd.DataFrame(early_payload.get("rows", []))
+            if early_df.empty:
+                st.info("Chưa có mẫu 1–2 nến xanh đầu đạt các bộ lọc giá/volume tại thời điểm quét.")
+            else:
+                first_candles = early_df[early_df["trạng thái"] == "MỚI BẬT LÊN — 1–2 NẾN"]
+                st.metric("Mới bật lên 1–2 nến (quan sát)", len(first_candles))
+                if not first_candles.empty:
+                    st.dataframe(first_candles.head(20), use_container_width=True, hide_index=True)
+                with st.expander("Các mã đang nhích lên hoặc đã tăng quá xa", expanded=False):
+                    st.dataframe(early_df, use_container_width=True, hide_index=True)
+                    st.download_button("📥 Tải kết quả Early-Pump 1M",
+                                       early_df.to_csv(index=False).encode("utf-8-sig"),
+                                       file_name="mexc_early_1m.csv", mime="text/csv")
+            err = early_payload.get("errors", [])
+            if err:
+                with st.expander(f"API / dữ liệu Min1 thiếu ({len(err)})"):
+                    st.code("\n".join(err[:20]))
+        st.caption("Bộ lọc thử nghiệm: 1M +0,2–1,5%, 3M +0,3–2%, RVOL >=1,5; "
+                   "không tăng quá 2,5% từ đáy 30 phút đã quan sát, số nến xanh 1–2. "
+                   "Đáy 30 phút chỉ tính từ dữ liệu đã xảy ra; không dùng đáy tương lai.")
+        st.divider()
+
+        st.subheader("⚡ MEXC — COIN ĐANG TĂNG TỐC 5–15 PHÚT")
+        velocity = read_latest()
+        if velocity is None:
+            st.info("Chưa có dữ liệu từ bộ quét MEXC theo chu kỳ 5 phút. "
+                    "Mở GitHub Actions → MEXC five-minute price acceleration watch → Run workflow. "
+                    "Cần ít nhất 2–4 lần quan sát hợp lệ để đo biến động 5–15 phút.")
+        else:
+            timestamp = pd.to_datetime(velocity.get("collected_at_utc"), utc=True, errors="coerce")
+            age = ((pd.Timestamp.now(tz="UTC") - timestamp).total_seconds()
+                   if pd.notna(timestamp) else float("inf"))
+            st.caption(f"Đã theo dõi {velocity.get('universe_size', 0)} hợp đồng MEXC; "
+                       f"{velocity.get('history_intervals', 0)} lần chụp giá; "
+                       f"bản ghi UTC: {str(timestamp)[:19]}. "
+                       "Dữ liệu có thể chậm do lịch GitHub Actions.")
+            if age < 0 or age > MAX_LAG_SECONDS:
+                st.warning("Dữ liệu MEXC đã cũ (>11 phút) hoặc đồng hồ không hợp lệ. "
+                           "Không sử dụng các trạng thái như tín hiệu đang xảy ra lúc này.")
+            ticks = pd.DataFrame(velocity.get("rows", []))
+            if ticks.empty:
+                st.info("Chưa xuất hiện coin đạt tiêu chí tăng tốc trong các lần chụp hợp lệ.")
+            else:
+                new_burst = ticks[ticks["trạng thái"] == "MỚI TĂNG TỐC — THEO DÕI"]
+                st.metric("Coin mới tăng tốc (quan sát, không phải dự báo)", len(new_burst))
+                if not new_burst.empty:
+                    st.dataframe(new_burst.head(15), use_container_width=True, hide_index=True)
+                with st.expander("Xem cả coin đang nhích lên và đã tăng nóng", expanded=False):
+                    st.dataframe(ticks, use_container_width=True, hide_index=True)
+                    st.download_button("📥 Tải dữ liệu tăng tốc MEXC",
+                                       ticks.to_csv(index=False).encode("utf-8-sig"),
+                                       file_name="mexc_velocity.csv", mime="text/csv")
+        st.caption("Biến động 5/15/60 phút so sánh các giá snapshot đã lưu; "
+                   "không phải chứng cứ lệnh mua, không tính volume 5m toàn thị trường, "
+                   "không chứng minh khả năng phát hiện pump tương lai.")
+        st.divider()
+
+
+_render_mexc_live()
 
 if "frame" in st.session_state:
     frame = st.session_state["frame"]
