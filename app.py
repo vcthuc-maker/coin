@@ -412,6 +412,74 @@ else:
 st.caption("Top 30 được xếp theo % thay đổi 24H do MEXC cung cấp; 5M là chênh lệch giữa hai snapshot thực nếu có lịch sử. Workflow 5 phút có thể bỏ lỡ biến động nhanh. Không phải xác suất pump hay khuyến nghị mua.")
 st.divider()
 
+# Main-screen early-warning panel: keep pre-pump candidates separate from 24H gainers.
+st.subheader("🎯 MEXC PRE-PUMP RADAR — COIN ĐANG TÍCH LŨY / MỚI CÓ DÒNG TIỀN")
+st.caption("Ưu tiên dấu hiệu sớm: nền giá co hẹp, volume nền giảm rồi tăng trở lại, giá áp sát vùng cản và động lượng 1–3 phút mới xuất hiện. Không yêu cầu coin phải tăng 25%, 50% hay 100%.")
+_quality_main = read_quality_latest() or {}
+_early_main = read_early_latest() or {}
+_now_main = pd.Timestamp.now(tz="UTC")
+def _feed_fresh(payload):
+    stamp = pd.to_datetime(payload.get("collected_at_utc"), utc=True, errors="coerce")
+    age = (_now_main - stamp).total_seconds() if pd.notna(stamp) else float("inf")
+    return stamp, age, 0 <= age <= MAX_LAG_SECONDS
+_qstamp, _qage, _qfresh = _feed_fresh(_quality_main)
+_estamp, _eage, _efresh = _feed_fresh(_early_main)
+_pm1, _pm2, _pm3 = st.columns(3)
+_pm1.metric("Hợp đồng có dữ liệu", int(_quality_main.get("universe_size", 0)))
+_pm2.metric("Mẫu phân tích nền 5M", int(_quality_main.get("scanned_5m", 0)))
+_pm3.metric("Mẫu phân tích động lượng 1M", int(_early_main.get("scanned_1m", 0)))
+st.caption("Nền 5M: " + (f"cập nhật {str(_qstamp)[:19]} UTC" if pd.notna(_qstamp) else "chưa có dữ liệu") +
+           (" · ĐANG CẬP NHẬT" if _qfresh else " · DỮ LIỆU CŨ / KHÔNG DÙNG LÀM TÍN HIỆU") +
+           " | Động lượng 1M: " +
+           (f"cập nhật {str(_estamp)[:19]} UTC" if pd.notna(_estamp) else "chưa có dữ liệu") +
+           (" · ĐANG CẬP NHẬT" if _efresh else " · DỮ LIỆU CŨ / KHÔNG DÙNG LÀM TÍN HIỆU"))
+_main_candidates = []
+if _qfresh:
+    for _r in _quality_main.get("rows", []):
+        _state = str(_r.get("trạng thái", ""))
+        if _state.startswith(("1.", "2.", "0.")):
+            _main_candidates.append({
+                "coin": _r.get("coin"), "nguồn": "NỀN 5M",
+                "trạng thái": _state, "giá": _r.get("giá"),
+                "RVOL": _r.get("RVOL 5m"), "24H %": _r.get("24H %"),
+                "đến đỉnh nền %": _r.get("đến đỉnh nền %"),
+                "tăng từ đáy 1H %": _r.get("tăng từ đáy 1H %"),
+                "lý do": _r.get("lý do"),
+            })
+if _efresh:
+    for _r in _early_main.get("rows", []):
+        _state = str(_r.get("trạng thái", ""))
+        if _state in ("MỚI BẬT LÊN — 1–2 NẾN", "DÒNG TIỀN NHÍCH LÊN — THEO DÕI"):
+            _main_candidates.append({
+                "coin": _r.get("coin"), "nguồn": "ĐỘNG LƯỢNG 1M",
+                "trạng thái": _state, "giá": _r.get("giá"),
+                "RVOL": _r.get("RVOL 1m"), "24H %": _r.get("24h %"),
+                "đến đỉnh nền %": _r.get("so với đỉnh trước %"),
+                "tăng từ đáy 1H %": _r.get("tăng từ đáy 30m %"),
+                "lý do": f"1M {_r.get('1m %')}% · 3M {_r.get('3m %')}% · 15M {_r.get('15m %')}%",
+            })
+if _main_candidates:
+    _main_df = pd.DataFrame(_main_candidates)
+    _main_df["_priority"] = _main_df["trạng thái"].map({
+        "MỚI BẬT LÊN — 1–2 NẾN": 0,
+        "1. NÉN GIÁ — CHỜ DÒNG TIỀN": 1,
+        "DÒNG TIỀN NHÍCH LÊN — THEO DÕI": 2,
+        "2. BREAKOUT GIỮ GIÁ — CHƯA ĐUỔI": 3,
+    }).fillna(9)
+    _main_df = _main_df.sort_values(["_priority", "RVOL"], ascending=[True, False]).drop(columns="_priority")
+    st.metric("Ứng viên PRE-PUMP đang còn dữ liệu mới", len(_main_df))
+    st.dataframe(_main_df.head(35), hide_index=True, use_container_width=True)
+    st.download_button("📥 Tải danh sách PRE-PUMP MEXC (CSV)",
+                       _main_df.to_csv(index=False).encode("utf-8-sig"),
+                       file_name="mexc_prepump_candidates.csv", mime="text/csv")
+else:
+    st.info("Chưa có ứng viên đạt tiêu chí PRE-PUMP trong snapshot mới. Bộ lọc không tự gắn nhãn chỉ vì giá tăng.")
+if _quality_main.get("errors") or _early_main.get("errors"):
+    with st.expander("Lỗi API của bộ quét PRE-PUMP"):
+        st.code("\n".join(((_quality_main.get("errors") or []) + (_early_main.get("errors") or []))[:30]))
+
+st.divider()
+
 st.subheader("🔔 MEXC — VỪA VƯỢT +5% / +10% (24H)")
 st.caption("Cảnh báo ghi nhận lần đầu vượt ngưỡng theo ticker 24H của MEXC. "
            "Chỉ xác nhận việc vượt mốc, KHÔNG dự báo giá sẽ tăng tiếp hay điểm mua an toàn.")
