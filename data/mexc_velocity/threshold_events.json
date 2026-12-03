@@ -94,5 +94,65 @@
     "lúc UTC": "2026-11-30T06:06:16+00:00",
     "ts": 1796018776,
     "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "HAJIMI/USDT",
+    "symbol": "HAJIMI_USDT",
+    "mốc": 5,
+    "giá lần đầu": 0.01382,
+    "tăng 24H %": 5.9,
+    "tăng từ snapshot trước %": 1.1,
+    "turnover 24H USDT": 161430,
+    "lúc UTC": "2026-12-03T00:25:34+00:00",
+    "ts": 1796257534,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "SOFTBANKSTOCK/USDT",
+    "symbol": "SOFTBANKSTOCK_USDT",
+    "mốc": 5,
+    "giá lần đầu": 20.658,
+    "tăng 24H %": 5.68,
+    "tăng từ snapshot trước %": 1.56,
+    "turnover 24H USDT": 225652,
+    "lúc UTC": "2026-12-03T00:25:34+00:00",
+    "ts": 1796257534,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "SUMIELECSTOCK/USDT",
+    "symbol": "SUMIELECSTOCK_USDT",
+    "mốc": 5,
+    "giá lần đầu": 9.941,
+    "tăng 24H %": 6.27,
+    "tăng từ snapshot trước %": 1.66,
+    "turnover 24H USDT": 270089,
+    "lúc UTC": "2026-12-03T00:25:34+00:00",
+    "ts": 1796257534,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "AXIS/USDT",
+    "symbol": "AXIS_USDT",
+    "mốc": 5,
+    "giá lần đầu": 0.07396,
+    "tăng 24H %": 5.02,
+    "tăng từ snapshot trước %": 2.79,
+    "turnover 24H USDT": 122937,
+    "lúc UTC": "2026-12-03T00:25:34+00:00",
+    "ts": 1796257534,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "RT/USDT",
+    "symbol": "RT_USDT",
+    "mốc": 5,
+    "giá lần đầu": 0.0007604,
+    "tăng 24H %": 7.88,
+    "tăng từ snapshot trước %": 3.23,
+    "turnover 24H USDT": 140839,
+    "lúc UTC": "2026-12-03T00:25:34+00:00",
+    "ts": 1796257534,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
   }
 ]
