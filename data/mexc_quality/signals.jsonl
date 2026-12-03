@@ -781,3 +781,6 @@
 {"ts": 1796269474, "coin": "HYPE/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 64.209, "entry_snapshot_price": 64.265, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
 {"ts": 1796269474, "coin": "INJ/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 6.119, "entry_snapshot_price": 6.118, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
 {"ts": 1796277569, "coin": "HK50/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 22472.06, "entry_snapshot_price": 22482.27, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": 0.0278}, "stale": false}
+{"ts": 1796284071, "coin": "GEVSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 828.0, "entry_snapshot_price": 828.1, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796284071, "coin": "AVCSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 92.13, "entry_snapshot_price": 92.4, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796284071, "coin": "MELCOSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 31.79, "entry_snapshot_price": 31.75, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
