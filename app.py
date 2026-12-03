@@ -380,9 +380,28 @@ def _newest_mexc_snapshot(relative_path, local_payload):
     return local_payload
 
 
-@st.fragment(run_every=60)
+@st.cache_data(ttl=15, show_spinner=False)
+def _live_top_tickers():
+    from mexc_top_gainers import _spot_markets, _futures_markets
+    from concurrent.futures import ThreadPoolExecutor
+    import time
+    markets, errors = {}, []
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        jobs = {name: pool.submit(fn) for name, fn in
+                (("SPOT", _spot_markets), ("FUTURES", _futures_markets))}
+        for name, job in jobs.items():
+            try:
+                markets[name] = job.result()
+                if not markets[name]:
+                    errors.append(name + ": không có ticker hợp lệ")
+            except Exception as exc:
+                errors.append(name + ": " + str(exc)[:120])
+    return int(time.time()), markets, errors
+
+
+@st.fragment(run_every=15)
 def _render_mexc_live():
-    st.caption("Tự kiểm tra snapshot GitHub mỗi 60 giây khi trang đang mở. Ngưỡng dữ liệu cũ: 11 phút.")
+    st.caption("Top Gainers lấy ticker MEXC trực tiếp mỗi 15 giây khi trang đang mở; các radar khác vẫn dùng snapshot GitHub.")
     def read_latest():
         return _newest_mexc_snapshot("data/mexc_velocity/latest.json", _local_velocity())
     def read_early_latest():
@@ -399,6 +418,34 @@ def _render_mexc_live():
     except (OSError, ValueError):
         _top_data = None
     _top_data = _newest_mexc_snapshot("data/mexc_top_gainers/latest.json", _top_data)
+    from mexc_top_gainers import _rank, _merged
+    _live_ts, _live_markets, _live_errors = _live_top_tickers()
+    if _live_errors:
+        st.warning("API trực tiếp: " + " | ".join(_live_errors))
+    if any(_live_markets.values()):
+        # History has no collected_at_utc; use raw remote history if available.
+        _history = _remote_mexc_snapshot("data/mexc_top_gainers/history.json") or {}
+        _samples = {int(item["ts"]): item for item in _history.get("snapshots", [])
+                    if 0 < _live_ts - int(item["ts"]) <= 1800}
+        for item in st.session_state.get("_live_top_history", []):
+            if 0 < _live_ts - int(item["ts"]) <= 1800:
+                _samples[int(item["ts"])] = item
+        _ranked = _rank({f"{market}:{coin}": row for market, values in _live_markets.items()
+                         for coin, row in values.items()}, list(_samples.values()), _live_ts)
+        _samples[_live_ts] = {"ts": _live_ts, "markets": {
+            market: {coin: {"price": row["price"], "change24_pct": row["change24_pct"]}
+                     for coin, row in values.items()} for market, values in _live_markets.items()}}
+        st.session_state["_live_top_history"] = sorted(_samples.values(), key=lambda x: x["ts"])[-125:]
+        _top_data = {"collected_at_utc": pd.Timestamp(_live_ts, unit="s", tz="UTC").isoformat(),
+                     "spot_universe": len(_live_markets.get("SPOT", {})),
+                     "futures_universe": len(_live_markets.get("FUTURES", {})),
+                     "spot_top30": [x for x in _ranked if x["market"] == "SPOT"],
+                     "futures_top30": [x for x in _ranked if x["market"] == "FUTURES"],
+                     "merged": _merged(_ranked), "new_alerts": []}
+        st.caption("Nguồn: ticker MEXC trực tiếp; động lượng từ lịch sử quan sát.")
+    else:
+        st.warning("Không lấy được ticker trực tiếp. Ẩn bảng Top Gainers để tránh dùng giá cũ.")
+        _top_data = None
     if _top_data is None:
         st.info("Chưa có dữ liệu Top Gainers. Chạy workflow MEXC five-minute price acceleration watch để tạo snapshot đầu tiên.")
     else:
