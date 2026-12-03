@@ -1,27 +1,27 @@
 {
-  "collected_at_utc": "2026-12-03T07:47:51+00:00",
-  "universe_size": 1055,
-  "history_intervals": 3,
+  "collected_at_utc": "2026-12-03T09:29:03+00:00",
+  "universe_size": 1043,
+  "history_intervals": 2,
   "rows": [
     {
       "coin": "RIVER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 1.0288,
+      "giá": 1.022,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 37.35,
-      "turnover 24H USDT": 33308689
+      "24H %": 36.44,
+      "turnover 24H USDT": 35664959
     },
     {
       "coin": "AGT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.02745,
+      "giá": 0.0276,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 27.26,
-      "turnover 24H USDT": 2061544
+      "24H %": 27.95,
+      "turnover 24H USDT": 2254437
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
