@@ -786,3 +786,8 @@
 {"ts": 1796284071, "coin": "MELCOSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 31.79, "entry_snapshot_price": 31.75, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
 {"ts": 1796290143, "coin": "PMSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 183.82, "entry_snapshot_price": 183.94, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
 {"ts": 1796290143, "coin": "IOST/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.000553, "entry_snapshot_price": 0.0005531, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796290263, "coin": "FIXSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 1252.63, "entry_snapshot_price": 1252.63, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796290263, "coin": "KIMISTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 54.45, "entry_snapshot_price": 54.45, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796290263, "coin": "SIGN/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.008613, "entry_snapshot_price": 0.008609, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796290263, "coin": "SKINNOVSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 73.44, "entry_snapshot_price": 73.41, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796290263, "coin": "GDX/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 79.82, "entry_snapshot_price": 79.92, "metrics": {"15": null, "30": null, "60": null}, "stale": false}

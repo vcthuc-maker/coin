@@ -142,5 +142,41 @@
     "lúc UTC": "2026-12-03T00:26:23+00:00",
     "ts": 1796257583,
     "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "COAI/USDT",
+    "symbol": "COAI_USDT",
+    "mốc": 5,
+    "giá lần đầu": 0.1911,
+    "tăng 24H %": 5.81,
+    "tăng từ snapshot trước %": 0.95,
+    "turnover 24H USDT": 332136,
+    "lúc UTC": "2026-12-03T09:31:03+00:00",
+    "ts": 1796290263,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "POWERCHIPSTOCK/USDT",
+    "symbol": "POWERCHIPSTOCK_USDT",
+    "mốc": 5,
+    "giá lần đầu": 1.67,
+    "tăng 24H %": 5.69,
+    "tăng từ snapshot trước %": 1.21,
+    "turnover 24H USDT": 100823,
+    "lúc UTC": "2026-12-03T09:31:03+00:00",
+    "ts": 1796290263,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "BTW/USDT",
+    "symbol": "BTW_USDT",
+    "mốc": 10,
+    "giá lần đầu": 2.4724,
+    "tăng 24H %": 10.44,
+    "tăng từ snapshot trước %": 1.72,
+    "turnover 24H USDT": 9588786,
+    "lúc UTC": "2026-12-03T09:31:03+00:00",
+    "ts": 1796290263,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
   }
 ]
