@@ -1,27 +1,47 @@
 {
-  "collected_at_utc": "2026-12-03T05:59:29+00:00",
+  "collected_at_utc": "2026-12-03T06:59:53+00:00",
   "universe_size": 1058,
-  "history_intervals": 1,
+  "history_intervals": 2,
   "rows": [
     {
       "coin": "RIVER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 1.0806,
+      "giá": 0.9491,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 44.27,
-      "turnover 24H USDT": 29187741
+      "1H %": -12.17,
+      "24H %": 26.71,
+      "turnover 24H USDT": 31844806
+    },
+    {
+      "coin": "AGT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.02738,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 26.52,
+      "24H %": 26.93,
+      "turnover 24H USDT": 1984937
     },
     {
       "coin": "STONK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0599,
+      "giá": 0.06199,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 25.68,
-      "turnover 24H USDT": 1146667
+      "1H %": 3.49,
+      "24H %": 30.06,
+      "turnover 24H USDT": 1222544
+    },
+    {
+      "coin": "MINIMAXSTOCK/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 16.76,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 13.7,
+      "24H %": 16.46,
+      "turnover 24H USDT": 254608
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
