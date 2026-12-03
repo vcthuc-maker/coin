@@ -136,6 +136,40 @@ def _change_since(history, market, coin, price, now, seconds=300):
     return round((price / old_price - 1) * 100, 2)
 
 
+EARLY_THRESHOLDS = (5, 7, 10)
+
+def early_watch(markets, history, now, previous_events=()):
+    """Observed upward crossings, independent of Top 30; no synthetic events."""
+    events = [e for e in previous_events if 0 <= now - e["ts"] <= 3600]
+    watch = []
+    for market, rows in markets.items():
+        for coin, row in rows.items():
+            current = row["change24_pct"]
+            prior = [(int(s["ts"]), s["markets"][market][coin])
+                     for s in history if 0 < now - int(s["ts"]) <= 660
+                     and coin in s.get("markets", {}).get(market, {})]
+            old = max(prior, key=lambda x: x[0])[1] if prior else None
+            ch5 = _change_since(history, market, coin, row["price"], now)
+            rising = old is not None and row["price"] > old["price"]
+            if rising:
+                for level in EARLY_THRESHOLDS:
+                    if old["change24_pct"] < level <= current:
+                        if not any(e["market"] == market and e["coin"] == coin
+                                   and e["level"] == level for e in events):
+                            events.append({"ts": now, "market": market, "coin": coin,
+                                           "level": level, "detected_pct": current,
+                                           "detected_price": row["price"]})
+            if 5 <= current <= 10:
+                status = ("ĐANG SUY YẾU" if (old is not None and
+                          (row["price"] < old["price"] or current < old["change24_pct"]))
+                          or (ch5 is not None and ch5 < -0.5)
+                          else "ĐANG TĂNG" if rising else "CHỜ XÁC NHẬN")
+                watch.append({"market": market, "coin": coin, "change24_pct": current,
+                              "change5m_pct": ch5, "price": row["price"],
+                              "turnover24_usdt": row["turnover24_usdt"], "status": status})
+    watch.sort(key=lambda x: (x["status"] != "ĐANG TĂNG", -x["change24_pct"]))
+    return watch, sorted(events, key=lambda e: e["ts"], reverse=True)
+
 def _rank(rows, history, now):
     ranked = []
     for market in ("SPOT", "FUTURES"):
@@ -289,6 +323,7 @@ def run(now=None):
          for coin, row in values.items()}, history[:-1], now
     )
     merged = _merged(ranked)
+    early_rows, early_events = early_watch(markets, history[:-1], now, previous.get("early_events", []))
     alerts = _new_alerts(ranked, previous, now)
     alert_log = (previous.get("alert_log", []) + alerts)[-500:]
     payload = {
@@ -297,6 +332,8 @@ def run(now=None):
         "spot_top30": [x for x in ranked if x["market"] == "SPOT"],
         "futures_top30": [x for x in ranked if x["market"] == "FUTURES"],
         "merged": merged,
+        "early_watch": early_rows,
+        "early_events": early_events,
         "new_alerts": alerts,
         "errors": errors,
         "alert_log": alert_log,
