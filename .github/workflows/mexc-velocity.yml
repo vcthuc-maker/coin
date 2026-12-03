@@ -11,6 +11,8 @@ on:
       - 'mexc_velocity.py'
       - 'mexc_early.py'
       - 'mexc_top_gainers.py'
+      - 'mexc_fast.py'
+      - 'mexc_quality.py'
 
 permissions:
   contents: write
