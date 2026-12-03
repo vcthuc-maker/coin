@@ -408,6 +408,8 @@ def _render_mexc_live():
         st.caption(f"Snapshot UTC: {str(_top_time)[:19]} | Spot đủ điều kiện: {_top_data.get('spot_universe', 0)} | Futures đủ điều kiện: {_top_data.get('futures_universe', 0)}")
         if _top_age < 0 or _top_age > 660:
             st.error("Dữ liệu Top Gainers đã cũ hơn 11 phút hoặc thời gian không hợp lệ. Không dùng làm tín hiệu hiện hành.")
+        if _top_age < 0 or _top_age > 660:
+            _top_data = {**_top_data, "new_alerts": [], "spot_top30": [], "futures_top30": [], "merged": []}
         _new_top_alerts = pd.DataFrame(_top_data.get("new_alerts", []))
         if not _new_top_alerts.empty:
             st.markdown("**🆕 Mới vào Top 30 / tăng tốc 5 phút**")
@@ -421,7 +423,7 @@ def _render_mexc_live():
         _m2.metric("Futures Top 30", len(_futures_top))
         _m3.metric("Coin sau khi gộp trùng", len(_merged_top))
         _tab_spot, _tab_futures, _tab_merged = st.tabs(["SPOT TOP 30", "FUTURES TOP 30", "GỘP COIN TRÙNG"])
-        _show_cols = ["rank", "coin", "change24_pct", "change5m_pct", "price", "turnover24_usdt", "phase"]
+        _show_cols = ["rank", "coin", "change24_pct", "change5m_pct", "change15m_pct", "peak24_recent_pct", "drop_from_peak_pp", "price", "turnover24_usdt", "phase"]
         with _tab_spot:
             if _spot_top.empty:
                 st.info("Spot chưa có mã đạt điều kiện thanh khoản.")
