@@ -143,14 +143,14 @@ def run():
     try:
         from mexc_early import scan_early
         early_rows, early_errors, early_count = scan_early(
-            markets, history, limit=160, now=now)
+            markets, history, limit=240, now=now)
     except Exception as exc:
         early_errors.append("1m scan: " + str(exc)[:180])
     quality_rows, quality_errors, quality_checked = [], [], 0
     try:
         from mexc_quality import scan_quality
         quality_rows, quality_errors, quality_checked = scan_quality(
-            markets, history, now, limit=80)
+            markets, history, now, limit=160)
     except Exception as exc:
         quality_errors.append("5m preparation scan: " + str(exc)[:180])
     quality_payload = {
@@ -159,7 +159,9 @@ def run():
         "scanned_5m": quality_checked,
         "rows": quality_rows,
         "errors": quality_errors[:30],
-        "note": "Watchlist nén trước breakout + breakout giữ nền; không phải xác suất pump."
+        "note": "Quét nến 5m theo vòng xoay trên toàn bộ universe đủ điều kiện; mỗi vòng 5 phút tiến sang batch kế tiếp. Watchlist không phải xác suất pump.",
+        "sample_strategy": "round_robin_by_turnover",
+        "estimated_full_cycle_minutes": int((len(markets) + 159) // 160 * 5)
     }
     try:
         from mexc_outcomes import read_events, update_events, write_events, simple_summary
@@ -189,7 +191,9 @@ def run():
         "scanned_1m": early_count,
         "rows": early_rows[:60],
         "errors": early_errors[:25],
-        "notice": "Đọc nến 1 phút đã đóng trên mẫu tối đa 160 hợp đồng được chọn đa dạng; vẫn không phải toàn bộ hợp đồng. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét."
+        "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
+        "sample_strategy": "round_robin_by_turnover",
+        "estimated_full_cycle_minutes": int((len(markets) + 239) // 240 * 5)
     }
     payload = {
         "collected_at_utc": datetime.fromtimestamp(now, timezone.utc).isoformat(),
