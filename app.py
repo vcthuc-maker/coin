@@ -399,6 +399,22 @@ def _live_top_tickers():
     return int(time.time()), markets, errors
 
 
+@st.cache_data(ttl=60, show_spinner=False)
+def _early_candle_details(pairs):
+    from mexc_top_gainers import candle_momentum
+    from concurrent.futures import ThreadPoolExecutor
+    import time
+    now = int(time.time())
+    def one(item):
+        market, pair = item
+        try:
+            return item, candle_momentum(market, pair, now), None
+        except Exception as exc:
+            return item, None, str(exc)[:100]
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        return list(pool.map(one, pairs))
+
+
 @st.fragment(run_every=15)
 def _render_mexc_live():
     st.caption("Top Gainers lấy ticker MEXC trực tiếp mỗi 15 giây khi trang đang mở; các radar khác vẫn dùng snapshot GitHub.")
@@ -442,7 +458,38 @@ def _render_mexc_live():
         _b.metric("Futures đã quét", len(_live_markets.get("FUTURES", {})))
         _c.metric("Coin trong vùng 5–10%", len(_watch))
         if _watch:
-            st.dataframe(pd.DataFrame(_watch), hide_index=True, use_container_width=True)
+            from mexc_top_gainers import score_early
+            # Prioritize fresh crossings; limit candle calls independently of ticker coverage.
+            _fresh_keys = {(e["market"], e["coin"]) for e in _events
+                           if 0 <= _live_ts - e["ts"] <= 300}
+            _ordered = sorted(_watch, key=lambda w: (
+                (w["market"], w["coin"]) not in _fresh_keys,
+                w["status"] == "ĐANG SUY YẾU", -w["turnover24_usdt"]))
+            _pairs = tuple((w["market"], _live_markets[w["market"]][w["coin"]]["pair"])
+                           for w in _ordered if w["status"] != "ĐANG SUY YẾU")[:12]
+            _details = _early_candle_details(_pairs)
+            _momentum = {key: value for key, value, error in _details}
+            _ranked_watch = [score_early(w, _events, _live_ts,
+                             _momentum.get((w["market"], _live_markets[w["market"]][w["coin"]]["pair"])))
+                             for w in _watch]
+            _priority = {"ƯU TIÊN THEO DÕI": 0, "THEO DÕI": 1, "ĐÃ TĂNG XA": 2,
+                         "CHƯA ĐỦ DỮ LIỆU": 3, "SUY YẾU": 4}
+            _ranked_watch.sort(key=lambda w: (_priority[w["priority"]], -(w["score"] or 0)))
+            _df_watch = pd.DataFrame(_ranked_watch)
+            _df_watch["giờ phát hiện VN"] = pd.to_datetime(_df_watch["event_ts"], unit="s", utc=True, errors="coerce").dt.tz_convert("Asia/Ho_Chi_Minh").dt.strftime("%H:%M:%S")
+            _cols = ["coin", "market", "priority", "score", "change24_pct", "change1m_pct",
+                     "change5m_pct", "change15m_pct", "rvol5m", "volume5m_usdt", "event_level",
+                     "giờ phát hiện VN", "event_price", "price", "since_event_pct"]
+            _labels = {"coin":"Coin", "market":"Thị trường", "priority":"Trạng thái", "score":"Điểm /100",
+                       "change24_pct":"24H %", "change1m_pct":"1M %", "change5m_pct":"5M %",
+                       "change15m_pct":"15M %", "rvol5m":"RVOL 5M", "volume5m_usdt":"GTGD 5M USDT",
+                       "event_level":"Mốc %", "event_price":"Giá cảnh báo", "price":"Giá hiện tại",
+                       "since_event_pct":"Tăng từ cảnh báo %"}
+            st.dataframe(_df_watch[_cols].rename(columns=_labels), hide_index=True, use_container_width=True)
+            st.caption(f"Ticker toàn thị trường mỗi 15 giây; nến đóng cập nhật tối đa mỗi phút cho {len(_pairs)} cặp ưu tiên. GTGD là giá trị giao dịch, không phải dòng tiền mua ròng. Điểm không phải xác suất pump.")
+            _failures = sum(error is not None for _, _, error in _details)
+            if _failures:
+                st.warning(f"Không lấy được nến của {_failures} cặp; không xác nhận ưu tiên khi thiếu dữ liệu.")
         else:
             st.info("Không có cặp đạt vùng 5–10% trong lần quét này.")
         st.markdown("**Mốc mới vượt trong 60 phút gần nhất**")
