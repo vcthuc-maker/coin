@@ -87,6 +87,18 @@ class EarlyPumpOneMinuteTests(unittest.TestCase):
         self.assertLessEqual(len(sample), 24)
         self.assertTrue(sample)
 
+    def test_rotating_batches_cover_the_full_universe(self):
+        markets = {
+            f"TEST{i:03d}_USDT": [1., 200000+i*1000, 2.] for i in range(100)
+        }
+        seen = set()
+        for step in range(5):
+            history = [{"ts": 1_700_000_000 + step*300, "markets": markets}]
+            batch = select_candidates(markets, history, limit=20)
+            self.assertEqual(len(batch), 20)
+            seen.update(x["native"] for x in batch)
+        self.assertEqual(len(seen), 100)
+
 
 if __name__ == "__main__":
     unittest.main()
