@@ -226,5 +226,17 @@
     "lúc UTC": "2026-12-03T09:40:57+00:00",
     "ts": 1796290857,
     "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "FHE/USDT",
+    "symbol": "FHE_USDT",
+    "mốc": 5,
+    "giá lần đầu": 0.01754,
+    "tăng 24H %": 5.15,
+    "tăng từ snapshot trước %": 0.63,
+    "turnover 24H USDT": 131046,
+    "lúc UTC": "2026-12-03T09:47:29+00:00",
+    "ts": 1796291249,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
   }
 ]

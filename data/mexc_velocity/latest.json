@@ -1,290 +1,450 @@
 {
-  "collected_at_utc": "2026-12-03T09:40:57+00:00",
-  "universe_size": 1051,
-  "history_intervals": 4,
+  "collected_at_utc": "2026-12-03T09:47:29+00:00",
+  "universe_size": 1053,
+  "history_intervals": 5,
   "rows": [
     {
-      "coin": "BTW/USDT",
-      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 2.576,
-      "5m %": null,
-      "15m %": 5.98,
+      "coin": "HLSTOCK/USDT",
+      "trạng thái": "MỚI TĂNG TỐC — THEO DÕI",
+      "giá": 12.95,
+      "5m %": 2.21,
+      "15m %": 2.29,
       "1H %": null,
-      "24H %": 15.07,
-      "turnover 24H USDT": 9910600
+      "24H %": 3.18,
+      "turnover 24H USDT": 129128
     },
     {
-      "coin": "JEMSTOCK/USDT",
-      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 23.71,
-      "5m %": null,
-      "15m %": 4.17,
+      "coin": "PANWSTOCK/USDT",
+      "trạng thái": "MỚI TĂNG TỐC — THEO DÕI",
+      "giá": 444.4,
+      "5m %": 1.54,
+      "15m %": 1.8,
       "1H %": null,
-      "24H %": -7.2,
-      "turnover 24H USDT": 651091
+      "24H %": 12.15,
+      "turnover 24H USDT": 140416
+    },
+    {
+      "coin": "SI/USDT",
+      "trạng thái": "MỚI TĂNG TỐC — THEO DÕI",
+      "giá": 0.017618,
+      "5m %": 1.57,
+      "15m %": 1.59,
+      "1H %": null,
+      "24H %": 15.58,
+      "turnover 24H USDT": 1555347
+    },
+    {
+      "coin": "CYPHSTOCK/USDT",
+      "trạng thái": "MỚI TĂNG TỐC — THEO DÕI",
+      "giá": 1.62,
+      "5m %": 1.69,
+      "15m %": 1.0,
+      "1H %": null,
+      "24H %": -9.29,
+      "turnover 24H USDT": 115840
+    },
+    {
+      "coin": "OKTASTOCK/USDT",
+      "trạng thái": "MỚI TĂNG TỐC — THEO DÕI",
+      "giá": 222.52,
+      "5m %": 1.04,
+      "15m %": 0.87,
+      "1H %": null,
+      "24H %": 7.83,
+      "turnover 24H USDT": 181344
+    },
+    {
+      "coin": "DLTRSTOCK/USDT",
+      "trạng thái": "MỚI TĂNG TỐC — THEO DÕI",
+      "giá": 148.74,
+      "5m %": 0.42,
+      "15m %": 0.79,
+      "1H %": null,
+      "24H %": 3.7,
+      "turnover 24H USDT": 102607
+    },
+    {
+      "coin": "KDPSTOCK/USDT",
+      "trạng thái": "MỚI TĂNG TỐC — THEO DÕI",
+      "giá": 34.83,
+      "5m %": 0.52,
+      "15m %": 0.78,
+      "1H %": null,
+      "24H %": -0.68,
+      "turnover 24H USDT": 107901
     },
     {
       "coin": "MEME/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 0.000486,
-      "5m %": null,
-      "15m %": 3.91,
+      "giá": 0.0005,
+      "5m %": 2.88,
+      "15m %": 6.25,
       "1H %": null,
-      "24H %": -12.46,
-      "turnover 24H USDT": 18643413
+      "24H %": -9.94,
+      "turnover 24H USDT": 18706089
+    },
+    {
+      "coin": "JEMSTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 24.14,
+      "5m %": 1.81,
+      "15m %": 5.23,
+      "1H %": null,
+      "24H %": -5.51,
+      "turnover 24H USDT": 651572
     },
     {
       "coin": "NAORIS/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 0.0314,
-      "5m %": null,
-      "15m %": 3.53,
+      "giá": 0.03103,
+      "5m %": -1.18,
+      "15m %": 2.48,
       "1H %": null,
-      "24H %": 10.87,
-      "turnover 24H USDT": 285792
+      "24H %": 9.56,
+      "turnover 24H USDT": 289704
     },
     {
       "coin": "RITUAL/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 0.2166,
-      "5m %": null,
-      "15m %": 2.95,
+      "giá": 0.2134,
+      "5m %": -1.48,
+      "15m %": 2.06,
       "1H %": null,
-      "24H %": -14.38,
-      "turnover 24H USDT": 457154
-    },
-    {
-      "coin": "GANG/USDT",
-      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 0.000645,
-      "5m %": null,
-      "15m %": 1.74,
-      "1H %": null,
-      "24H %": -20.76,
-      "turnover 24H USDT": 135680
+      "24H %": -15.65,
+      "turnover 24H USDT": 458159
     },
     {
       "coin": "FF/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 0.08532,
-      "5m %": null,
-      "15m %": 1.31,
+      "giá": 0.08519,
+      "5m %": -0.15,
+      "15m %": 1.42,
       "1H %": null,
-      "24H %": -1.87,
-      "turnover 24H USDT": 400658
+      "24H %": -2.02,
+      "turnover 24H USDT": 401740
     },
     {
-      "coin": "POWERCHIPSTOCK/USDT",
+      "coin": "BTW/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 1.67,
-      "5m %": null,
-      "15m %": 1.21,
+      "giá": 2.5056,
+      "5m %": -2.73,
+      "15m %": 1.34,
       "1H %": null,
-      "24H %": 5.69,
-      "turnover 24H USDT": 101505
+      "24H %": 11.93,
+      "turnover 24H USDT": 10003371
     },
     {
-      "coin": "FIGHT/USDT",
+      "coin": "RT/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 0.026783,
-      "5m %": null,
-      "15m %": 1.14,
+      "giá": 0.0007058,
+      "5m %": -5.34,
+      "15m %": 1.16,
       "1H %": null,
-      "24H %": 17.92,
-      "turnover 24H USDT": 17521454
+      "24H %": 0.14,
+      "turnover 24H USDT": 143313
+    },
+    {
+      "coin": "EMESTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 686.62,
+      "5m %": 0.02,
+      "15m %": 1.15,
+      "1H %": null,
+      "24H %": 0.02,
+      "turnover 24H USDT": 103566
+    },
+    {
+      "coin": "SSPC/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 8.264,
+      "5m %": 0.22,
+      "15m %": 1.08,
+      "1H %": null,
+      "24H %": -1.65,
+      "turnover 24H USDT": 114941
     },
     {
       "coin": "NRGSTOCK/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
       "giá": 102.24,
-      "5m %": null,
-      "15m %": 1.14,
+      "5m %": 0.0,
+      "15m %": 1.0,
       "1H %": null,
       "24H %": 0.97,
-      "turnover 24H USDT": 101869
-    },
-    {
-      "coin": "EMESTOCK/USDT",
-      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 686.45,
-      "5m %": null,
-      "15m %": 1.08,
-      "1H %": null,
-      "24H %": 0.0,
-      "turnover 24H USDT": 103131
-    },
-    {
-      "coin": "ASESTOCK/USDT",
-      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 17.72,
-      "5m %": null,
-      "15m %": 0.91,
-      "1H %": null,
-      "24H %": 5.1,
-      "turnover 24H USDT": 135334
-    },
-    {
-      "coin": "ZSSTOCK/USDT",
-      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 284.52,
-      "5m %": null,
-      "15m %": 0.91,
-      "1H %": null,
-      "24H %": 12.6,
-      "turnover 24H USDT": 111183
-    },
-    {
-      "coin": "ONSTOCK/USDT",
-      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 70.96,
-      "5m %": null,
-      "15m %": 0.87,
-      "1H %": null,
-      "24H %": 0.68,
-      "turnover 24H USDT": 101735
-    },
-    {
-      "coin": "SSPC/USDT",
-      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 8.246,
-      "5m %": null,
-      "15m %": 0.84,
-      "1H %": null,
-      "24H %": -1.86,
-      "turnover 24H USDT": 114257
-    },
-    {
-      "coin": "RBLXSTOCK/USDT",
-      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 57.79,
-      "5m %": null,
-      "15m %": 0.84,
-      "1H %": null,
-      "24H %": 1.77,
-      "turnover 24H USDT": 116176
-    },
-    {
-      "coin": "WDAYSTOCK/USDT",
-      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 172.15,
-      "5m %": null,
-      "15m %": 0.72,
-      "1H %": null,
-      "24H %": -1.49,
-      "turnover 24H USDT": 104945
+      "turnover 24H USDT": 102299
     },
     {
       "coin": "UVXY/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
       "giá": 18.34,
-      "5m %": null,
-      "15m %": 0.71,
+      "5m %": 0.0,
+      "15m %": 0.99,
       "1H %": null,
       "24H %": -0.27,
-      "turnover 24H USDT": 621240
+      "turnover 24H USDT": 621672
     },
     {
-      "coin": "BBSTOCK/USDT",
+      "coin": "VXX/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 11.05,
-      "5m %": null,
-      "15m %": 0.64,
+      "giá": 19.44,
+      "5m %": 0.31,
+      "15m %": 0.83,
       "1H %": null,
-      "24H %": 9.4,
-      "turnover 24H USDT": 158579
+      "24H %": 0.0,
+      "turnover 24H USDT": 117542
     },
     {
-      "coin": "NVD/USDT",
+      "coin": "ZSSTOCK/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 4.578,
-      "5m %": null,
-      "15m %": 0.57,
+      "giá": 285.13,
+      "5m %": 0.21,
+      "15m %": 0.8,
       "1H %": null,
-      "24H %": 1.32,
-      "turnover 24H USDT": 110712
+      "24H %": 12.84,
+      "turnover 24H USDT": 111605
     },
     {
-      "coin": "IBMSTOCK/USDT",
+      "coin": "WDAYSTOCK/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 264.18,
-      "5m %": null,
-      "15m %": 0.57,
+      "giá": 172.08,
+      "5m %": -0.04,
+      "15m %": 0.68,
       "1H %": null,
-      "24H %": 5.46,
-      "turnover 24H USDT": 239205
+      "24H %": -1.53,
+      "turnover 24H USDT": 105487
+    },
+    {
+      "coin": "ALNYSTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 168.15,
+      "5m %": 0.44,
+      "15m %": 0.67,
+      "1H %": null,
+      "24H %": 0.28,
+      "turnover 24H USDT": 105953
+    },
+    {
+      "coin": "NANYAPLSTSTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 8.31,
+      "5m %": 0.61,
+      "15m %": 0.61,
+      "1H %": null,
+      "24H %": 8.06,
+      "turnover 24H USDT": 123121
+    },
+    {
+      "coin": "RESOLV/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 0.01355,
+      "5m %": 0.59,
+      "15m %": 0.52,
+      "1H %": null,
+      "24H %": -3.42,
+      "turnover 24H USDT": 160138
+    },
+    {
+      "coin": "BPSTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 44.888,
+      "5m %": 0.1,
+      "15m %": 0.49,
+      "1H %": null,
+      "24H %": -1.08,
+      "turnover 24H USDT": 158760
+    },
+    {
+      "coin": "GENSCRIPTSTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 4.1,
+      "5m %": 0.99,
+      "15m %": 0.49,
+      "1H %": null,
+      "24H %": 3.01,
+      "turnover 24H USDT": 104277
     },
     {
       "coin": "PMSTOCK/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
       "giá": 184.83,
-      "5m %": null,
+      "5m %": 0.0,
       "15m %": 0.48,
       "1H %": null,
       "24H %": 0.35,
       "turnover 24H USDT": 105920
     },
     {
-      "coin": "GDX/USDT",
+      "coin": "DISCOSTOCK/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 80.04,
-      "5m %": null,
-      "15m %": 0.43,
+      "giá": 304.66,
+      "5m %": 0.33,
+      "15m %": 0.47,
       "1H %": null,
-      "24H %": 0.78,
-      "turnover 24H USDT": 103590
+      "24H %": 5.89,
+      "turnover 24H USDT": 162782
     },
     {
-      "coin": "KAVA/USDT",
+      "coin": "BLESS/USDT",
       "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
-      "giá": 0.02697,
-      "5m %": null,
+      "giá": 0.01345,
+      "5m %": 0.64,
+      "15m %": 0.46,
+      "1H %": null,
+      "24H %": -13.56,
+      "turnover 24H USDT": 13224262
+    },
+    {
+      "coin": "COLLECT/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 0.02688,
+      "5m %": 1.09,
+      "15m %": 0.45,
+      "1H %": null,
+      "24H %": -0.95,
+      "turnover 24H USDT": 112380
+    },
+    {
+      "coin": "TSNSTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 62.74,
+      "5m %": 0.93,
+      "15m %": 0.45,
+      "1H %": null,
+      "24H %": 1.3,
+      "turnover 24H USDT": 101764
+    },
+    {
+      "coin": "CTR/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 0.016377,
+      "5m %": 0.6,
+      "15m %": 0.44,
+      "1H %": null,
+      "24H %": -7.18,
+      "turnover 24H USDT": 172166
+    },
+    {
+      "coin": "CRWDSTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 257.68,
+      "5m %": 0.57,
+      "15m %": 0.44,
+      "1H %": null,
+      "24H %": 12.85,
+      "turnover 24H USDT": 154336
+    },
+    {
+      "coin": "FASTRETAILSTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 491.46,
+      "5m %": 0.36,
+      "15m %": 0.44,
+      "1H %": null,
+      "24H %": -7.52,
+      "turnover 24H USDT": 154905
+    },
+    {
+      "coin": "RBLXSTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 57.73,
+      "5m %": -0.1,
+      "15m %": 0.43,
+      "1H %": null,
+      "24H %": 1.67,
+      "turnover 24H USDT": 116669
+    },
+    {
+      "coin": "TJXSTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 136.42,
+      "5m %": 0.13,
+      "15m %": 0.43,
+      "1H %": null,
+      "24H %": 0.58,
+      "turnover 24H USDT": 101987
+    },
+    {
+      "coin": "JPY/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 0.006232,
+      "5m %": 0.68,
+      "15m %": 0.42,
+      "1H %": null,
+      "24H %": 0.64,
+      "turnover 24H USDT": 112279
+    },
+    {
+      "coin": "MASTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 669.59,
+      "5m %": 0.42,
+      "15m %": 0.42,
+      "1H %": null,
+      "24H %": -0.02,
+      "turnover 24H USDT": 103437
+    },
+    {
+      "coin": "TAIYOYUDENSTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 49.42,
+      "5m %": -0.02,
       "15m %": 0.41,
       "1H %": null,
-      "24H %": -0.91,
-      "turnover 24H USDT": 183607
+      "24H %": 4.76,
+      "turnover 24H USDT": 140055
+    },
+    {
+      "coin": "FANGSTOCK/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 188.13,
+      "5m %": 0.21,
+      "15m %": 0.41,
+      "1H %": null,
+      "24H %": -1.2,
+      "turnover 24H USDT": 104437
+    },
+    {
+      "coin": "PREDICT/USDT",
+      "trạng thái": "ĐANG NHÍCH LÊN — CHỜ XÁC NHẬN",
+      "giá": 1.0914,
+      "5m %": 0.43,
+      "15m %": 0.4,
+      "1H %": null,
+      "24H %": -2.58,
+      "turnover 24H USDT": 109822
     },
     {
       "coin": "NAIWA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.003564,
-      "5m %": null,
-      "15m %": 8.76,
+      "giá": 0.003492,
+      "5m %": -2.02,
+      "15m %": 7.58,
       "1H %": null,
-      "24H %": -22.3,
-      "turnover 24H USDT": 123687
-    },
-    {
-      "coin": "RT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0007456,
-      "5m %": null,
-      "15m %": 7.11,
-      "1H %": null,
-      "24H %": 5.78,
-      "turnover 24H USDT": 142919
-    },
-    {
-      "coin": "AGT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.02806,
-      "5m %": null,
-      "15m %": 1.67,
-      "1H %": null,
-      "24H %": 30.08,
-      "turnover 24H USDT": 2313571
+      "24H %": -23.87,
+      "turnover 24H USDT": 124141
     },
     {
       "coin": "RIVER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 1.0023,
-      "5m %": null,
-      "15m %": -1.93,
+      "giá": 0.9946,
+      "5m %": -0.77,
+      "15m %": -3.25,
       "1H %": null,
-      "24H %": 33.81,
-      "turnover 24H USDT": 36007247
+      "24H %": 32.79,
+      "turnover 24H USDT": 36240592
+    },
+    {
+      "coin": "AGT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.02787,
+      "5m %": -0.68,
+      "15m %": -3.4,
+      "1H %": null,
+      "24H %": 29.2,
+      "turnover 24H USDT": 2335594
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
-  "threshold_new_count": 4,
-  "threshold_recent_count": 7
+  "threshold_new_count": 1,
+  "threshold_recent_count": 8
 }
