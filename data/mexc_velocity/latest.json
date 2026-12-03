@@ -1,37 +1,47 @@
 {
-  "collected_at_utc": "2026-12-03T00:17:06+00:00",
-  "universe_size": 991,
+  "collected_at_utc": "2026-12-03T00:18:55+00:00",
+  "universe_size": 995,
   "history_intervals": 2,
   "rows": [
     {
-      "coin": "MARSCOIN/USDT",
+      "coin": "SI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.04752,
+      "giá": 0.019097,
       "5m %": null,
       "15m %": null,
       "1H %": 0.4,
-      "24H %": 32.07,
-      "turnover 24H USDT": 2097038
+      "24H %": 25.28,
+      "turnover 24H USDT": 1452143
+    },
+    {
+      "coin": "MARSCOIN/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.0476,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 0.57,
+      "24H %": 32.29,
+      "turnover 24H USDT": 2100110
     },
     {
       "coin": "BILL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.005701,
+      "giá": 0.005676,
       "5m %": null,
       "15m %": null,
-      "1H %": -1.49,
-      "24H %": 26.91,
-      "turnover 24H USDT": 835648
+      "1H %": -1.92,
+      "24H %": 26.35,
+      "turnover 24H USDT": 838306
     },
     {
       "coin": "STONK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.06236,
+      "giá": 0.06308,
       "5m %": null,
       "15m %": null,
-      "1H %": 1.46,
-      "24H %": 30.84,
-      "turnover 24H USDT": 645871
+      "1H %": 2.64,
+      "24H %": 32.35,
+      "turnover 24H USDT": 648193
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
