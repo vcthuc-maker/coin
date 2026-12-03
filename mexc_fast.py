@@ -17,7 +17,8 @@ BASE = "https://contract.mexc.com"
 # Temporary symbol-based exclusions; not an authoritative crypto asset registry.
 EXCLUDE = {"SNDK", "NVDA", "NVIDIA", "TSLA", "AAPL", "MSFT", "AMZN",
            "GOOGL", "META", "AMD", "INTC", "MU", "QQQ", "SPY", "SOXS",
-           "SHELL", "CL", "USO", "XAU", "XAG", "OIL", "SKHYNIX"}
+           "SHELL", "CL", "USO", "XAU", "XAG", "OIL", "SKHYNIX",
+           "UKOIL", "USOIL", "SNDKSTOCK", "SNOWSTOCK", "SKHYSTOCK"}
 
 
 def get_json(path, params=None, timeout=12):
