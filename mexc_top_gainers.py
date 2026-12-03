@@ -205,34 +205,85 @@ def score_early(row, events, now, momentum=None):
 
 
 def candle_momentum(market, pair, now):
-    """Closed minute bars only; actual quote turnover, no inferred net inflow."""
+    """Closed minute bars, quote turnover, and actual Spot taker-buy flow."""
     if market == "SPOT":
         response = httpx.get(SPOT_BASE + "/api/v3/klines",
                              params={"symbol": pair, "interval": "1m", "limit": 70}, timeout=8)
         response.raise_for_status()
         raw = response.json()
-        bars = [(int(x[0]) // 1000, float(x[4]), float(x[7])) for x in raw]
+        bars = [(int(x[0]) // 1000, float(x[4]), float(x[7]), float(x[2]),
+                 float(x[3]), float(x[1]), _number(x[10]) if len(x) > 10 else None) for x in raw]
     else:
         raw = futures_get_json("/api/v1/contract/kline/" + pair,
                                {"interval": "Min1", "start": now - 70 * 60, "end": now})
-        bars = [(int(t), float(c), float(a)) for t, c, a in
-                zip(raw["time"], raw["close"], raw["amount"])]
-    bars = sorted({t: (t, c, a) for t, c, a in bars if t + 60 <= now}.values())
+        bars = [(int(t), float(c), float(a), float(h), float(l), float(o), None)
+                for t, c, a, h, l, o in zip(raw["time"], raw["close"], raw["amount"],
+                                            raw["high"], raw["low"], raw["open"])]
+    bars = sorted({x[0]: x for x in bars if x[0] + 60 <= now}.values())
     if len(bars) < 65 or now - bars[-1][0] > 180:
         return None
     bars = bars[-65:]
     if any(b[0] - a[0] != 60 for a, b in zip(bars, bars[1:])):
         return None
-    if any(_number(c) is None or _number(a) is None or c <= 0 or a < 0 for _, c, a in bars):
+    if any(any(_number(v) is None for v in x[1:6]) or min(x[1], x[3], x[4], x[5]) <= 0
+           or x[2] < 0 or x[3] < max(x[1], x[5], x[4]) or x[4] > min(x[1], x[5])
+           for x in bars):
         return None
     recent = sum(x[2] for x in bars[-5:])
     baseline = sum(x[2] for x in bars[:-5]) / 12
     if baseline <= 0:
         return None
-    return {"1m": round((bars[-1][1] / bars[-2][1] - 1) * 100, 3),
-            "5m": round((bars[-1][1] / bars[-6][1] - 1) * 100, 3),
-            "15m": round((bars[-1][1] / bars[-16][1] - 1) * 100, 3),
-            "rvol": round(recent / baseline, 2), "volume5m": round(recent, 2)}
+    base = bars[-35:-5]
+    ceiling = max(x[3] for x in base)
+    floor = min(x[4] for x in base)
+    last = bars[-1]
+    buy = [x[6] for x in bars[-5:]]
+    # Some exchange responses use placeholders; never call unknown values flow.
+    buy_share = None
+    if recent > 0 and all(v is not None and 0 <= v <= x[2] for v, x in zip(buy, bars[-5:])) and sum(buy) > 0:
+        buy_share = sum(buy) / recent
+    return {"1m": round((last[1] / bars[-2][1] - 1) * 100, 3),
+            "5m": round((last[1] / bars[-6][1] - 1) * 100, 3),
+            "15m": round((last[1] / bars[-16][1] - 1) * 100, 3),
+            "rvol": round(recent / baseline, 2), "volume5m": round(recent, 2),
+            "base_width": (ceiling / floor - 1) * 100,
+            "distance": (last[1] / ceiling - 1) * 100,
+            "held": sum(x[1] >= ceiling for x in bars[-3:]),
+            "wick": (last[3] - max(last[1], last[5])) / max(last[3] - last[4], last[1]*1e-9),
+            "buy_share": buy_share, "closed_ts": last[0] + 60}
+
+
+def technical_phase(row, m, now):
+    """Explainable observations; no prediction of a future pump."""
+    if not m or now - m["closed_ts"] > 180 or now < m["closed_ts"]:
+        return "CHƯA XÁC NHẬN", "Thiếu nến mới"
+    c1, c5, c15, rv = (m[k] for k in ("1m", "5m", "15m", "rvol"))
+    if row.get("status") == "ĐANG SUY YẾU" or c5 <= -.5 or c15 <= -1 or (m["wick"] >= .55 and rv >= 2):
+        return "SUY YẾU", "Giá giảm hoặc râu trên lớn kèm volume"
+    if m.get("buy_share") is not None and m["buy_share"] < .45:
+        return "THEO DÕI", "Lực bán chủ động chiếm ưu thế"
+    if c5 >= 1 and c15 >= 2 and rv >= 2 and m["held"] >= 2 and m["distance"] >= 0:
+        return "PUMP MẠNH", "Phá đỉnh nền, giữ giá, volume tăng"
+    if m["base_width"] <= 3 and -1 <= m["distance"] <= .8 and .15 <= c5 <= 1.5 and 1.5 <= rv and c15 >= 0:
+        return "CHUẨN BỊ PUMP", "Nền hẹp, sát đỉnh nền, volume mở rộng"
+    if c5 >= .5 and c15 > 0 and rv >= 1.5 and m["distance"] >= 0:
+        return "BẮT ĐẦU PUMP", "Vượt đỉnh nền và volume tăng"
+    return "THEO DÕI", "Chưa hội đủ điều kiện kỹ thuật"
+
+
+def stable_phase(previous, key, phase, closed_ts, now):
+    """Two distinct closed bars for positive changes; invalidation is immediate."""
+    old = previous.get(key, {})
+    if phase in ("SUY YẾU", "CHƯA XÁC NHẬN", "THEO DÕI"):
+        return {"phase": phase, "pending": None, "count": 0, "bar": closed_ts, "since": now}
+    if old.get("phase") == phase:
+        return {**old, "pending": None, "count": 0, "bar": closed_ts}
+    count = old.get("count", 0) if old.get("pending") == phase else 0
+    if old.get("bar") != closed_ts:
+        count += 1
+    if count >= 2:
+        return {"phase": phase, "pending": None, "count": 0, "bar": closed_ts, "since": now}
+    return {"phase": "CHỜ XÁC NHẬN", "pending": phase, "count": count, "bar": closed_ts, "since": now}
 
 
 def _rank(rows, history, now):
