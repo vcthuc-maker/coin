@@ -803,3 +803,7 @@
 {"ts": 1796291249, "coin": "JPY/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.006213, "entry_snapshot_price": 0.006232, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
 {"ts": 1796291249, "coin": "SKSQUARESTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 630.6, "entry_snapshot_price": 630.7, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
 {"ts": 1796291249, "coin": "GLD/USDT", "trạng thái": "2. BREAKOUT GIỮ GIÁ — CHƯA ĐUỔI", "signal_close_5m": 336.43, "entry_snapshot_price": 336.68, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796291547, "coin": "WMTSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 126.01, "entry_snapshot_price": 126.11, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796291547, "coin": "UNHSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 361.32, "entry_snapshot_price": 361.52, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796291547, "coin": "VSTSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 134.22, "entry_snapshot_price": 133.72, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796291547, "coin": "AIOT/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.08294, "entry_snapshot_price": 0.0819, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
