@@ -146,7 +146,22 @@ def _rank(rows, history, now):
             row["change5m_pct"] = _change_since(
                 history, market, row["coin"], row["price"], now
             )
+            recent = [old["change24_pct"] for snap in history
+                      if 0 < now - int(snap.get("ts", 0)) <= 20 * 60
+                      for old in [snap.get("markets", {}).get(market, {}).get(row["coin"], {})]
+                      if _number(old.get("change24_pct")) is not None]
+            peak = max([row["change24_pct"]] + recent)
+            row["peak24_recent_pct"] = round(peak, 2)
+            row["drop_from_peak_pp"] = round(peak - row["change24_pct"], 2)
+            row["change15m_pct"] = _change_since(history, market, row["coin"], row["price"], now, 900)
             row["phase"] = (
+                "SUY YẾU — GIẢM TỪ ĐỈNH"
+                if peak > 0 and peak - row["change24_pct"] >= max(2, peak * 0.3)
+                else "SUY YẾU — GIÁ ĐANG GIẢM"
+                if any(v is not None and v <= -0.5 for v in (row["change5m_pct"], row["change15m_pct"]))
+                else "CHƯA ĐỦ DỮ LIỆU ĐỘNG LƯỢNG"
+                if row["change5m_pct"] is None
+                else
                 "ĐÃ TĂNG NÓNG — CẨN TRỌNG"
                 if row["change24_pct"] >= 25 or
                    (row["change5m_pct"] is not None and row["change5m_pct"] >= 5)
@@ -175,7 +190,11 @@ def _merged(ranked):
             ),
             "best_rank": min(x["rank"] for x in rows),
             "turnover24_usdt": int(max(x["turnover24_usdt"] for x in rows)),
-            "phase": "ĐÃ TĂNG NÓNG — CẨN TRỌNG"
+            "phase": "SUY YẾU — ÍT NHẤT MỘT THỊ TRƯỜNG"
+                     if any(x["phase"].startswith("SUY YẾU") for x in rows)
+                     else "CHƯA ĐỦ DỮ LIỆU ĐỘNG LƯỢNG"
+                     if any(x["phase"].startswith("CHƯA ĐỦ") for x in rows)
+                     else "ĐÃ TĂNG NÓNG — CẨN TRỌNG"
                      if any(x["phase"] == "ĐÃ TĂNG NÓNG — CẨN TRỌNG" for x in rows)
                      else "TĂNG TỐC" if any(x["phase"] == "TĂNG TỐC" for x in rows)
                      else "TOP GAINER — THEO DÕI",
@@ -191,6 +210,8 @@ def _new_alerts(ranked, previous_latest, now):
     alerts = []
     for row in ranked:
         key = f'{row["market"]}:{row["coin"]}'
+        if row["phase"].startswith(("SUY YẾU", "CHƯA ĐỦ")):
+            continue
         newly_ranked = key not in old_keys
         accelerating = row["change5m_pct"] is not None and row["change5m_pct"] >= 1.0
         if not newly_ranked and not accelerating:
