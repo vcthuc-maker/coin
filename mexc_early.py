@@ -20,13 +20,13 @@ MIN_1M_HISTORY = 40
 
 
 def select_candidates(markets, history, limit=160):
-    """Diversified 1m sample: liquid, warming, moderate and already-hot contracts.
+    """Fair rotating sample across the complete eligible MEXC Futures universe.
 
-    The ticker universe is market-wide, but 1m kline requests are bounded to
-    limit to respect API load. Hot contracts are included so they can be
-    explicitly labelled LATE / DO NOT CHASE rather than silently omitted.
+    Every 5-minute bucket advances the window. This avoids repeatedly scanning
+    only the same highest-turnover/warming contracts. Full-universe ticker
+    velocity remains available between kline batches.
     """
-    if not markets:
+    if not markets or limit <= 0:
         return []
     from mexc_velocity import _reference
     now = int(history[-1]["ts"]) if history else int(time.time())
@@ -43,27 +43,13 @@ def select_candidates(markets, history, limit=160):
         })
     if not candidates:
         return []
-    # Reserve capacity for early movers AND the strongest gainers. This prevents
-    # very large 24h movers from disappearing before the late/chasing guard runs.
-    warming = sorted(
-        [x for x in candidates if x["change5_snapshot"] is not None
-         and .05 <= x["change5_snapshot"] <= 3],
-        key=lambda x: x["change5_snapshot"], reverse=True,
-    )[:max(1, limit // 3)]
-    liquid = sorted(candidates, key=lambda x: x["turnover24"], reverse=True)[:max(1, limit // 4)]
-    moderate = sorted(
-        [x for x in candidates if -2 <= x["change24"] <= 10],
-        key=lambda x: x["change24"], reverse=True,
-    )[:max(1, limit // 4)]
-    hot = sorted(
-        [x for x in candidates if x["change24"] > 10],
-        key=lambda x: (x["change24"], x["turnover24"]), reverse=True,
-    )[:max(1, limit // 3)]
-    pooled = {}
-    for item in warming + liquid + moderate + hot:
-        pooled.setdefault(item["native"], item)
-    return list(pooled.values())[:limit]
-
+    # Keep the most liquid contracts first, but rotate through every eligible
+    # contract instead of permanently truncating to the first N symbols.
+    candidates.sort(key=lambda x: (-x["turnover24"], x["native"]))
+    n = len(candidates)
+    start = ((now // 300) * int(limit)) % n
+    count = min(int(limit), n)
+    return [candidates[(start + i) % n] for i in range(count)]
 
 def fetch_closed_1m(native, *, now=None):
     now = int(time.time()) if now is None else int(now)
