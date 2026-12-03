@@ -408,8 +408,8 @@ def _render_mexc_live():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_early.json", _local_early())
     def read_quality_latest():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_quality.json", _local_quality())
-    st.subheader("📡 MEXC RADAR — SPOT + FUTURES TOP 30")
-    st.caption("Gom 30 mã tăng 24H mạnh nhất của Spot và 30 mã Futures USDT vào một bảng theo dõi. Coin trùng được hợp nhất; thứ hạng vẫn giữ riêng theo từng thị trường.")
+    st.subheader("🚨 COIN MỚI TĂNG 5–10% — SPOT + FUTURES")
+    st.caption("Quét toàn bộ cặp USDT đủ thanh khoản, không giới hạn Top 30. Cảnh báo khi % tăng 24H vượt mốc 5%, 7%, 10% kèm giá tăng.")
     from pathlib import Path as _Path
     import json as _top_json
     _top_path = _Path(__file__).resolve().parent / "data" / "mexc_top_gainers" / "latest.json"
@@ -418,7 +418,7 @@ def _render_mexc_live():
     except (OSError, ValueError):
         _top_data = None
     _top_data = _newest_mexc_snapshot("data/mexc_top_gainers/latest.json", _top_data)
-    from mexc_top_gainers import _rank, _merged
+    from mexc_top_gainers import _rank, _merged, early_watch
     _live_ts, _live_markets, _live_errors = _live_top_tickers()
     if _live_errors:
         st.warning("API trực tiếp: " + " | ".join(_live_errors))
@@ -430,6 +430,37 @@ def _render_mexc_live():
         for item in st.session_state.get("_live_top_history", []):
             if 0 < _live_ts - int(item["ts"]) <= 1800:
                 _samples[int(item["ts"])] = item
+        _saved_events = list((_top_data or {}).get("early_events", []))
+        _saved_events += st.session_state.get("_early_crossings", [])
+        _unique_events = {(e["market"], e["coin"], e["level"]): e
+                          for e in sorted(_saved_events, key=lambda e: e["ts"], reverse=True)}
+        _watch, _events = early_watch(_live_markets, list(_samples.values()), _live_ts,
+                                      list(_unique_events.values()))
+        st.session_state["_early_crossings"] = _events
+        _a, _b, _c = st.columns(3)
+        _a.metric("Spot đã quét", len(_live_markets.get("SPOT", {})))
+        _b.metric("Futures đã quét", len(_live_markets.get("FUTURES", {})))
+        _c.metric("Coin trong vùng 5–10%", len(_watch))
+        if _watch:
+            st.dataframe(pd.DataFrame(_watch), hide_index=True, use_container_width=True)
+        else:
+            st.info("Không có cặp đạt vùng 5–10% trong lần quét này.")
+        st.markdown("**Mốc mới vượt trong 60 phút gần nhất**")
+        _event_rows = []
+        for e in _events:
+            current = _live_markets.get(e["market"], {}).get(e["coin"])
+            pct = current["change24_pct"] if current else None
+            _event_rows.append({"coin": e["coin"], "market": e["market"],
+                                "mốc %": e["level"], "lúc phát hiện %": e["detected_pct"],
+                                "hiện tại %": pct, "giá lúc phát hiện": e["detected_price"],
+                                "giá hiện tại": current["price"] if current else None,
+                                "trạng thái": "CHƯA CÓ TICKER" if current is None else
+                                "ĐÃ TỤT DƯỚI MỐC" if pct < e["level"] else "ĐÃ VƯỢT MỐC",
+                                "giờ VN": pd.Timestamp(e["ts"], unit="s", tz="UTC").tz_convert("Asia/Ho_Chi_Minh").strftime("%d/%m %H:%M:%S")})
+        if _event_rows:
+            st.dataframe(pd.DataFrame(_event_rows), hide_index=True, use_container_width=True)
+        else:
+            st.info("Chưa quan sát được lần vượt mốc mới; không tạo cảnh báo giả từ coin đã tăng sẵn.")
         _ranked = _rank({f"{market}:{coin}": row for market, values in _live_markets.items()
                          for coin, row in values.items()}, list(_samples.values()), _live_ts)
         _samples[_live_ts] = {"ts": _live_ts, "markets": {
@@ -446,6 +477,7 @@ def _render_mexc_live():
     else:
         st.warning("Không lấy được ticker trực tiếp. Ẩn bảng Top Gainers để tránh dùng giá cũ.")
         _top_data = None
+    st.subheader("📡 MEXC RADAR — SPOT + FUTURES TOP 30 (BẢNG PHỤ)")
     if _top_data is None:
         st.info("Chưa có dữ liệu Top Gainers. Chạy workflow MEXC five-minute price acceleration watch để tạo snapshot đầu tiên.")
     else:
