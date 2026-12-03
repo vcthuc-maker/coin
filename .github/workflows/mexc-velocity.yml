@@ -58,9 +58,12 @@ jobs:
           git add -A data/mexc_top_gainers
           git add -A data/mexc_radar
           git add -A data/mexc_velocity
-          if ls data/mexc_quality/*.jsonl >/dev/null 2>&1; then git add data/mexc_quality/*.jsonl; fi
+          if ls data/mexc_quality/*.jsonl >/dev/null 2>&1; then git add -A data/mexc_quality/*.jsonl; fi
           if ! git diff --cached --quiet; then
             git commit -m "data: refresh MEXC fast movers"
             git pull --rebase -X theirs origin main
             git push origin HEAD:main
           fi
+
+# Operational note: workflow_dispatch is available for an on-demand refresh;
+# this workflow file is also a push trigger so a config commit starts a scan.
