@@ -2,7 +2,7 @@ name: MEXC five-minute price acceleration watch
 
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "2-57/5 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -13,6 +13,7 @@ on:
       - 'mexc_top_gainers.py'
       - 'mexc_fast.py'
       - 'mexc_quality.py'
+      - 'mexc_radar.py'
 
 permissions:
   contents: write
@@ -33,6 +34,7 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
       - name: Install dependencies
         run: python -m pip install -r requirements.txt
       - name: Collect unified Spot + Futures Top 30 gainers
