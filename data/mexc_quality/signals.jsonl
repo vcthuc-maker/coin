@@ -764,8 +764,6 @@
 {"ts": 1796257026, "coin": "SNOWSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 318.91, "entry_snapshot_price": 319.02, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
 {"ts": 1796257026, "coin": "SKHYSTOCK/USDT", "trạng thái": "2. BREAKOUT GIỮ GIÁ — CHƯA ĐUỔI", "signal_close_5m": 131.41, "entry_snapshot_price": 131.52, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
 {"ts": 1796257026, "coin": "PIEVERSE/USDT", "trạng thái": "2. BREAKOUT GIỮ GIÁ — CHƯA ĐUỔI", "signal_close_5m": 2.9456, "entry_snapshot_price": 2.9581, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
-{"ts": 1796257534, "coin": "DHRSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 229.06, "entry_snapshot_price": 228.98, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
-{"ts": 1796257534, "coin": "CRMSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 172.0, "entry_snapshot_price": 171.99, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
-{"ts": 1796257534, "coin": "DELLSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 352.75, "entry_snapshot_price": 352.94, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
-{"ts": 1796257534, "coin": "1INCH/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.05389, "entry_snapshot_price": 0.05389, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
-{"ts": 1796257534, "coin": "COAI/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.1854, "entry_snapshot_price": 0.1854, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796257583, "coin": "MCDSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 278.46, "entry_snapshot_price": 278.69, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796257583, "coin": "CXMTSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 5.926, "entry_snapshot_price": 5.938, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796257583, "coin": "MAGMA/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.25584, "entry_snapshot_price": 0.2557, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
