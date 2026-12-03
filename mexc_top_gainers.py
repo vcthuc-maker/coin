@@ -170,6 +170,71 @@ def early_watch(markets, history, now, previous_events=()):
     watch.sort(key=lambda x: (x["status"] != "ĐANG TĂNG", -x["change24_pct"]))
     return watch, sorted(events, key=lambda e: e["ts"], reverse=True)
 
+def score_early(row, events, now, momentum=None):
+    """Rules-based screening score, not a probability or buy recommendation."""
+    out = dict(row)
+    event = max((e for e in events if e["market"] == row["market"]
+                 and e["coin"] == row["coin"] and e["level"] in (5, 7, 10)
+                 and 0 <= now - e["ts"] <= 3600),
+                key=lambda e: (e["ts"], e["level"]), default=None)
+    m = momentum or {}
+    c1, c5, c15, rv = (m.get(k) for k in ("1m", "5m", "15m", "rvol"))
+    gap = (row["price"] / event["detected_price"] - 1) * 100 if event else None
+    age = (now - event["ts"]) / 60 if event else None
+    out.update({"change1m_pct": c1, "change5m_pct": c5, "change15m_pct": c15,
+                "rvol5m": rv, "volume5m_usdt": m.get("volume5m"),
+                "event_ts": event["ts"] if event else None,
+                "event_level": event["level"] if event else None,
+                "event_price": event["detected_price"] if event else None,
+                "since_event_pct": round(gap, 2) if gap is not None else None,
+                "score": None, "priority": "CHƯA ĐỦ DỮ LIỆU"})
+    if row["status"] == "ĐANG SUY YẾU" or any(v is not None and v < 0 for v in (c5, c15)):
+        out.update(score=0, priority="SUY YẾU")
+    elif all(v is not None for v in (c1, c5, c15, rv)):
+        points = (15 * (0 < c1 <= 1.5) + 20 * (0.5 <= c5 <= 2)
+                  + 20 * (1 <= c15 <= 4) + 20 * (rv >= 1.5)
+                  + 15 * (age is not None and age <= 5)
+                  + 10 * (gap is not None and 0 <= gap <= 1.5))
+        priority = "THEO DÕI"
+        if c5 > 2 or c15 > 4 or (gap is not None and gap > 1.5):
+            priority = "ĐÃ TĂNG XA"
+        elif points >= 75 and age is not None and age <= 5 and gap is not None and 0 <= gap <= 1.5 and c1 > 0 and 0.5 <= c5 <= 2 and 1 <= c15 <= 4 and rv >= 1.5:
+            priority = "ƯU TIÊN THEO DÕI"
+        out.update(score=points, priority=priority)
+    return out
+
+
+def candle_momentum(market, pair, now):
+    """Closed minute bars only; actual quote turnover, no inferred net inflow."""
+    if market == "SPOT":
+        response = httpx.get(SPOT_BASE + "/api/v3/klines",
+                             params={"symbol": pair, "interval": "1m", "limit": 70}, timeout=8)
+        response.raise_for_status()
+        raw = response.json()
+        bars = [(int(x[0]) // 1000, float(x[4]), float(x[7])) for x in raw]
+    else:
+        raw = futures_get_json("/api/v1/contract/kline/" + pair,
+                               {"interval": "Min1", "start": now - 70 * 60, "end": now})
+        bars = [(int(t), float(c), float(a)) for t, c, a in
+                zip(raw["time"], raw["close"], raw["amount"])]
+    bars = sorted({t: (t, c, a) for t, c, a in bars if t + 60 <= now}.values())
+    if len(bars) < 65 or now - bars[-1][0] > 180:
+        return None
+    bars = bars[-65:]
+    if any(b[0] - a[0] != 60 for a, b in zip(bars, bars[1:])):
+        return None
+    if any(_number(c) is None or _number(a) is None or c <= 0 or a < 0 for _, c, a in bars):
+        return None
+    recent = sum(x[2] for x in bars[-5:])
+    baseline = sum(x[2] for x in bars[:-5]) / 12
+    if baseline <= 0:
+        return None
+    return {"1m": round((bars[-1][1] / bars[-2][1] - 1) * 100, 3),
+            "5m": round((bars[-1][1] / bars[-6][1] - 1) * 100, 3),
+            "15m": round((bars[-1][1] / bars[-16][1] - 1) * 100, 3),
+            "rvol": round(recent / baseline, 2), "volume5m": round(recent, 2)}
+
+
 def _rank(rows, history, now):
     ranked = []
     for market in ("SPOT", "FUTURES"):
