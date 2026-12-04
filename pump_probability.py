@@ -11,7 +11,7 @@ STORE = ROOT / "probability_history.json"
 LATEST = ROOT / "probability_latest.json"
 TARGETS = ((15, 3), (30, 5), (60, 10))
 STEP = 300
-MAX_AGE = 21 * 86400
+MAX_AGE = 7 * 86400
 FEATURES = ("r5", "r15", "r30", "r60", "volatility30",
             "range60", "distance_high60", "log_turnover", "turnover_change15",
             "change24", "relative15")
@@ -154,6 +154,7 @@ def update(markets, now):
     stored=read(STORE)
     hist={int(t):v for t,v in stored.items() if now-MAX_AGE<=int(t)<now}
     hist[now]=markets
+    # Keep compact rolling data; GitHub limits individual file size.
     atomic(STORE,{str(t):v for t,v in hist.items()})
     # Fit once per UTC hour; other runs keep previous report visibly timestamped.
     old=read(LATEST)
