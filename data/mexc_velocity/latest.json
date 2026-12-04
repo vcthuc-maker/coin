@@ -1,37 +1,17 @@
 {
-  "collected_at_utc": "2026-12-04T11:33:58+00:00",
-  "universe_size": 1062,
-  "history_intervals": 3,
+  "collected_at_utc": "2026-12-04T12:44:08+00:00",
+  "universe_size": 1066,
+  "history_intervals": 2,
   "rows": [
-    {
-      "coin": "BULLA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.06607,
-      "5m %": null,
-      "15m %": null,
-      "1H %": -9.16,
-      "24H %": 29.14,
-      "turnover 24H USDT": 3810467
-    },
     {
       "coin": "BIGTIME/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.005168,
+      "giá": 0.005133,
       "5m %": null,
       "15m %": null,
-      "1H %": -1.69,
-      "24H %": 27.13,
-      "turnover 24H USDT": 3430939
-    },
-    {
-      "coin": "FIONA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.000517,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 2.17,
-      "24H %": 27.65,
-      "turnover 24H USDT": 170312
+      "1H %": null,
+      "24H %": 26.27,
+      "turnover 24H USDT": 3699551
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
