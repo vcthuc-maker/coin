@@ -264,6 +264,16 @@ def technical_phase(row, m, now):
         return "THEO DÕI", "Lực bán chủ động chiếm ưu thế"
     if c5 >= 1 and c15 >= 2 and rv >= 2 and m["held"] >= 2 and m["distance"] >= 0:
         return "PUMP MẠNH", "Phá đỉnh nền, giữ giá, volume tăng"
+    # Early research signal: volume expansion before material price movement.
+    # Spot buy_share is observed; Futures volume alone is not directional flow.
+    if (m["base_width"] <= 2.5 and -1 <= m["distance"] <= .3
+            and -.15 <= c5 < .15 and -.2 <= c15 <= 1
+            and c1 >= -.15 and rv >= 2 and m.get("volume5m", 0) >= 3000
+            and m["wick"] < .4 and row.get("change24_pct", 0) < 15
+            and (m.get("buy_share") is None or m["buy_share"] >= .55)):
+        evidence = ("Lực mua Spot chiếm ưu thế" if m.get("buy_share") is not None
+                    else "Volume bất thường; chưa có dữ liệu lực mua chủ động")
+        return "CẢNH BÁO SỚM PRE-PUMP", evidence + "; giá còn đi ngang sát đỉnh nền"
     if m["base_width"] <= 3 and -1 <= m["distance"] <= .8 and .15 <= c5 <= 1.5 and 1.5 <= rv and c15 >= 0:
         return "CHUẨN BỊ PUMP", "Nền hẹp, sát đỉnh nền, volume mở rộng"
     if c5 >= .5 and c15 > 0 and rv >= 1.5 and m["distance"] >= 0:
