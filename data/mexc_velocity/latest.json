@@ -1,6 +1,6 @@
 {
-  "collected_at_utc": "2026-12-04T12:44:08+00:00",
-  "universe_size": 1066,
+  "collected_at_utc": "2026-12-04T13:58:19+00:00",
+  "universe_size": 1070,
   "history_intervals": 2,
   "rows": [
     {
@@ -11,7 +11,27 @@
       "15m %": null,
       "1H %": null,
       "24H %": 26.27,
-      "turnover 24H USDT": 3699551
+      "turnover 24H USDT": 3980312
+    },
+    {
+      "coin": "IDOL/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.024985,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 25.77,
+      "turnover 24H USDT": 1091608
+    },
+    {
+      "coin": "FIONA/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.00053,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 30.86,
+      "turnover 24H USDT": 174523
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
