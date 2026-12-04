@@ -16,6 +16,7 @@ from mexc_fast import get_json
 EARLY = "MỚI BẬT LÊN — 1–2 NẾN"
 WATCH = "DÒNG TIỀN NHÍCH LÊN — THEO DÕI"
 LATE = "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI"
+PREP = "CẢNH BÁO SỚM PRE-PUMP"
 MIN_1M_HISTORY = 40
 
 
@@ -77,7 +78,7 @@ def classify_early(market, candles, *, now=None):
     if len(candles) < MIN_1M_HISTORY:
         return None
     c = candles.sort_values("t").reset_index(drop=True)
-    if now - (int(c["t"].iloc[-1]) + 60) > 150:
+    if not 0 <= now - (int(c["t"].iloc[-1]) + 60) <= 150:
         return None
     if (c["t"].diff().iloc[-35:] != 60).any():
         return None
@@ -130,6 +131,16 @@ def classify_early(market, candles, *, now=None):
         status, priority = LATE, 2
     elif early:
         status, priority = EARLY, 0
+    elif (rvol >= 2 and recent_turnover >= 3000
+          and -.15 <= change3 < .2 and -.2 <= change15 <= 1
+          and change1 >= -.15 and rise_from_low <= 2
+          and -1 <= breakout_distance <= .3
+          and (float(past["high"].max()) / float(past["low"].min()) - 1) * 100 <= 2.5
+          and market["change24"] < 15
+          and all(float(c["amount"].iloc[-i]) >= baseline * 1.5 for i in (1, 2))
+          and (float(c["high"].iloc[-1]) - max(price, float(c["open"].iloc[-1]))) /
+              max(float(c["high"].iloc[-1]) - float(c["low"].iloc[-1]), price * 1e-9) < .4):
+        status, priority = PREP, 0
     elif watch:
         status, priority = WATCH, 1
     else:
