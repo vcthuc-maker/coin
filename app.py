@@ -632,7 +632,7 @@ def _render_mexc_live():
     if _efresh:
         for _r in _early_main.get("rows", []):
             _state = str(_r.get("trạng thái", ""))
-            if _state in ("MỚI BẬT LÊN — 1–2 NẾN", "DÒNG TIỀN NHÍCH LÊN — THEO DÕI"):
+            if _state in ("CẢNH BÁO SỚM PRE-PUMP", "MỚI BẬT LÊN — 1–2 NẾN", "DÒNG TIỀN NHÍCH LÊN — THEO DÕI"):
                 _main_candidates.append({
                     "coin": _r.get("coin"), "nguồn": "ĐỘNG LƯỢNG 1M",
                     "trạng thái": _state, "giá": _r.get("giá"),
@@ -644,6 +644,7 @@ def _render_mexc_live():
     if _main_candidates:
         _main_df = pd.DataFrame(_main_candidates)
         _main_df["_priority"] = _main_df["trạng thái"].map({
+            "CẢNH BÁO SỚM PRE-PUMP": -1,
             "MỚI BẬT LÊN — 1–2 NẾN": 0,
             "1. NÉN GIÁ — CHỜ DÒNG TIỀN": 1,
             "DÒNG TIỀN NHÍCH LÊN — THEO DÕI": 2,
