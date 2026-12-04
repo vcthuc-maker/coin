@@ -1,17 +1,47 @@
 {
-  "collected_at_utc": "2026-12-04T03:34:09+00:00",
-  "universe_size": 1067,
-  "history_intervals": 2,
+  "collected_at_utc": "2026-12-04T04:29:14+00:00",
+  "universe_size": 1066,
+  "history_intervals": 3,
   "rows": [
     {
-      "coin": "EVAA/USDT",
+      "coin": "JEMSTOCK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 9.163,
+      "giá": 2.56,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 34.33,
-      "turnover 24H USDT": 258581232
+      "1H %": 13.78,
+      "24H %": -83.63,
+      "turnover 24H USDT": 1375712
+    },
+    {
+      "coin": "NES/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.2456,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 12.76,
+      "24H %": -13.88,
+      "turnover 24H USDT": 199369
+    },
+    {
+      "coin": "BIGTIME/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.004827,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 18.69,
+      "24H %": 18.74,
+      "turnover 24H USDT": 579883
+    },
+    {
+      "coin": "STABLE/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.0258,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 20.28,
+      "24H %": 12.86,
+      "turnover 24H USDT": 265383
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
