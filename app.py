@@ -424,6 +424,24 @@ def _render_mexc_live():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_early.json", _local_early())
     def read_quality_latest():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_quality.json", _local_quality())
+    st.subheader("🧠 XÁC SUẤT PUMP — MÔ HÌNH THỰC NGHIỆM FUTURES")
+    from pump_probability import read as _read_prob, LATEST as _prob_path
+    _prob = _remote_mexc_snapshot("data/mexc_velocity/probability_latest.json") or _read_prob(_prob_path)
+    _prob_age = int(pd.Timestamp.now(tz="UTC").timestamp()) - int(_prob.get("ts", 0))
+    st.caption("Mục tiêu: giá ticker quan sát đạt +3%/15 phút, +5%/30 phút, +10%/60 phút. Không phải đỉnh nến hay lợi nhuận giao dịch.")
+    if not 0 <= _prob_age <= 3900:
+        st.info("Mô hình đang thu thập dữ liệu hoặc kết quả đã cũ. Không hiển thị xác suất.")
+    else:
+        st.caption(f"Mẫu Futures đủ dữ liệu: {_prob.get('coverage', 0)} · tuổi dự báo: {_prob_age//60} phút")
+        _prob_rows = pd.DataFrame(_prob.get("rows", []))
+        if _prob_rows.empty:
+            st.info("Chưa có mục tiêu vượt kiểm định ngoài mẫu; không tạo xác suất giả.")
+        else:
+            _pcols = [x for x in ("15m_3pct", "30m_5pct", "60m_10pct") if x in _prob_rows]
+            st.dataframe(_prob_rows.sort_values(_pcols, ascending=False).head(50), hide_index=True, use_container_width=True)
+        with st.expander("Kiểm định mô hình và hiệu chỉnh xác suất"):
+            st.json(_prob.get("targets", {}))
+    st.divider()
     st.subheader("🎯 RADAR KỸ THUẬT — CHUẨN BỊ PUMP / PUMP MẠNH")
     st.caption("Ưu tiên nền giá, phá cản, động lượng và khối lượng. Mốc 5–10% vẫn được ghi nhận riêng.")
     from pathlib import Path as _Path
