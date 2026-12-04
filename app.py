@@ -424,6 +424,24 @@ def _render_mexc_live():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_early.json", _local_early())
     def read_quality_latest():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_quality.json", _local_quality())
+    st.subheader("🧠 XÁC SUẤT PUMP — MÔ HÌNH THỰC NGHIỆM FUTURES")
+    from pump_probability import read as _read_prob, LATEST as _prob_path
+    _prob = _remote_mexc_snapshot("data/mexc_velocity/probability_latest.json") or _read_prob(_prob_path)
+    _prob_age = int(pd.Timestamp.now(tz="UTC").timestamp()) - int(_prob.get("ts", 0))
+    st.caption("Mục tiêu: giá ticker quan sát đạt +3%/15 phút, +5%/30 phút, +10%/60 phút. Không phải đỉnh nến hay lợi nhuận giao dịch.")
+    if not 0 <= _prob_age <= 3900:
+        st.info("Mô hình đang thu thập dữ liệu hoặc kết quả đã cũ. Không hiển thị xác suất.")
+    else:
+        st.caption(f"Mẫu Futures đủ dữ liệu: {_prob.get('coverage', 0)} · tuổi dự báo: {_prob_age//60} phút")
+        _prob_rows = pd.DataFrame(_prob.get("rows", []))
+        if _prob_rows.empty:
+            st.info("Chưa có mục tiêu vượt kiểm định ngoài mẫu; không tạo xác suất giả.")
+        else:
+            _pcols = [x for x in ("15m_3pct", "30m_5pct", "60m_10pct") if x in _prob_rows]
+            st.dataframe(_prob_rows.sort_values(_pcols, ascending=False).head(50), hide_index=True, use_container_width=True)
+        with st.expander("Kiểm định mô hình và hiệu chỉnh xác suất"):
+            st.json(_prob.get("targets", {}))
+    st.divider()
     st.subheader("🎯 RADAR KỸ THUẬT — CHUẨN BỊ PUMP / PUMP MẠNH")
     st.caption("Ưu tiên nền giá, phá cản, động lượng và khối lượng. Mốc 5–10% vẫn được ghi nhận riêng.")
     from pathlib import Path as _Path
@@ -506,7 +524,7 @@ def _render_mexc_live():
                                  "reason":reason, "buy_share_pct":round(data["buy_share"]*100,1) if data and data.get("buy_share") is not None else None})
         st.session_state["_technical_states"] = _states
         st.caption("Bảng kỹ thuật: xác nhận hai nến đóng riêng biệt trước khi nâng trạng thái; suy yếu được cập nhật ngay. Không dự báo chắc chắn pump.")
-        for _phase in ("CHUẨN BỊ PUMP", "BẮT ĐẦU PUMP", "PUMP MẠNH"):
+        for _phase in ("CẢNH BÁO SỚM PRE-PUMP", "CHUẨN BỊ PUMP", "BẮT ĐẦU PUMP", "PUMP MẠNH"):
             _group = sorted([x for x in _summary if x["Trạng thái"] == _phase], key=lambda x:(x["Coin"],x["Sàn"]))
             st.markdown("**" + _phase + "**")
             if _group:
@@ -632,7 +650,7 @@ def _render_mexc_live():
     if _efresh:
         for _r in _early_main.get("rows", []):
             _state = str(_r.get("trạng thái", ""))
-            if _state in ("MỚI BẬT LÊN — 1–2 NẾN", "DÒNG TIỀN NHÍCH LÊN — THEO DÕI"):
+            if _state in ("CẢNH BÁO SỚM PRE-PUMP", "MỚI BẬT LÊN — 1–2 NẾN", "DÒNG TIỀN NHÍCH LÊN — THEO DÕI"):
                 _main_candidates.append({
                     "coin": _r.get("coin"), "nguồn": "ĐỘNG LƯỢNG 1M",
                     "trạng thái": _state, "giá": _r.get("giá"),
@@ -644,6 +662,7 @@ def _render_mexc_live():
     if _main_candidates:
         _main_df = pd.DataFrame(_main_candidates)
         _main_df["_priority"] = _main_df["trạng thái"].map({
+            "CẢNH BÁO SỚM PRE-PUMP": -1,
             "MỚI BẬT LÊN — 1–2 NẾN": 0,
             "1. NÉN GIÁ — CHỜ DÒNG TIỀN": 1,
             "DÒNG TIỀN NHÍCH LÊN — THEO DÕI": 2,
