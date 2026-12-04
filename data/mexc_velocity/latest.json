@@ -1,37 +1,37 @@
 {
-  "collected_at_utc": "2026-12-04T13:58:19+00:00",
-  "universe_size": 1070,
+  "collected_at_utc": "2026-12-04T15:04:12+00:00",
+  "universe_size": 995,
   "history_intervals": 2,
   "rows": [
     {
-      "coin": "BIGTIME/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.005133,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 26.27,
-      "turnover 24H USDT": 3980312
-    },
-    {
       "coin": "IDOL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.024985,
+      "giá": 0.027401,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 25.77,
-      "turnover 24H USDT": 1091608
+      "1H %": 9.67,
+      "24H %": 37.93,
+      "turnover 24H USDT": 1441194
     },
     {
       "coin": "FIONA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00053,
+      "giá": 0.000609,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 30.86,
-      "turnover 24H USDT": 174523
+      "1H %": 14.91,
+      "24H %": 50.37,
+      "turnover 24H USDT": 174030
+    },
+    {
+      "coin": "FRHCSTOCK/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 133.02,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 14.09,
+      "24H %": -20.9,
+      "turnover 24H USDT": 829563
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
