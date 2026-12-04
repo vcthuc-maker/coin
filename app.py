@@ -506,7 +506,7 @@ def _render_mexc_live():
                                  "reason":reason, "buy_share_pct":round(data["buy_share"]*100,1) if data and data.get("buy_share") is not None else None})
         st.session_state["_technical_states"] = _states
         st.caption("Bảng kỹ thuật: xác nhận hai nến đóng riêng biệt trước khi nâng trạng thái; suy yếu được cập nhật ngay. Không dự báo chắc chắn pump.")
-        for _phase in ("CHUẨN BỊ PUMP", "BẮT ĐẦU PUMP", "PUMP MẠNH"):
+        for _phase in ("CẢNH BÁO SỚM PRE-PUMP", "CHUẨN BỊ PUMP", "BẮT ĐẦU PUMP", "PUMP MẠNH"):
             _group = sorted([x for x in _summary if x["Trạng thái"] == _phase], key=lambda x:(x["Coin"],x["Sàn"]))
             st.markdown("**" + _phase + "**")
             if _group:
