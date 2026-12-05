@@ -1,19 +1,8 @@
 {
-  "collected_at_utc": "2026-12-05T17:47:11+00:00",
-  "universe_size": 1077,
+  "collected_at_utc": "2026-12-05T18:32:18+00:00",
+  "universe_size": 1066,
   "history_intervals": 3,
-  "rows": [
-    {
-      "coin": "KOR/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 3.08e-05,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 31.62,
-      "turnover 24H USDT": 308494
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
