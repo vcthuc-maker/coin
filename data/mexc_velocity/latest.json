@@ -1,47 +1,57 @@
 {
-  "collected_at_utc": "2026-12-05T10:39:18+00:00",
-  "universe_size": 1063,
+  "collected_at_utc": "2026-12-05T11:36:00+00:00",
+  "universe_size": 1061,
   "history_intervals": 3,
   "rows": [
     {
-      "coin": "FIGHT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.021586,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 28.47,
-      "24H %": 2.14,
-      "turnover 24H USDT": 6022965
-    },
-    {
       "coin": "UAI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03793,
+      "giá": 0.04053,
       "5m %": null,
       "15m %": null,
-      "1H %": -0.29,
-      "24H %": 48.39,
-      "turnover 24H USDT": 5854263
+      "1H %": 6.85,
+      "24H %": 58.56,
+      "turnover 24H USDT": 7154677
     },
     {
       "coin": "O/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.8466,
+      "giá": 0.824,
       "5m %": null,
       "15m %": null,
-      "1H %": 0.86,
-      "24H %": 31.41,
-      "turnover 24H USDT": 2398530
+      "1H %": -2.67,
+      "24H %": 27.91,
+      "turnover 24H USDT": 2426234
+    },
+    {
+      "coin": "MEME/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.0004752,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 9.9,
+      "24H %": 31.16,
+      "turnover 24H USDT": 2814935
+    },
+    {
+      "coin": "JCT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.000774,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 19.44,
+      "24H %": -49.24,
+      "turnover 24H USDT": 1607231
     },
     {
       "coin": "ZEREBRO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.02584,
+      "giá": 0.026507,
       "5m %": null,
       "15m %": null,
-      "1H %": 4.03,
-      "24H %": 27.33,
-      "turnover 24H USDT": 315384
+      "1H %": 2.58,
+      "24H %": 30.62,
+      "turnover 24H USDT": 395578
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
