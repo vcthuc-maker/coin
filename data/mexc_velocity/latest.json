@@ -1,17 +1,27 @@
 {
-  "collected_at_utc": "2026-12-05T04:42:59+00:00",
-  "universe_size": 1066,
+  "collected_at_utc": "2026-12-05T05:42:22+00:00",
+  "universe_size": 1064,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "UAI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0329,
+      "giá": 0.0322,
       "5m %": null,
       "15m %": null,
-      "1H %": 8.12,
-      "24H %": 28.71,
-      "turnover 24H USDT": 1721953
+      "1H %": -2.13,
+      "24H %": 25.97,
+      "turnover 24H USDT": 2151271
+    },
+    {
+      "coin": "FIONA/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.000549,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 12.73,
+      "24H %": -13.94,
+      "turnover 24H USDT": 171052
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
