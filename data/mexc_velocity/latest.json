@@ -1,49 +1,8 @@
 {
-  "collected_at_utc": "2026-12-05T15:20:01+00:00",
-  "universe_size": 1016,
+  "collected_at_utc": "2026-12-05T16:10:32+00:00",
+  "universe_size": 956,
   "history_intervals": 3,
-  "rows": [
-    {
-      "coin": "STRK/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.04616,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 37.74,
-      "turnover 24H USDT": 21989404
-    },
-    {
-      "coin": "UAI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03588,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 40.37,
-      "turnover 24H USDT": 14572432
-    },
-    {
-      "coin": "O/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.9475,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 47.08,
-      "turnover 24H USDT": 3816731
-    },
-    {
-      "coin": "CKB/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0011861,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 25.14,
-      "turnover 24H USDT": 1275928
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
