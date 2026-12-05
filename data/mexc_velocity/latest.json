@@ -1,47 +1,47 @@
 {
-  "collected_at_utc": "2026-12-05T22:07:11+00:00",
-  "universe_size": 858,
+  "collected_at_utc": "2026-12-05T22:52:33+00:00",
+  "universe_size": 1078,
   "history_intervals": 3,
   "rows": [
     {
-      "coin": "UAI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03194,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 26.29,
-      "turnover 24H USDT": 17457822
-    },
-    {
       "coin": "CKB/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0017401,
+      "giá": 0.0018369,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 25.03,
-      "turnover 24H USDT": 6081872
+      "24H %": 31.98,
+      "turnover 24H USDT": 6388365
+    },
+    {
+      "coin": "KOR/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 2.96e-05,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 26.49,
+      "turnover 24H USDT": 288227
     },
     {
       "coin": "POWER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.06563,
+      "giá": 0.06646,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 31.68,
-      "turnover 24H USDT": 452295
+      "24H %": 33.34,
+      "turnover 24H USDT": 519567
     },
     {
       "coin": "ARX/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1769,
+      "giá": 0.1734,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 28.93,
-      "turnover 24H USDT": 351874
+      "24H %": 26.38,
+      "turnover 24H USDT": 362908
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
