@@ -1,8 +1,29 @@
 {
-  "collected_at_utc": "2026-12-05T18:32:18+00:00",
-  "universe_size": 1066,
+  "collected_at_utc": "2026-12-05T19:33:04+00:00",
+  "universe_size": 1063,
   "history_intervals": 3,
-  "rows": [],
+  "rows": [
+    {
+      "coin": "DCTY/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.00087,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 7.01,
+      "24H %": 28.12,
+      "turnover 24H USDT": 291176
+    },
+    {
+      "coin": "ARX/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.1598,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 12.38,
+      "24H %": 16.47,
+      "turnover 24H USDT": 164614
+    }
+  ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
