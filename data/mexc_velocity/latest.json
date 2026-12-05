@@ -1,27 +1,17 @@
 {
-  "collected_at_utc": "2026-12-05T16:59:54+00:00",
-  "universe_size": 1079,
+  "collected_at_utc": "2026-12-05T17:47:11+00:00",
+  "universe_size": 1077,
   "history_intervals": 3,
   "rows": [
     {
-      "coin": "CKB/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0018673,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 34.17,
-      "turnover 24H USDT": 3491102
-    },
-    {
       "coin": "KOR/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 3.77e-05,
+      "giá": 3.08e-05,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 61.11,
-      "turnover 24H USDT": 223830
+      "24H %": 31.62,
+      "turnover 24H USDT": 308494
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
