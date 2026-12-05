@@ -1,27 +1,27 @@
 {
-  "collected_at_utc": "2026-12-05T06:40:32+00:00",
-  "universe_size": 1065,
-  "history_intervals": 3,
+  "collected_at_utc": "2026-12-05T07:58:06+00:00",
+  "universe_size": 1064,
+  "history_intervals": 2,
   "rows": [
     {
       "coin": "O/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.8392,
+      "giá": 0.8453,
       "5m %": null,
       "15m %": null,
-      "1H %": 7.04,
-      "24H %": 30.27,
-      "turnover 24H USDT": 2242191
+      "1H %": null,
+      "24H %": 31.21,
+      "turnover 24H USDT": 2305403
     },
     {
       "coin": "UAI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.035,
+      "giá": 0.03849,
       "5m %": null,
       "15m %": null,
-      "1H %": 8.7,
-      "24H %": 36.93,
-      "turnover 24H USDT": 2469215
+      "1H %": null,
+      "24H %": 50.58,
+      "turnover 24H USDT": 3602016
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
