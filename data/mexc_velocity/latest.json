@@ -1,27 +1,47 @@
 {
-  "collected_at_utc": "2026-12-05T09:40:56+00:00",
-  "universe_size": 1061,
+  "collected_at_utc": "2026-12-05T10:39:18+00:00",
+  "universe_size": 1063,
   "history_intervals": 3,
   "rows": [
     {
-      "coin": "UAI/USDT",
+      "coin": "FIGHT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03804,
+      "giá": 0.021586,
       "5m %": null,
       "15m %": null,
-      "1H %": 1.22,
-      "24H %": 48.82,
-      "turnover 24H USDT": 5006190
+      "1H %": 28.47,
+      "24H %": 2.14,
+      "turnover 24H USDT": 6022965
+    },
+    {
+      "coin": "UAI/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.03793,
+      "5m %": null,
+      "15m %": null,
+      "1H %": -0.29,
+      "24H %": 48.39,
+      "turnover 24H USDT": 5854263
     },
     {
       "coin": "O/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.8394,
+      "giá": 0.8466,
       "5m %": null,
       "15m %": null,
-      "1H %": 0.39,
-      "24H %": 30.3,
-      "turnover 24H USDT": 2330496
+      "1H %": 0.86,
+      "24H %": 31.41,
+      "turnover 24H USDT": 2398530
+    },
+    {
+      "coin": "ZEREBRO/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.02584,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 4.03,
+      "24H %": 27.33,
+      "turnover 24H USDT": 315384
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
