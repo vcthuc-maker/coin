@@ -1,37 +1,37 @@
 {
-  "collected_at_utc": "2026-12-06T21:15:18+00:00",
-  "universe_size": 878,
+  "collected_at_utc": "2026-12-06T22:07:32+00:00",
+  "universe_size": 799,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "POWER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.17503,
+      "giá": 0.1811,
       "5m %": null,
       "15m %": null,
-      "1H %": -5.46,
-      "24H %": 28.75,
-      "turnover 24H USDT": 9869177
+      "1H %": null,
+      "24H %": 33.22,
+      "turnover 24H USDT": 9991869
     },
     {
       "coin": "AVAAI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.013882,
+      "giá": 0.0161,
       "5m %": null,
       "15m %": null,
-      "1H %": 3.37,
-      "24H %": 54.62,
-      "turnover 24H USDT": 3126550
+      "1H %": null,
+      "24H %": 79.32,
+      "turnover 24H USDT": 3706365
     },
     {
       "coin": "KOR/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 5.15e-05,
+      "giá": 3.89e-05,
       "5m %": null,
       "15m %": null,
-      "1H %": 40.33,
-      "24H %": 76.36,
-      "turnover 24H USDT": 109950
+      "1H %": null,
+      "24H %": 33.21,
+      "turnover 24H USDT": 108877
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
