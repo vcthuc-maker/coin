@@ -1446,3 +1446,6 @@
 {"ts": 1796528405, "coin": "PBRSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 16.42, "entry_snapshot_price": 16.42, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": 0.0}, "stale": false}
 {"ts": 1796532295, "coin": "NOWSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 83.16, "entry_snapshot_price": 83.19, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": -0.012}, "stale": false}
 {"ts": 1796532295, "coin": "PBRSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 16.42, "entry_snapshot_price": 16.42, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": -0.0609}, "stale": false}
+{"ts": 1796539301, "coin": "ALUMINUM/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 2827.7, "entry_snapshot_price": 2827.57, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796539301, "coin": "ZBT/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.04319, "entry_snapshot_price": 0.04316, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796539301, "coin": "BITO/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 11.66, "entry_snapshot_price": 11.67, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
