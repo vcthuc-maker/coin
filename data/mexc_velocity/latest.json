@@ -1,127 +1,147 @@
 {
-  "collected_at_utc": "2026-12-06T11:30:16+00:00",
-  "universe_size": 1036,
+  "collected_at_utc": "2026-12-06T12:25:35+00:00",
+  "universe_size": 999,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "STRK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.06496,
+      "giá": 0.06896,
       "5m %": null,
       "15m %": null,
-      "1H %": -0.51,
-      "24H %": 37.19,
-      "turnover 24H USDT": 70666712
+      "1H %": 6.16,
+      "24H %": 45.63,
+      "turnover 24H USDT": 75180360
     },
     {
       "coin": "UAI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03377,
+      "giá": 0.03324,
       "5m %": null,
       "15m %": null,
-      "1H %": 4.39,
-      "24H %": 33.53,
-      "turnover 24H USDT": 13598110
+      "1H %": -1.57,
+      "24H %": 31.43,
+      "turnover 24H USDT": 12822837
     },
     {
       "coin": "POWER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.07865,
+      "giá": 0.08027,
       "5m %": null,
       "15m %": null,
-      "1H %": 3.41,
-      "24H %": 57.8,
-      "turnover 24H USDT": 1770698
+      "1H %": 2.06,
+      "24H %": 61.05,
+      "turnover 24H USDT": 1851569
     },
     {
       "coin": "AVAAI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0089,
+      "giá": 0.008964,
       "5m %": null,
       "15m %": null,
-      "1H %": -0.2,
-      "24H %": 69.78,
-      "turnover 24H USDT": 1127570
+      "1H %": 0.72,
+      "24H %": 71.0,
+      "turnover 24H USDT": 1189267
     },
     {
       "coin": "ARX/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.186,
+      "giá": 0.1885,
       "5m %": null,
       "15m %": null,
-      "1H %": -0.53,
-      "24H %": 35.56,
-      "turnover 24H USDT": 458717
-    },
-    {
-      "coin": "SI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01648,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 3.21,
-      "24H %": 29.96,
-      "turnover 24H USDT": 274504
-    },
-    {
-      "coin": "JELLYJELLY/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.04073,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 2.96,
-      "24H %": 34.82,
-      "turnover 24H USDT": 331230
-    },
-    {
-      "coin": "FLOAT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001256,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 2.28,
-      "24H %": 45.2,
-      "turnover 24H USDT": 175114
+      "1H %": 1.34,
+      "24H %": 37.39,
+      "turnover 24H USDT": 481278
     },
     {
       "coin": "XEC/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 5.299e-06,
+      "giá": 5.105e-06,
       "5m %": null,
       "15m %": null,
-      "1H %": -1.17,
-      "24H %": 35.66,
-      "turnover 24H USDT": 766203
+      "1H %": -3.66,
+      "24H %": 30.69,
+      "turnover 24H USDT": 1646664
+    },
+    {
+      "coin": "SI/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.017185,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 4.28,
+      "24H %": 35.52,
+      "turnover 24H USDT": 329417
+    },
+    {
+      "coin": "JELLYJELLY/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.04165,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 2.26,
+      "24H %": 37.86,
+      "turnover 24H USDT": 376046
+    },
+    {
+      "coin": "FLOAT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.001257,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 0.08,
+      "24H %": 45.31,
+      "turnover 24H USDT": 177151
+    },
+    {
+      "coin": "XVG/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.00145,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 0.83,
+      "24H %": 25.0,
+      "turnover 24H USDT": 373932
     },
     {
       "coin": "ESPORTS/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.007734,
+      "giá": 0.008135,
       "5m %": null,
       "15m %": null,
-      "1H %": 5.67,
-      "24H %": 25.24,
-      "turnover 24H USDT": 304537
+      "1H %": 5.18,
+      "24H %": 31.74,
+      "turnover 24H USDT": 359075
+    },
+    {
+      "coin": "PONS/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.095,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 1.17,
+      "24H %": 25.82,
+      "turnover 24H USDT": 1092148
     },
     {
       "coin": "MONTRA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.02402,
+      "giá": 0.02357,
       "5m %": null,
       "15m %": null,
-      "1H %": -1.19,
-      "24H %": 30.18,
-      "turnover 24H USDT": 108180
+      "1H %": -1.87,
+      "24H %": 27.75,
+      "turnover 24H USDT": 107948
     },
     {
-      "coin": "STONK/USDT",
+      "coin": "NAIWA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.05505,
+      "giá": 0.003081,
       "5m %": null,
       "15m %": null,
-      "1H %": 1.18,
-      "24H %": 26.69,
-      "turnover 24H USDT": 171475
+      "1H %": 14.11,
+      "24H %": 19.97,
+      "turnover 24H USDT": 105424
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
