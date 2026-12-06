@@ -1,19 +1,8 @@
 {
-  "collected_at_utc": "2026-12-06T16:05:44+00:00",
-  "universe_size": 778,
+  "collected_at_utc": "2026-12-06T16:55:24+00:00",
+  "universe_size": 1077,
   "history_intervals": 3,
-  "rows": [
-    {
-      "coin": "POWER/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1367,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 36.71,
-      "24H %": 0.55,
-      "turnover 24H USDT": 4070457
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
