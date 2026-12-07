@@ -1,27 +1,27 @@
 {
-  "collected_at_utc": "2026-12-07T20:00:40+00:00",
-  "universe_size": 932,
+  "collected_at_utc": "2026-12-07T20:57:16+00:00",
+  "universe_size": 1067,
   "history_intervals": 2,
   "rows": [
     {
       "coin": "ZETA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.05567,
+      "giá": 0.05254,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 33.14,
-      "turnover 24H USDT": 15073179
+      "1H %": -5.62,
+      "24H %": 25.66,
+      "turnover 24H USDT": 16687024
     },
     {
       "coin": "BB/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.004768,
+      "giá": 0.004906,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 26.6,
-      "turnover 24H USDT": 1297822
+      "1H %": 2.89,
+      "24H %": 30.27,
+      "turnover 24H USDT": 1943637
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
