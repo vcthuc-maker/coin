@@ -1,8 +1,29 @@
 {
-  "collected_at_utc": "2026-12-07T16:29:39+00:00",
-  "universe_size": 1047,
+  "collected_at_utc": "2026-12-07T17:30:52+00:00",
+  "universe_size": 1050,
   "history_intervals": 2,
-  "rows": [],
+  "rows": [
+    {
+      "coin": "CLAUDIA/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.0126,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 15.95,
+      "24H %": 15.41,
+      "turnover 24H USDT": 312022
+    },
+    {
+      "coin": "FIONA/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.000271,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 22.07,
+      "24H %": 22.07,
+      "turnover 24H USDT": 122232
+    }
+  ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
