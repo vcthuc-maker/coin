@@ -1,47 +1,37 @@
 {
-  "collected_at_utc": "2026-12-07T06:13:21+00:00",
-  "universe_size": 916,
+  "collected_at_utc": "2026-12-07T07:55:36+00:00",
+  "universe_size": 1075,
   "history_intervals": 2,
   "rows": [
     {
-      "coin": "POWER/USDT",
+      "coin": "AZTEC/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.17611,
+      "giá": 0.00993,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 29.54,
-      "turnover 24H USDT": 12296561
-    },
-    {
-      "coin": "CKB/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0019024,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 26.45,
-      "turnover 24H USDT": 2923734
-    },
-    {
-      "coin": "LYN/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01687,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 26.08,
-      "turnover 24H USDT": 258684
+      "24H %": 46.67,
+      "turnover 24H USDT": 679610
     },
     {
       "coin": "KOR/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 4.87e-05,
+      "giá": 5.44e-05,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 66.78,
-      "turnover 24H USDT": 107339
+      "24H %": 86.3,
+      "turnover 24H USDT": 109880
+    },
+    {
+      "coin": "SAPIEN/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.03318,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 25.16,
+      "turnover 24H USDT": 256011
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
