@@ -1,67 +1,27 @@
 {
-  "collected_at_utc": "2026-12-07T02:49:33+00:00",
-  "universe_size": 1076,
-  "history_intervals": 2,
+  "collected_at_utc": "2026-12-07T03:50:55+00:00",
+  "universe_size": 1075,
+  "history_intervals": 3,
   "rows": [
-    {
-      "coin": "CKB/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0016943,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 14.68,
-      "24H %": 12.62,
-      "turnover 24H USDT": 3707217
-    },
-    {
-      "coin": "POWER/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.18495,
-      "5m %": null,
-      "15m %": null,
-      "1H %": -2.18,
-      "24H %": 36.05,
-      "turnover 24H USDT": 11736658
-    },
-    {
-      "coin": "AVAAI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.009116,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 36.79,
-      "24H %": 1.53,
-      "turnover 24H USDT": 5885372
-    },
-    {
-      "coin": "ICNT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.2896,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 1.19,
-      "24H %": 27.57,
-      "turnover 24H USDT": 1466908
-    },
-    {
-      "coin": "NAIWA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.003414,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 16.6,
-      "24H %": 9.14,
-      "turnover 24H USDT": 106428
-    },
     {
       "coin": "KOR/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 4.67e-05,
+      "giá": 4.25e-05,
       "5m %": null,
       "15m %": null,
-      "1H %": 36.15,
-      "24H %": 59.93,
-      "turnover 24H USDT": 110537
+      "1H %": -8.99,
+      "24H %": 45.54,
+      "turnover 24H USDT": 109919
+    },
+    {
+      "coin": "LYN/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.01582,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 16.41,
+      "24H %": 18.23,
+      "turnover 24H USDT": 188853
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
