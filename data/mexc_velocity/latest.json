@@ -1,69 +1,8 @@
 {
-  "collected_at_utc": "2026-12-07T15:16:27+00:00",
-  "universe_size": 981,
+  "collected_at_utc": "2026-12-07T16:29:39+00:00",
+  "universe_size": 1047,
   "history_intervals": 2,
-  "rows": [
-    {
-      "coin": "POWER/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.17575,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 29.28,
-      "turnover 24H USDT": 16452062
-    },
-    {
-      "coin": "ZETA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.04277,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 39.27,
-      "turnover 24H USDT": 7739317
-    },
-    {
-      "coin": "AZTEC/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00906,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 33.82,
-      "turnover 24H USDT": 2045403
-    },
-    {
-      "coin": "SKYAI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03854,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 42.84,
-      "turnover 24H USDT": 1696902
-    },
-    {
-      "coin": "ESP/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.12323,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 28.08,
-      "turnover 24H USDT": 990316
-    },
-    {
-      "coin": "HANA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01581,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 25.87,
-      "turnover 24H USDT": 245829
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0

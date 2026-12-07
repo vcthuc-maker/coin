@@ -1721,3 +1721,8 @@
 {"ts": 1796652518, "coin": "HUMA/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.005176, "entry_snapshot_price": 0.005164, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": 1.3168}, "stale": false}
 {"ts": 1796652518, "coin": "BEAMX/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.003337, "entry_snapshot_price": 0.003318, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": -0.4219}, "stale": false}
 {"ts": 1796652518, "coin": "CT/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.13764, "entry_snapshot_price": 0.13764, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": 1.9689}, "stale": false}
+{"ts": 1796660979, "coin": "ELITEMATSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 119.92, "entry_snapshot_price": 120.3, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796660979, "coin": "SHEINSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 4.134, "entry_snapshot_price": 4.15, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796660979, "coin": "GLD/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 344.47, "entry_snapshot_price": 344.31, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796660979, "coin": "BASTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 165.75, "entry_snapshot_price": 165.46, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796660979, "coin": "SSV/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 1.989, "entry_snapshot_price": 1.981, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
