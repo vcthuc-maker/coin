@@ -1635,3 +1635,5 @@
 {"ts": 1796603016, "coin": "MONAD/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.00743, "entry_snapshot_price": 0.00746, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
 {"ts": 1796603016, "coin": "BR/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.2367, "entry_snapshot_price": 0.2362, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
 {"ts": 1796603016, "coin": "PENGU/USDT", "trạng thái": "2. BREAKOUT GIỮ GIÁ — CHƯA ĐUỔI", "signal_close_5m": 0.003514, "entry_snapshot_price": 0.003515, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
+{"ts": 1796611773, "coin": "EUR/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 1.083, "entry_snapshot_price": 1.0829, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796611773, "coin": "TEMSTOCK/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 62.41, "entry_snapshot_price": 62.41, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
