@@ -1,77 +1,57 @@
 {
-  "collected_at_utc": "2026-12-07T12:43:32+00:00",
-  "universe_size": 1056,
-  "history_intervals": 3,
+  "collected_at_utc": "2026-12-07T14:08:38+00:00",
+  "universe_size": 889,
+  "history_intervals": 2,
   "rows": [
     {
-      "coin": "AZTEC/USDT",
+      "coin": "ZETA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00963,
+      "giá": 0.05333,
       "5m %": null,
       "15m %": null,
-      "1H %": -3.7,
-      "24H %": 42.24,
-      "turnover 24H USDT": 1805062
+      "1H %": null,
+      "24H %": 73.65,
+      "turnover 24H USDT": 4842987
     },
     {
       "coin": "PIEVERSE/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 4.6442,
+      "giá": 4.4825,
       "5m %": null,
       "15m %": null,
-      "1H %": -2.85,
-      "24H %": 38.46,
-      "turnover 24H USDT": 5799311
+      "1H %": null,
+      "24H %": 33.64,
+      "turnover 24H USDT": 6998301
     },
     {
-      "coin": "ZETA/USDT",
+      "coin": "AZTEC/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.04473,
+      "giá": 0.00937,
       "5m %": null,
       "15m %": null,
-      "1H %": 8.28,
-      "24H %": 45.65,
-      "turnover 24H USDT": 1980173
+      "1H %": null,
+      "24H %": 38.4,
+      "turnover 24H USDT": 1918294
     },
     {
       "coin": "SKYAI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03468,
+      "giá": 0.03664,
       "5m %": null,
       "15m %": null,
-      "1H %": -3.02,
-      "24H %": 28.53,
-      "turnover 24H USDT": 1224202
+      "1H %": null,
+      "24H %": 35.8,
+      "turnover 24H USDT": 1407577
     },
     {
-      "coin": "ELSA/USDT",
+      "coin": "ESP/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.11269,
+      "giá": 0.12039,
       "5m %": null,
       "15m %": null,
-      "1H %": -2.38,
-      "24H %": 25.0,
-      "turnover 24H USDT": 518880
-    },
-    {
-      "coin": "SOPH/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.000762,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 15.98,
-      "24H %": 22.7,
-      "turnover 24H USDT": 310527
-    },
-    {
-      "coin": "KOR/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 2.85e-05,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 19.25,
-      "24H %": -2.39,
-      "turnover 24H USDT": 109406
+      "1H %": null,
+      "24H %": 25.13,
+      "turnover 24H USDT": 885572
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
