@@ -430,40 +430,8 @@ def _render_mexc_live():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_early.json", _local_early())
     def read_quality_latest():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_quality.json", _local_quality())
-    st.subheader("🧠 XÁC SUẤT PUMP — FUTURES V3 LIVE")
-    from pump_probability import read as _read_prob, LATEST as _prob_path
-    import time as _prob_time
-    _remote_prob = _remote_mexc_snapshot("data/mexc_velocity/probability_latest.json") or {}
-    _local_prob = _read_prob(_prob_path) or {}
-    _prob = max((_remote_prob, _local_prob), key=lambda p: p.get("ts", 0))
-    _end = int(_prob_time.time()) // 300 * 300
-    st.caption("Mục tiêu: đỉnh nến 5M tương lai đạt +3%/15 phút, +5%/30 phút, +10%/60 phút so với giá đóng nến cuối. Không phải lợi nhuận giao dịch.")
-    if _prob.get("model") != "candle-v3":
-        st.info("Đang chờ GitHub huấn luyện và xuất mô hình V3 lần đầu.")
-    else:
-        st.caption(f"Huấn luyện: {_prob.get('historical_feature_rows', 0)} mẫu · {_prob.get('history_contracts', 0)} hợp đồng · tuổi mô hình: {(int(_prob_time.time())-int(_prob.get('ts',0)))//60} phút")
-        _live_prob = _cached_live_probability(_prob, _end)
-        _age = int(_prob_time.time()) - _end
-        st.caption(f"Quét trực tiếp: {_live_prob.get('coverage', 0)}/{_live_prob.get('requested', 0)} hợp đồng trong nhóm huấn luyện luân phiên · tuổi nến: {_age//60} phút")
-        if _live_prob.get("status") == "model_unavailable":
-            st.warning("Mô hình hết hạn hoặc chưa khả dụng; chờ huấn luyện mới.")
-        elif _live_prob.get("status") == "no_validated_targets":
-            st.info("Chưa có mục tiêu vượt kiểm định ngoài mẫu.")
-        elif not 0 <= _age < 300 or _live_prob.get("status") == "stale":
-            st.info("Đang chuyển sang nến 5 phút mới; không dùng dự báo của nến cũ.")
-        else:
-            _prob_rows = pd.DataFrame(_live_prob.get("rows", []))
-            if _prob_rows.empty:
-                st.info("Chưa có nến trực tiếp hợp lệ để tính xác suất.")
-            else:
-                _pcols = [x for x in ("15m_3pct", "30m_5pct", "60m_10pct") if x in _prob_rows]
-                st.dataframe(_prob_rows.sort_values(_pcols, ascending=False).head(50), hide_index=True, use_container_width=True)
-        with st.expander("Kiểm định mô hình và hiệu chỉnh xác suất"):
-            st.json(_prob.get("targets", {}))
-            st.caption("Kiểm định lịch sử trên mẫu hợp đồng hiện đủ điều kiện, có thiên lệch sống sót; không đảm bảo kết quả tương lai.")
-        if _prob.get("error_count") or _live_prob.get("errors"):
-            with st.expander("Lỗi tải nến lịch sử hoặc trực tiếp"):
-                st.write(_prob.get("errors", []) + _live_prob.get("errors", []))
+    _prob_slot = st.container()
+    _summary = []
     st.divider()
     st.subheader("🎯 RADAR KỸ THUẬT — CHUẨN BỊ PUMP / PUMP MẠNH")
     st.caption("Ưu tiên nền giá, phá cản, động lượng và khối lượng. Mốc 5–10% vẫn được ghi nhận riêng.")
@@ -584,6 +552,46 @@ def _render_mexc_live():
     else:
         st.warning("Không lấy được ticker trực tiếp. Ẩn bảng Top Gainers để tránh dùng giá cũ.")
         _top_data = None
+    with _prob_slot:
+        st.subheader("🧠 XÁC SUẤT PUMP — FUTURES V3 LIVE")
+        from pump_probability import read as _read_prob, LATEST as _prob_path
+        import time as _prob_time
+        _remote_prob = _remote_mexc_snapshot("data/mexc_velocity/probability_latest.json") or {}
+        _local_prob = _read_prob(_prob_path) or {}
+        _prob = max((_remote_prob, _local_prob), key=lambda p: p.get("ts", 0))
+        _end = int(_prob_time.time()) // 300 * 300
+        st.caption("Mục tiêu: đỉnh nến 5M tương lai đạt +3%/15 phút, +5%/30 phút, +10%/60 phút so với giá đóng nến cuối. Không phải lợi nhuận giao dịch.")
+        if _prob.get("model") != "candle-v3":
+            st.info("Đang chờ GitHub huấn luyện và xuất mô hình V3 lần đầu.")
+        else:
+            st.caption(f"Huấn luyện: {_prob.get('historical_feature_rows', 0)} mẫu · {_prob.get('history_contracts', 0)} hợp đồng · tuổi mô hình: {(int(_prob_time.time())-int(_prob.get('ts',0)))//60} phút")
+            _live_prob = _cached_live_probability(_prob, _end)
+            _age = int(_prob_time.time()) - _end
+            st.caption(f"Quét trực tiếp: {_live_prob.get('coverage', 0)}/{_live_prob.get('requested', 0)} hợp đồng trong nhóm huấn luyện luân phiên · tuổi nến: {_age//60} phút")
+            if _live_prob.get("status") == "model_unavailable":
+                st.warning("Mô hình hết hạn hoặc chưa khả dụng; chờ huấn luyện mới.")
+            elif _live_prob.get("status") == "no_validated_targets":
+                st.info("Chưa có mục tiêu vượt kiểm định ngoài mẫu.")
+            elif not 0 <= _age < 300 or _live_prob.get("status") == "stale":
+                st.info("Đang chuyển sang nến 5 phút mới; không dùng dự báo của nến cũ.")
+            else:
+                from pump_display import probability_rows
+                _prob_rows = pd.DataFrame(probability_rows(_live_prob.get("rows", []), _prob.get("targets", {}), _summary, int(_prob_time.time())))
+                if _prob_rows.empty:
+                    st.info("Chưa có nến trực tiếp hợp lệ để tính xác suất.")
+                else:
+                    _prob_rows["Đóng nến"] = pd.to_datetime(_prob_rows["Đóng nến"],unit="s",utc=True).dt.tz_convert("Asia/Ho_Chi_Minh").dt.strftime("%d/%m %H:%M")
+                    _order = ["Coin","+3% / 15p","+5% / 30p","+10% / 60p","Radar kỹ thuật","RVOL 5M (AI)","RVOL 5M (Radar)","So với nền +3% / 15p","So với nền +5% / 30p","So với nền +10% / 60p","Giá đóng nến","Đóng nến"]
+                    _config = {k:st.column_config.NumberColumn(k,format="%.2f%%") for k in ("+3% / 15p","+5% / 30p","+10% / 60p")}
+                    _config.update({k:st.column_config.NumberColumn(k,format="%.2f x") for k in _order if k.startswith("So với nền") or k.startswith("RVOL")})
+                    st.dataframe(_prob_rows[[k for k in _order if k in _prob_rows]],column_config=_config,hide_index=True,use_container_width=True)
+                    st.caption("Xác suất là khả năng đạt mục tiêu, không phải mức tăng dự kiến. So với nền = xác suất / tần suất pump thực tế trong tập kiểm định. RVOL AI: nến 5M cuối so với trung bình 60 nến 5M trước đó (bỏ qua 1 giờ gần nhất); RVOL Radar dùng nến 1M. Chưa quét chi tiết không có nghĩa là không pump. Giờ đóng nến: Việt Nam. Lọc tài sản phi crypto theo tên, chưa bảo đảm đầy đủ.")
+            with st.expander("Kiểm định mô hình và hiệu chỉnh xác suất"):
+                st.json(_prob.get("targets", {}))
+                st.caption("Kiểm định lịch sử trên mẫu hợp đồng hiện đủ điều kiện, có thiên lệch sống sót; không đảm bảo kết quả tương lai.")
+            if _prob.get("error_count") or _live_prob.get("errors"):
+                with st.expander("Lỗi tải nến lịch sử hoặc trực tiếp"):
+                    st.write(_prob.get("errors", []) + _live_prob.get("errors", []))
     st.subheader("📡 MEXC RADAR — SPOT + FUTURES TOP 30 (BẢNG PHỤ)")
     if _top_data is None:
         st.info("Chưa có dữ liệu Top Gainers. Chạy workflow MEXC five-minute price acceleration watch để tạo snapshot đầu tiên.")

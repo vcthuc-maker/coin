@@ -75,7 +75,8 @@ def outcome(bars,t,minutes,target):
 
 def select(markets,end,limit=LIMIT):
     # Deterministic rotation by day/hour; no selection by future outcomes.
-    symbols=sorted(markets)
+    from pump_display import crypto_symbol
+    symbols=sorted(s for s in markets if crypto_symbol(s))
     if not symbols:
         return []
     start=(end//3600*limit)%len(symbols)

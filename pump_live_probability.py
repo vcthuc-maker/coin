@@ -31,7 +31,8 @@ def live_predict(report,end,fetch=fetch_history,clock=time.time):
         result["status"]="no_validated_targets"
         return result
     # Rotate within the validated training cohort; no old prices used as input.
-    symbols=sorted({r["coin"] for r in report.get("rows",[]) if r.get("coin")})
+    from pump_display import crypto_symbol
+    symbols=sorted({r["coin"] for r in report.get("rows",[]) if r.get("coin") and crypto_symbol(r["coin"])})
     if not symbols:
         result["status"]="no_symbols"
         return result
@@ -47,12 +48,12 @@ def live_predict(report,end,fetch=fetch_history,clock=time.time):
                 x=vector(bars,end-STEP)
                 if x is None:
                     raise ValueError("missing complete latest candle window")
-                row={"coin":s,"price":bars[end-STEP][3],"candle_closed_utc":end}
+                row={"coin":s,"price":bars[end-STEP][3],"candle_closed_utc":end,"rvol5":round(bars[end-STEP][4]/(sum(bars[end-i*STEP][4] for i in range(13,73))/60),2)}
                 for key,(m,c) in models.items():
                     p=float(calibrated(m,c,np.asarray([x]))[0])
                     if np.isfinite(p) and 0<=p<=1:
                         row[key]=round(p*100,2)
-                if len(row)>3:
+                if any(k in row for k in models):
                     result["rows"].append(row)
             except Exception as exc:
                 result["errors"].append(s+": "+str(exc)[:120])
