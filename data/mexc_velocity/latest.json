@@ -1,27 +1,37 @@
 {
-  "collected_at_utc": "2026-12-08T02:08:02+00:00",
-  "universe_size": 955,
-  "history_intervals": 3,
+  "collected_at_utc": "2026-12-08T03:05:55+00:00",
+  "universe_size": 945,
+  "history_intervals": 2,
   "rows": [
-    {
-      "coin": "ZETA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.05566,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 33.12,
-      "turnover 24H USDT": 22567005
-    },
     {
       "coin": "BB/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.004993,
+      "giá": 0.004733,
       "5m %": null,
       "15m %": null,
-      "1H %": null,
-      "24H %": 32.58,
-      "turnover 24H USDT": 5344960
+      "1H %": -5.21,
+      "24H %": 25.67,
+      "turnover 24H USDT": 5569120
+    },
+    {
+      "coin": "PORTAL/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.01244,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 11.77,
+      "24H %": 29.17,
+      "turnover 24H USDT": 615360
+    },
+    {
+      "coin": "ZHIPUSTOCK/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 50.52,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 15.53,
+      "24H %": 17.07,
+      "turnover 24H USDT": 2627125
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
