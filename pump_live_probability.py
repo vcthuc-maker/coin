@@ -48,7 +48,7 @@ def live_predict(report,end,fetch=fetch_history,clock=time.time):
                 x=vector(bars,end-STEP)
                 if x is None:
                     raise ValueError("missing complete latest candle window")
-                row={"coin":s,"price":bars[end-STEP][3],"candle_closed_utc":end,"rvol5":round(x[11],2)}
+                row={"coin":s,"price":bars[end-STEP][3],"candle_closed_utc":end,"rvol5":round(bars[end-STEP][4]/(sum(bars[end-i*STEP][4] for i in range(13,73))/60),2)}
                 for key,(m,c) in models.items():
                     p=float(calibrated(m,c,np.asarray([x]))[0])
                     if np.isfinite(p) and 0<=p<=1:
