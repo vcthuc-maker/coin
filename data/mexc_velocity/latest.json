@@ -1,107 +1,27 @@
 {
-  "collected_at_utc": "2026-12-08T15:41:22+00:00",
-  "universe_size": 1057,
+  "collected_at_utc": "2026-12-08T16:45:31+00:00",
+  "universe_size": 1056,
   "history_intervals": 2,
   "rows": [
     {
-      "coin": "ZETA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0722,
-      "5m %": null,
-      "15m %": null,
-      "1H %": -10.06,
-      "24H %": 72.68,
-      "turnover 24H USDT": 66649053
-    },
-    {
       "coin": "EDEN/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.07376,
+      "giá": 0.08793,
       "5m %": null,
       "15m %": null,
-      "1H %": 0.64,
-      "24H %": 85.37,
-      "turnover 24H USDT": 4107091
-    },
-    {
-      "coin": "RIVER/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.7216,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 0.89,
-      "24H %": 38.84,
-      "turnover 24H USDT": 11866217
+      "1H %": 19.21,
+      "24H %": 9.33,
+      "turnover 24H USDT": 5046842
     },
     {
       "coin": "PORTAL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0129,
+      "giá": 0.01447,
       "5m %": null,
       "15m %": null,
-      "1H %": 1.18,
-      "24H %": 33.95,
-      "turnover 24H USDT": 1135813
-    },
-    {
-      "coin": "INIT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.14998,
-      "5m %": null,
-      "15m %": null,
-      "1H %": -10.38,
-      "24H %": 29.41,
-      "turnover 24H USDT": 1524186
-    },
-    {
-      "coin": "AGT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03719,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 0.6,
-      "24H %": 36.07,
-      "turnover 24H USDT": 1032738
-    },
-    {
-      "coin": "TRUST/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.06672,
-      "5m %": null,
-      "15m %": null,
-      "1H %": -0.85,
-      "24H %": 51.8,
-      "turnover 24H USDT": 412773
-    },
-    {
-      "coin": "STAR/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03261,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 2.0,
-      "24H %": 43.34,
-      "turnover 24H USDT": 906588
-    },
-    {
-      "coin": "BAN/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.04693,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 3.87,
-      "24H %": 28.75,
-      "turnover 24H USDT": 185390
-    },
-    {
-      "coin": "FRHCSTOCK/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 164.2,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 2.79,
-      "24H %": 25.03,
-      "turnover 24H USDT": 276555
+      "1H %": 12.17,
+      "24H %": 11.73,
+      "turnover 24H USDT": 1192264
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
