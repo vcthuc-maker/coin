@@ -415,6 +415,12 @@ def _early_candle_details(pairs):
         return list(pool.map(one, pairs))
 
 
+@st.cache_data(ttl=60, show_spinner=False, max_entries=16)
+def _cached_live_probability(report, end):
+    from pump_live_probability import live_predict
+    return live_predict(report, end)
+
+
 @st.fragment(run_every=15)
 def _render_mexc_live():
     st.caption("Top Gainers lấy ticker MEXC trực tiếp mỗi 15 giây khi trang đang mở; các radar khác vẫn dùng snapshot GitHub.")
@@ -424,32 +430,40 @@ def _render_mexc_live():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_early.json", _local_early())
     def read_quality_latest():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_quality.json", _local_quality())
-    st.subheader("🧠 XÁC SUẤT PUMP — MÔ HÌNH NẾN FUTURES V2")
+    st.subheader("🧠 XÁC SUẤT PUMP — FUTURES V3 LIVE")
     from pump_probability import read as _read_prob, LATEST as _prob_path
+    import time as _prob_time
     _remote_prob = _remote_mexc_snapshot("data/mexc_velocity/probability_latest.json") or {}
     _local_prob = _read_prob(_prob_path) or {}
     _prob = max((_remote_prob, _local_prob), key=lambda p: p.get("ts", 0))
-    _prob_age = int(pd.Timestamp.now(tz="UTC").timestamp()) - int(_prob.get("ts", 0))
+    _end = int(_prob_time.time()) // 300 * 300
     st.caption("Mục tiêu: đỉnh nến 5M tương lai đạt +3%/15 phút, +5%/30 phút, +10%/60 phút so với giá đóng nến cuối. Không phải lợi nhuận giao dịch.")
-    if _prob.get("model") != "candle-v2":
-        st.info("Đang chờ dữ liệu mô hình nến V2.")
+    if _prob.get("model") != "candle-v3":
+        st.info("Đang chờ GitHub huấn luyện và xuất mô hình V3 lần đầu.")
     else:
-        st.caption(f"Hợp đồng có đủ dữ liệu: {_prob.get('coverage', 0)}/{_prob.get('universe_size', 0)} · lịch sử: {_prob.get('historical_feature_rows', 0)} mẫu · tuổi dự báo: {_prob_age//60} phút")
-        if not 0 <= _prob_age <= 300:
-            st.warning("Dự báo đã cũ hơn 5 phút hoặc thời gian không hợp lệ. Không dùng làm xác suất hiện tại.")
+        st.caption(f"Huấn luyện: {_prob.get('historical_feature_rows', 0)} mẫu · {_prob.get('history_contracts', 0)} hợp đồng · tuổi mô hình: {(int(_prob_time.time())-int(_prob.get('ts',0)))//60} phút")
+        _live_prob = _cached_live_probability(_prob, _end)
+        _age = int(_prob_time.time()) - _end
+        st.caption(f"Quét trực tiếp: {_live_prob.get('coverage', 0)}/{_live_prob.get('requested', 0)} hợp đồng trong nhóm huấn luyện luân phiên · tuổi nến: {_age//60} phút")
+        if _live_prob.get("status") == "model_unavailable":
+            st.warning("Mô hình hết hạn hoặc chưa khả dụng; chờ huấn luyện mới.")
+        elif _live_prob.get("status") == "no_validated_targets":
+            st.info("Chưa có mục tiêu vượt kiểm định ngoài mẫu.")
+        elif not 0 <= _age < 300 or _live_prob.get("status") == "stale":
+            st.info("Đang chuyển sang nến 5 phút mới; không dùng dự báo của nến cũ.")
         else:
-            _prob_rows = pd.DataFrame(_prob.get("rows", []))
+            _prob_rows = pd.DataFrame(_live_prob.get("rows", []))
             if _prob_rows.empty:
-                st.info("Chưa có mục tiêu vượt kiểm định ngoài mẫu; không tạo xác suất giả.")
+                st.info("Chưa có nến trực tiếp hợp lệ để tính xác suất.")
             else:
                 _pcols = [x for x in ("15m_3pct", "30m_5pct", "60m_10pct") if x in _prob_rows]
                 st.dataframe(_prob_rows.sort_values(_pcols, ascending=False).head(50), hide_index=True, use_container_width=True)
         with st.expander("Kiểm định mô hình và hiệu chỉnh xác suất"):
             st.json(_prob.get("targets", {}))
-            st.caption("Mẫu hợp đồng hiện đang đủ điều kiện, có thiên lệch sống sót; kiểm định lịch sử không đảm bảo kết quả tương lai.")
-        if _prob.get("error_count"):
-            with st.expander("Lỗi tải nến lịch sử"):
-                st.write(_prob.get("errors", []))
+            st.caption("Kiểm định lịch sử trên mẫu hợp đồng hiện đủ điều kiện, có thiên lệch sống sót; không đảm bảo kết quả tương lai.")
+        if _prob.get("error_count") or _live_prob.get("errors"):
+            with st.expander("Lỗi tải nến lịch sử hoặc trực tiếp"):
+                st.write(_prob.get("errors", []) + _live_prob.get("errors", []))
     st.divider()
     st.subheader("🎯 RADAR KỸ THUẬT — CHUẨN BỊ PUMP / PUMP MẠNH")
     st.caption("Ưu tiên nền giá, phá cản, động lượng và khối lượng. Mốc 5–10% vẫn được ghi nhận riêng.")
