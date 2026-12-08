@@ -130,7 +130,7 @@ def run():
     alerts = compute(history)
     # Independent probability model: failure must not block existing scanners.
     try:
-        from pump_probability import update as update_probability
+        from pump_candle_model import update as update_probability
         update_probability(markets, now)
     except Exception as exc:
         print("Probability model unavailable:", str(exc)[:180])

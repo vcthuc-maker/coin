@@ -424,23 +424,32 @@ def _render_mexc_live():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_early.json", _local_early())
     def read_quality_latest():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_quality.json", _local_quality())
-    st.subheader("🧠 XÁC SUẤT PUMP — MÔ HÌNH THỰC NGHIỆM FUTURES")
+    st.subheader("🧠 XÁC SUẤT PUMP — MÔ HÌNH NẾN FUTURES V2")
     from pump_probability import read as _read_prob, LATEST as _prob_path
-    _prob = _remote_mexc_snapshot("data/mexc_velocity/probability_latest.json") or _read_prob(_prob_path)
+    _remote_prob = _remote_mexc_snapshot("data/mexc_velocity/probability_latest.json") or {}
+    _local_prob = _read_prob(_prob_path) or {}
+    _prob = max((_remote_prob, _local_prob), key=lambda p: p.get("ts", 0))
     _prob_age = int(pd.Timestamp.now(tz="UTC").timestamp()) - int(_prob.get("ts", 0))
-    st.caption("Mục tiêu: giá ticker quan sát đạt +3%/15 phút, +5%/30 phút, +10%/60 phút. Không phải đỉnh nến hay lợi nhuận giao dịch.")
-    if not 0 <= _prob_age <= 3900:
-        st.info("Mô hình đang thu thập dữ liệu hoặc kết quả đã cũ. Không hiển thị xác suất.")
+    st.caption("Mục tiêu: đỉnh nến 5M tương lai đạt +3%/15 phút, +5%/30 phút, +10%/60 phút so với giá đóng nến cuối. Không phải lợi nhuận giao dịch.")
+    if _prob.get("model") != "candle-v2":
+        st.info("Đang chờ dữ liệu mô hình nến V2.")
     else:
-        st.caption(f"Mẫu Futures đủ dữ liệu: {_prob.get('coverage', 0)} · tuổi dự báo: {_prob_age//60} phút")
-        _prob_rows = pd.DataFrame(_prob.get("rows", []))
-        if _prob_rows.empty:
-            st.info("Chưa có mục tiêu vượt kiểm định ngoài mẫu; không tạo xác suất giả.")
+        st.caption(f"Hợp đồng có đủ dữ liệu: {_prob.get('coverage', 0)}/{_prob.get('universe_size', 0)} · lịch sử: {_prob.get('historical_feature_rows', 0)} mẫu · tuổi dự báo: {_prob_age//60} phút")
+        if not 0 <= _prob_age <= 300:
+            st.warning("Dự báo đã cũ hơn 5 phút hoặc thời gian không hợp lệ. Không dùng làm xác suất hiện tại.")
         else:
-            _pcols = [x for x in ("15m_3pct", "30m_5pct", "60m_10pct") if x in _prob_rows]
-            st.dataframe(_prob_rows.sort_values(_pcols, ascending=False).head(50), hide_index=True, use_container_width=True)
+            _prob_rows = pd.DataFrame(_prob.get("rows", []))
+            if _prob_rows.empty:
+                st.info("Chưa có mục tiêu vượt kiểm định ngoài mẫu; không tạo xác suất giả.")
+            else:
+                _pcols = [x for x in ("15m_3pct", "30m_5pct", "60m_10pct") if x in _prob_rows]
+                st.dataframe(_prob_rows.sort_values(_pcols, ascending=False).head(50), hide_index=True, use_container_width=True)
         with st.expander("Kiểm định mô hình và hiệu chỉnh xác suất"):
             st.json(_prob.get("targets", {}))
+            st.caption("Mẫu hợp đồng hiện đang đủ điều kiện, có thiên lệch sống sót; kiểm định lịch sử không đảm bảo kết quả tương lai.")
+        if _prob.get("error_count"):
+            with st.expander("Lỗi tải nến lịch sử"):
+                st.write(_prob.get("errors", []))
     st.divider()
     st.subheader("🎯 RADAR KỸ THUẬT — CHUẨN BỊ PUMP / PUMP MẠNH")
     st.caption("Ưu tiên nền giá, phá cản, động lượng và khối lượng. Mốc 5–10% vẫn được ghi nhận riêng.")
