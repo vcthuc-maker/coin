@@ -1,37 +1,47 @@
 {
-  "collected_at_utc": "2026-12-08T05:20:46+00:00",
-  "universe_size": 1027,
-  "history_intervals": 2,
+  "collected_at_utc": "2026-12-08T06:01:25+00:00",
+  "universe_size": 926,
+  "history_intervals": 3,
   "rows": [
     {
       "coin": "BB/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.004714,
+      "giá": 0.004776,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 25.17,
-      "turnover 24H USDT": 5978329
+      "24H %": 26.81,
+      "turnover 24H USDT": 6122713
     },
     {
       "coin": "ZETA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.07092,
+      "giá": 0.07339,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 69.62,
-      "turnover 24H USDT": 27468883
+      "24H %": 75.53,
+      "turnover 24H USDT": 29214233
+    },
+    {
+      "coin": "ANSEM/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.02325,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 29.23,
+      "turnover 24H USDT": 422886
     },
     {
       "coin": "EDEN/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.05204,
+      "giá": 0.05789,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 30.78,
-      "turnover 24H USDT": 389180
+      "24H %": 45.48,
+      "turnover 24H USDT": 487721
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
