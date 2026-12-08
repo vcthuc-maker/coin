@@ -1,8 +1,24 @@
 {
-  "collected_at_utc": "2026-12-07T23:49:50+00:00",
-  "universe_size": 1067,
+  "collected_at_utc": "2026-12-08T00:13:50+00:00",
+  "universe_size": 991,
   "scanned_1m": 240,
-  "rows": [],
+  "rows": [
+    {
+      "coin": "CP/USDT",
+      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
+      "giá": 0.004377,
+      "nến xanh liên tiếp": 2,
+      "1m %": 0.367,
+      "3m %": 1.156,
+      "15m %": 10.113,
+      "RVOL 1m": 0.76,
+      "tăng từ đáy 30m %": 10.28,
+      "so với đỉnh trước %": -2.06,
+      "turnover 3m USDT": 2042.39,
+      "24h %": 12.19,
+      "nến cuối UTC": "2026-12-08 00:12"
+    }
+  ],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
