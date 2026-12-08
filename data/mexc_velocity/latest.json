@@ -1,27 +1,17 @@
 {
-  "collected_at_utc": "2026-12-08T19:44:23+00:00",
-  "universe_size": 1056,
+  "collected_at_utc": "2026-12-08T20:36:17+00:00",
+  "universe_size": 1052,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "PORTAL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01658,
+      "giá": 0.01641,
       "5m %": null,
       "15m %": null,
-      "1H %": -2.07,
-      "24H %": 28.03,
-      "turnover 24H USDT": 2468119
-    },
-    {
-      "coin": "ICNT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.2606,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 12.81,
-      "24H %": 19.65,
-      "turnover 24H USDT": 827693
+      "1H %": -1.03,
+      "24H %": 26.71,
+      "turnover 24H USDT": 2475452
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
