@@ -1,26 +1,26 @@
 {
-  "collected_at_utc": "2026-12-08T10:59:20+00:00",
-  "universe_size": 1063,
+  "collected_at_utc": "2026-12-08T12:02:00+00:00",
+  "universe_size": 933,
   "scanned_1m": 240,
   "rows": [
     {
-      "coin": "TSCOSTOCK/USDT",
+      "coin": "DCTY/USDT",
       "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 36.47,
-      "nến xanh liên tiếp": 0,
-      "1m %": -0.137,
-      "3m %": 0.607,
-      "15m %": 4.709,
-      "RVOL 1m": 1.25,
-      "tăng từ đáy 30m %": 5.07,
-      "so với đỉnh trước %": 0.16,
-      "turnover 3m USDT": 226.81,
-      "24h %": 3.9,
-      "nến cuối UTC": "2026-12-08 10:58"
+      "giá": 0.000706,
+      "nến xanh liên tiếp": 1,
+      "1m %": 0.427,
+      "3m %": 1.729,
+      "15m %": 1.146,
+      "RVOL 1m": 0.19,
+      "tăng từ đáy 30m %": 7.95,
+      "so với đỉnh trước %": -2.75,
+      "turnover 3m USDT": 333.04,
+      "24h %": 8.11,
+      "nến cuối UTC": "2026-12-08 12:01"
     }
   ],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
-  "estimated_full_cycle_minutes": 25
+  "estimated_full_cycle_minutes": 20
 }
