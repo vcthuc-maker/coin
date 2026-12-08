@@ -416,9 +416,9 @@ def _early_candle_details(pairs):
 
 
 @st.cache_data(ttl=60, show_spinner=False, max_entries=16)
-def _cached_live_probability(report, end):
+def _cached_live_probability(report, end, candidates=None):
     from pump_live_probability import live_predict
-    return live_predict(report, end)
+    return live_predict(report, end, candidates=candidates)
 
 
 @st.fragment(run_every=15)
@@ -432,6 +432,7 @@ def _render_mexc_live():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_quality.json", _local_quality())
     _prob_slot = st.container()
     _summary = []
+    _focus_pairs = ()
     st.divider()
     st.subheader("🎯 RADAR KỸ THUẬT — CHUẨN BỊ PUMP / PUMP MẠNH")
     st.caption("Ưu tiên nền giá, phá cản, động lượng và khối lượng. Mốc 5–10% vẫn được ghi nhận riêng.")
@@ -470,31 +471,28 @@ def _render_mexc_live():
         # Candidate discovery spans both markets, not just the 5–10% band.
         _watch_map = {(w["market"], w["coin"]): w for w in _watch}
         _fresh_keys = {(e["market"], e["coin"]) for e in _events if 0 <= _live_ts-e["ts"] <= 300}
-        _candidates = []
-        for market, rows in _live_markets.items():
-            for coin, row in rows.items():
-                if not -3 <= row["change24_pct"] <= 100:
-                    continue
-                key = (market, coin)
-                c5 = _change_since(list(_samples.values()), market, coin, row["price"], _live_ts)
-                w = _watch_map.get(key, {**row, "status": "THEO DÕI"})
-                _candidates.append((key, w, c5))
-        _candidates.sort(key=lambda x: (x[0] not in _fresh_keys, -(x[2] if x[2] is not None else -999), -x[1]["turnover24_usdt"]))
-        _bucket = _live_ts // 60
-        # Freeze candidate selection within a minute; reserve four slots for rotating discovery.
-        if st.session_state.get("_technical_bucket") != _bucket:
-            _main = [x[0] for x in _candidates[:8]]
-            _pool = [x[0] for x in _candidates if x[0] not in _main and x[1]["change24_pct"] <= 10]
-            _rotating = [_pool[(_bucket*4+i) % len(_pool)] for i in range(min(4,len(_pool)))]
-            st.session_state["_technical_keys"] = _main + _rotating
-            st.session_state["_technical_bucket"] = _bucket
-        _keys = st.session_state.get("_technical_keys", [])
-        _by_key = {x[0]: x[1] for x in _candidates}
-        _pairs = tuple((m, _live_markets[m][c]["pair"]) for m,c in _keys if (m,c) in _by_key)
+        from pump_focus import choose
+        _bucket = _live_ts // 300
+        _held = st.session_state.get("_focus_held", {})
+        _futures = _live_markets.get("FUTURES", {})
+        if st.session_state.get("_focus_bucket") != _bucket:
+            _selected, _evidence = choose(_futures, list(_samples.values()), _live_ts, _held)
+            st.session_state["_focus_keys"] = _selected
+            st.session_state["_focus_evidence"] = _evidence
+            st.session_state["_focus_bucket"] = _bucket
+        _selected = [c for c in st.session_state.get("_focus_keys", []) if c in _futures]
+        _focus_pairs = tuple(_futures[c]["pair"] for c in _selected)
+        _keys = [("FUTURES",c) for c in _selected]
+        _by_key = {("FUTURES",c): _watch_map.get(("FUTURES",c), {**_futures[c],"status":"THEO DÕI"}) for c in _selected}
+        _minute = (_live_ts//60)%5
+        _batch = _keys[_minute*16:(_minute+1)*16]
+        _pairs = tuple((m,_futures[c]["pair"]) for m,c in _batch)
+        _keys = _batch
+        st.caption(f"Nhóm trọng tâm Futures: {len(_selected)}/80 coin; lượt chi tiết {len(_pairs)} coin. Chọn theo proxy biến động GTGD 24H, động lượng và khám phá; xác nhận volume bằng nến thật.")
         _details = _early_candle_details(_pairs)
         _momentum = {key: value for key,value,error in _details}
         _prev = st.session_state.get("_technical_states", {})
-        _states, _summary, _detail_rows = {}, [], []
+        _states, _summary, _detail_rows = dict(_prev), [], []
         for key in _keys:
             if key not in _by_key:
                 continue
@@ -507,13 +505,25 @@ def _render_mexc_live():
             stable = stable_phase(_prev, ident, phase, data["closed_ts"] if data else None, _live_ts)
             _states[ident] = stable
             shown = stable["phase"]
+            if phase in ("CẢNH BÁO SỚM PRE-PUMP","CHUẨN BỊ PUMP","BẮT ĐẦU PUMP","PUMP MẠNH"):
+                _held[c] = _live_ts
             _summary.append({"Coin":c, "Sàn":m, "Trạng thái":shown,
                              "24H %":round(w["change24_pct"],2),
                              "Lý do":reason if shown == phase else "Chờ thêm nến đóng",
-                             "RVOL":data["rvol"] if data else None})
+                             "RVOL":data["rvol"] if data else None,
+                             "Sơ bộ":phase if shown == "CHỜ XÁC NHẬN" else "", "ts":data["closed_ts"] if data else 0})
             _detail_rows.append({**score_early(w,_events,_live_ts,data), "technical_phase":shown,
                                  "reason":reason, "buy_share_pct":round(data["buy_share"]*100,1) if data and data.get("buy_share") is not None else None})
-        st.session_state["_technical_states"] = _states
+        st.session_state["_technical_states"] = {k:v for k,v in _states.items() if 0<=_live_ts-v.get("since",0)<=900}
+        st.session_state["_focus_held"] = {k:v for k,v in _held.items() if 0<=_live_ts-v<=900}
+        _recent_rows = {r["Coin"]:r for r in st.session_state.get("_focus_rows",[]) if r["Coin"] in _selected and 0<=_live_ts-r.get("ts",0)<=180}
+        _recent_rows.update({r["Coin"]:r for r in _summary if 0<=_live_ts-r.get("ts",0)<=180})
+        _summary=list(_recent_rows.values())
+        st.session_state["_focus_rows"]=_summary
+        _pending=[r for r in _summary if r.get("Sơ bộ")]
+        if _pending:
+            st.markdown("**CẢNH BÁO SƠ BỘ — chưa đủ hai nến xác nhận**")
+            st.dataframe(pd.DataFrame(_pending),hide_index=True,use_container_width=True)
         st.caption("Bảng kỹ thuật: xác nhận hai nến đóng riêng biệt trước khi nâng trạng thái; suy yếu được cập nhật ngay. Không dự báo chắc chắn pump.")
         for _phase in ("CẢNH BÁO SỚM PRE-PUMP", "CHUẨN BỊ PUMP", "BẮT ĐẦU PUMP", "PUMP MẠNH"):
             _group = sorted([x for x in _summary if x["Trạng thái"] == _phase], key=lambda x:(x["Coin"],x["Sàn"]))
@@ -539,7 +549,7 @@ def _render_mexc_live():
         _ranked = _rank({f"{market}:{coin}": row for market, values in _live_markets.items()
                          for coin, row in values.items()}, list(_samples.values()), _live_ts)
         _samples[_live_ts] = {"ts": _live_ts, "markets": {
-            market: {coin: {"price": row["price"], "change24_pct": row["change24_pct"]}
+            market: {coin: {"price": row["price"], "change24_pct": row["change24_pct"], "turnover24_usdt":row["turnover24_usdt"]}
                      for coin, row in values.items()} for market, values in _live_markets.items()}}
         st.session_state["_live_top_history"] = sorted(_samples.values(), key=lambda x: x["ts"])[-125:]
         _top_data = {"collected_at_utc": pd.Timestamp(_live_ts, unit="s", tz="UTC").isoformat(),
@@ -565,9 +575,9 @@ def _render_mexc_live():
             st.info("Đang chờ GitHub huấn luyện và xuất mô hình V3 lần đầu.")
         else:
             st.caption(f"Huấn luyện: {_prob.get('historical_feature_rows', 0)} mẫu · {_prob.get('history_contracts', 0)} hợp đồng · tuổi mô hình: {(int(_prob_time.time())-int(_prob.get('ts',0)))//60} phút")
-            _live_prob = _cached_live_probability(_prob, _end)
+            _live_prob = _cached_live_probability(_prob, _end, _focus_pairs)
             _age = int(_prob_time.time()) - _end
-            st.caption(f"Quét trực tiếp: {_live_prob.get('coverage', 0)}/{_live_prob.get('requested', 0)} hợp đồng trong nhóm huấn luyện luân phiên · tuổi nến: {_age//60} phút")
+            st.caption(f"Quét trực tiếp: {_live_prob.get('coverage', 0)}/{_live_prob.get('requested', 0)} hợp đồng trong nhóm trọng tâm (kiểm định lịch sử chưa xác nhận riêng nhóm này) · tuổi nến: {_age//60} phút")
             if _live_prob.get("status") == "model_unavailable":
                 st.warning("Mô hình hết hạn hoặc chưa khả dụng; chờ huấn luyện mới.")
             elif _live_prob.get("status") == "no_validated_targets":
