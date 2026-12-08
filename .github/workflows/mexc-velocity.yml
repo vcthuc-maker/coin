@@ -9,6 +9,9 @@ on:
     paths:
       - '.github/workflows/mexc-velocity.yml'
       - 'mexc_velocity.py'
+      - 'pump_candle_model.py'
+      - 'pump_probability.py'
+      - 'pump_live_probability.py'
       - 'mexc_early.py'
       - 'mexc_top_gainers.py'
       - 'mexc_fast.py'
