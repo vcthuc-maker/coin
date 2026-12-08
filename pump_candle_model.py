@@ -13,7 +13,7 @@ STEP = 300
 DAYS = 14
 LIMIT = 64
 LOOKBACK = 288
-VERSION = "candle-v2"
+VERSION = "candle-v3"
 FEATURE_NAMES = ("ret5", "ret15", "ret30", "ret60", "ret240", "ret1440",
                  "volatility60", "range60", "distance_high60", "range240",
                  "rvol15", "rvol60", "log_turnover60", "volume_acceleration",
@@ -86,7 +86,7 @@ def build_report(histories,end,universe_size,requested,errors):
     report={"ts":end,"model":VERSION,"label":"future_5m_high_vs_last_close",
             "coverage":0,"universe_size":universe_size,"requested":requested,
             "history_days":DAYS,"errors":errors[:30],"error_count":len(errors),
-            "targets":{},"rows":[]}
+            "targets":{},"rows":[],"models":{}}
     current={}
     records=[]
     # Sample once/hour; use fixed calendar boundaries across all contracts.
@@ -133,6 +133,8 @@ def build_report(histories,end,universe_size,requested,errors):
             stats["status"]="failed_validation"
             continue
         stats["status"]="validated"
+        report["models"][key]={"model":[np.asarray(v).tolist() for v in model],
+                               "calibration":[np.asarray(v).tolist() for v in cal]}
         if current:
             for s,pred in zip(current,calibrated(model,cal,np.asarray(list(current.values())))):
                 rows[s][key]=round(float(pred)*100,2)
