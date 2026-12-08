@@ -1,26 +1,26 @@
 {
-  "collected_at_utc": "2026-12-08T12:02:00+00:00",
-  "universe_size": 933,
+  "collected_at_utc": "2026-12-08T13:20:50+00:00",
+  "universe_size": 1017,
   "scanned_1m": 240,
   "rows": [
     {
-      "coin": "DCTY/USDT",
+      "coin": "TRUST/USDT",
       "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.000706,
+      "giá": 0.06319,
       "nến xanh liên tiếp": 1,
-      "1m %": 0.427,
-      "3m %": 1.729,
-      "15m %": 1.146,
-      "RVOL 1m": 0.19,
-      "tăng từ đáy 30m %": 7.95,
-      "so với đỉnh trước %": -2.75,
-      "turnover 3m USDT": 333.04,
-      "24h %": 8.11,
-      "nến cuối UTC": "2026-12-08 12:01"
+      "1m %": 2.299,
+      "3m %": 0.19,
+      "15m %": 1.592,
+      "RVOL 1m": 0.36,
+      "tăng từ đáy 30m %": 14.1,
+      "so với đỉnh trước %": -1.7,
+      "turnover 3m USDT": 3415.55,
+      "24h %": 42.2,
+      "nến cuối UTC": "2026-12-08 13:19"
     }
   ],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
-  "estimated_full_cycle_minutes": 20
+  "estimated_full_cycle_minutes": 25
 }

@@ -1,67 +1,97 @@
 {
-  "collected_at_utc": "2026-12-08T12:02:00+00:00",
-  "universe_size": 933,
-  "history_intervals": 3,
+  "collected_at_utc": "2026-12-08T13:20:50+00:00",
+  "universe_size": 1017,
+  "history_intervals": 2,
   "rows": [
     {
       "coin": "ZETA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.06882,
+      "giá": 0.06599,
       "5m %": null,
       "15m %": null,
-      "1H %": -20.32,
-      "24H %": 64.6,
-      "turnover 24H USDT": 53962227
+      "1H %": null,
+      "24H %": 57.83,
+      "turnover 24H USDT": 57890136
     },
     {
       "coin": "EDEN/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.07018,
+      "giá": 0.06752,
       "5m %": null,
       "15m %": null,
-      "1H %": 5.01,
-      "24H %": 76.37,
-      "turnover 24H USDT": 2186122
+      "1H %": null,
+      "24H %": 69.69,
+      "turnover 24H USDT": 2697036
     },
     {
       "coin": "RIVER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.6799,
+      "giá": 0.7042,
       "5m %": null,
       "15m %": null,
-      "1H %": 1.46,
-      "24H %": 30.82,
-      "turnover 24H USDT": 5391811
+      "1H %": null,
+      "24H %": 35.5,
+      "turnover 24H USDT": 7222069
     },
     {
       "coin": "PORTAL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01315,
+      "giá": 0.01317,
       "5m %": null,
       "15m %": null,
-      "1H %": 5.71,
-      "24H %": 36.55,
-      "turnover 24H USDT": 952302
+      "1H %": null,
+      "24H %": 36.76,
+      "turnover 24H USDT": 998300
     },
     {
       "coin": "TAKE/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.05189,
+      "giá": 0.05182,
       "5m %": null,
       "15m %": null,
-      "1H %": 0.45,
-      "24H %": 39.0,
-      "turnover 24H USDT": 1292067
+      "1H %": null,
+      "24H %": 38.81,
+      "turnover 24H USDT": 1287539
+    },
+    {
+      "coin": "INIT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.16128,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 39.16,
+      "turnover 24H USDT": 679313
+    },
+    {
+      "coin": "AGT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.03538,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 29.45,
+      "turnover 24H USDT": 665438
     },
     {
       "coin": "STAR/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03181,
+      "giá": 0.03233,
       "5m %": null,
       "15m %": null,
-      "1H %": 0.28,
-      "24H %": 39.82,
-      "turnover 24H USDT": 886989
+      "1H %": null,
+      "24H %": 42.1,
+      "turnover 24H USDT": 895097
+    },
+    {
+      "coin": "TRUST/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.0625,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 42.2,
+      "turnover 24H USDT": 199327
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
