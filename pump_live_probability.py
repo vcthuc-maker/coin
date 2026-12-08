@@ -5,10 +5,10 @@ import numpy as np
 from pump_candle_model import STEP, VERSION, fetch_history, vector
 from pump_probability import calibrated
 
-LIMIT=24
+LIMIT=80
 MODEL_MAX_AGE=24*3600
 
-def live_predict(report,end,fetch=fetch_history,clock=time.time):
+def live_predict(report,end,fetch=fetch_history,clock=time.time,candidates=None):
     result={"ts":end,"rows":[],"coverage":0,"requested":0,"errors":[]}
     age=end-int(report.get("ts",0))
     if report.get("model")!=VERSION or not 0<=age<=MODEL_MAX_AGE:
@@ -33,11 +33,16 @@ def live_predict(report,end,fetch=fetch_history,clock=time.time):
     # Rotate within the validated training cohort; no old prices used as input.
     from pump_display import crypto_symbol
     symbols=sorted({r["coin"] for r in report.get("rows",[]) if r.get("coin") and crypto_symbol(r["coin"])})
-    if not symbols:
+    if not symbols and candidates is None:
         result["status"]="no_symbols"
         return result
-    start=(end//STEP*LIMIT)%len(symbols)
-    symbols=[symbols[(start+i)%len(symbols)] for i in range(min(LIMIT,len(symbols)))]
+    # Explicit focus candidates may be outside training cohort. Keep the old
+    # validated cohort as default for callers without a focus list.
+    if candidates is not None:
+        symbols=list(dict.fromkeys(s for s in candidates if crypto_symbol(s)))[:LIMIT]
+    else:
+        start=(end//STEP*LIMIT)%len(symbols)
+        symbols=[symbols[(start+i)%len(symbols)] for i in range(min(LIMIT,len(symbols)))]
     result["requested"]=len(symbols)
     with ThreadPoolExecutor(max_workers=3) as pool:
         jobs={pool.submit(fetch,s,end,2):s for s in symbols}

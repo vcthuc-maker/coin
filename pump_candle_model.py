@@ -127,6 +127,13 @@ def build_report(histories,end,universe_size,requested,errors):
         cal=calibrate(raw(model,xc),yc)
         p=calibrated(model,cal,xe)
         loss=float(np.mean((p-ye)**2)); baseline=float(np.mean((yt.mean()-ye)**2))
+        # Fixed top-decile threshold chosen on calibration data, not test.
+        threshold=float(np.quantile(calibrated(model,cal,xc),.9))
+        alarm=p>=threshold
+        tp=int(np.sum(alarm & (ye==1)))
+        stats.update(recall_at_calibration_top_decile=tp/max(1,int(ye.sum())),
+                     precision_at_calibration_top_decile=tp/max(1,int(alarm.sum())),
+                     alert_threshold=threshold,alert_count=int(alarm.sum()))
         stats.update(brier=loss,baseline_brier=baseline,test_rate=float(ye.mean()),
                      calibration_bins=[{"n":int(mask.sum()),"predicted":float(p[mask].mean()),"actual":float(ye[mask].mean())}
                          for i in range(10) if (mask:=(p>=i/10)&(p<(i+1)/10 if i<9 else p<=1)).any()])

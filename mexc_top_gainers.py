@@ -242,7 +242,9 @@ def candle_momentum(market, pair, now):
     buy_share = None
     if recent > 0 and all(v is not None and 0 <= v <= x[2] for v, x in zip(buy, bars[-5:])) and sum(buy) > 0:
         buy_share = sum(buy) / recent
-    return {"1m": round((last[1] / bars[-2][1] - 1) * 100, 3),
+    from pump_focus import pattern
+    extra = pattern([x[1] for x in bars], [x[3] for x in bars], [x[4] for x in bars], [x[2] for x in bars])
+    return {**extra, "1m": round((last[1] / bars[-2][1] - 1) * 100, 3),
             "5m": round((last[1] / bars[-6][1] - 1) * 100, 3),
             "15m": round((last[1] / bars[-16][1] - 1) * 100, 3),
             "rvol": round(recent / baseline, 2), "volume5m": round(recent, 2),
@@ -274,6 +276,10 @@ def technical_phase(row, m, now):
         evidence = ("Lực mua Spot chiếm ưu thế" if m.get("buy_share") is not None
                     else "Volume bất thường; chưa có dữ liệu lực mua chủ động")
         return "CẢNH BÁO SỚM PRE-PUMP", evidence + "; giá còn đi ngang sát đỉnh nền"
+    if (m.get("volume_early") and m.get("volume5m",0)>=3000 and m["wick"]<.4
+            and (m.get("ema_expanding") or (m["base_width"]<=4 and -2<=m["distance"]<=1))
+            and c15>=-.2):
+        return "CẢNH BÁO SỚM PRE-PUMP", "Volume mở rộng; nền giá hoặc EMA 1M hội tụ"
     if m["base_width"] <= 3 and -1 <= m["distance"] <= .8 and .15 <= c5 <= 1.5 and 1.5 <= rv and c15 >= 0:
         return "CHUẨN BỊ PUMP", "Nền hẹp, sát đỉnh nền, volume mở rộng"
     if c5 >= .5 and c15 > 0 and rv >= 1.5 and m["distance"] >= 0:
@@ -437,7 +443,7 @@ def run(now=None):
     history = old_history.get("snapshots", []) if isinstance(old_history, dict) else []
     history = [s for s in history if 0 < now - int(s.get("ts", now)) <= 4 * 3600]
     history.append({"ts": now, "markets": {
-        market: {coin: {"price": row["price"], "change24_pct": row["change24_pct"]}
+        market: {coin: {"price": row["price"], "change24_pct": row["change24_pct"], "turnover24_usdt": row["turnover24_usdt"]}
                  for coin, row in values.items()}
         for market, values in markets.items()
     }})
