@@ -1,17 +1,27 @@
 {
-  "collected_at_utc": "2026-12-08T20:36:17+00:00",
-  "universe_size": 1052,
+  "collected_at_utc": "2026-12-08T21:30:14+00:00",
+  "universe_size": 1045,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "PORTAL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01641,
+      "giá": 0.01626,
       "5m %": null,
       "15m %": null,
-      "1H %": -1.03,
-      "24H %": 26.71,
-      "turnover 24H USDT": 2475452
+      "1H %": -0.91,
+      "24H %": 25.55,
+      "turnover 24H USDT": 2500432
+    },
+    {
+      "coin": "JEMSTOCK/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.593,
+      "5m %": null,
+      "15m %": null,
+      "1H %": 12.31,
+      "24H %": -9.18,
+      "turnover 24H USDT": 396014
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
