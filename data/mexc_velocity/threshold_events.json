@@ -394,5 +394,113 @@
     "lúc UTC": "2026-12-08T06:13:25+00:00",
     "ts": 1796710405,
     "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "BAN/USDT",
+    "symbol": "BAN_USDT",
+    "mốc": 5,
+    "giá lần đầu": 0.03832,
+    "tăng 24H %": 5.13,
+    "tăng từ snapshot trước %": 0.52,
+    "turnover 24H USDT": 103312,
+    "lúc UTC": "2026-12-08T06:23:29+00:00",
+    "ts": 1796711009,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "VELVET/USDT",
+    "symbol": "VELVET_USDT",
+    "mốc": 5,
+    "giá lần đầu": 0.07283,
+    "tăng 24H %": 5.64,
+    "tăng từ snapshot trước %": 0.66,
+    "turnover 24H USDT": 302126,
+    "lúc UTC": "2026-12-08T06:23:29+00:00",
+    "ts": 1796711009,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "RED/USDT",
+    "symbol": "RED_USDT",
+    "mốc": 5,
+    "giá lần đầu": 0.0797,
+    "tăng 24H %": 5.7,
+    "tăng từ snapshot trước %": 0.76,
+    "turnover 24H USDT": 160228,
+    "lúc UTC": "2026-12-08T06:23:29+00:00",
+    "ts": 1796711009,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "UNITREE/USDT",
+    "symbol": "UNITREE_USDT",
+    "mốc": 5,
+    "giá lần đầu": 110.84,
+    "tăng 24H %": 5.85,
+    "tăng từ snapshot trước %": 0.85,
+    "turnover 24H USDT": 465071,
+    "lúc UTC": "2026-12-08T06:23:29+00:00",
+    "ts": 1796711009,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "FIGHT/USDT",
+    "symbol": "FIGHT_USDT",
+    "mốc": 5,
+    "giá lần đầu": 0.023456,
+    "tăng 24H %": 5.79,
+    "tăng từ snapshot trước %": 1.66,
+    "turnover 24H USDT": 2930465,
+    "lúc UTC": "2026-12-08T06:23:29+00:00",
+    "ts": 1796711009,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "STRK/USDT",
+    "symbol": "STRK_USDT",
+    "mốc": 5,
+    "giá lần đầu": 0.0623,
+    "tăng 24H %": 6.67,
+    "tăng từ snapshot trước %": 2.98,
+    "turnover 24H USDT": 51758105,
+    "lúc UTC": "2026-12-08T06:23:29+00:00",
+    "ts": 1796711009,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "SOFTBANKSTOCK/USDT",
+    "symbol": "SOFTBANKSTOCK_USDT",
+    "mốc": 10,
+    "giá lần đầu": 20.873,
+    "tăng 24H %": 10.02,
+    "tăng từ snapshot trước %": 0.3,
+    "turnover 24H USDT": 149257,
+    "lúc UTC": "2026-12-08T06:23:29+00:00",
+    "ts": 1796711009,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "CSOPSKHYNIX2L/USDT",
+    "symbol": "CSOPSKHYNIX2L_USDT",
+    "mốc": 10,
+    "giá lần đầu": 2.078,
+    "tăng 24H %": 10.18,
+    "tăng từ snapshot trước %": 0.39,
+    "turnover 24H USDT": 192381,
+    "lúc UTC": "2026-12-08T06:23:29+00:00",
+    "ts": 1796711009,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
+  },
+  {
+    "coin": "NMR/USDT",
+    "symbol": "NMR_USDT",
+    "mốc": 10,
+    "giá lần đầu": 7.158,
+    "tăng 24H %": 12.93,
+    "tăng từ snapshot trước %": 2.8,
+    "turnover 24H USDT": 190462,
+    "lúc UTC": "2026-12-08T06:23:29+00:00",
+    "ts": 1796711009,
+    "trạng thái": "VỪA VƯỢT MỐC — CẦN KIỂM TRA GIỮ GIÁ"
   }
 ]
