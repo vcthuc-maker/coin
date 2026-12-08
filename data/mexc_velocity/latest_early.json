@@ -1,6 +1,6 @@
 {
-  "collected_at_utc": "2026-12-08T04:09:25+00:00",
-  "universe_size": 956,
+  "collected_at_utc": "2026-12-08T04:14:07+00:00",
+  "universe_size": 979,
   "scanned_1m": 240,
   "rows": [
     {
@@ -52,5 +52,5 @@
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
-  "estimated_full_cycle_minutes": 20
+  "estimated_full_cycle_minutes": 25
 }
