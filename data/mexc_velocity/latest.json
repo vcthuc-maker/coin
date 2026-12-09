@@ -1,79 +1,8 @@
 {
-  "collected_at_utc": "2026-12-09T15:17:35+00:00",
-  "universe_size": 1007,
+  "collected_at_utc": "2026-12-09T16:59:46+00:00",
+  "universe_size": 1067,
   "history_intervals": 2,
-  "rows": [
-    {
-      "coin": "MODSTOCK/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 252.04,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 30.23,
-      "turnover 24H USDT": 548249
-    },
-    {
-      "coin": "EDEN/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1125,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 39.89,
-      "turnover 24H USDT": 17162264
-    },
-    {
-      "coin": "IOTX/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00442,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 131.89,
-      "turnover 24H USDT": 2811043
-    },
-    {
-      "coin": "PORTAL/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01795,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 38.61,
-      "turnover 24H USDT": 4356667
-    },
-    {
-      "coin": "ALLO/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.13907,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 33.09,
-      "turnover 24H USDT": 589578
-    },
-    {
-      "coin": "MSTU/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 6.7,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 29.59,
-      "turnover 24H USDT": 2709891
-    },
-    {
-      "coin": "HOME/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.004102,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 27.15,
-      "turnover 24H USDT": 158512
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
