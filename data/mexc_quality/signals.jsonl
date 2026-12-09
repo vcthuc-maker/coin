@@ -2410,3 +2410,5 @@
 {"ts": 1796840384, "coin": "NFLXSTOCK/USDT", "trạng thái": "2. BREAKOUT GIỮ GIÁ — CHƯA ĐUỔI", "signal_close_5m": 60.04, "entry_snapshot_price": 60.03, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": -1.2827}, "stale": false}
 {"ts": 1796840384, "coin": "JOE/USDT", "trạng thái": "2. BREAKOUT GIỮ GIÁ — CHƯA ĐUỔI", "signal_close_5m": 0.01666, "entry_snapshot_price": 0.01664, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": 0.4207}, "stale": false}
 {"ts": 1796840384, "coin": "IDOL/USDT", "trạng thái": "2. BREAKOUT GIỮ GIÁ — CHƯA ĐUỔI", "signal_close_5m": 0.022951, "entry_snapshot_price": 0.022886, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": 1.7871}, "stale": false}
+{"ts": 1796849143, "coin": "ALUMINUM/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 2772.74, "entry_snapshot_price": 2773.01, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
+{"ts": 1796849143, "coin": "ALGO/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.09317, "entry_snapshot_price": 0.09321, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
