@@ -1,37 +1,37 @@
 {
-  "collected_at_utc": "2026-12-09T03:04:35+00:00",
-  "universe_size": 922,
+  "collected_at_utc": "2026-12-09T04:35:46+00:00",
+  "universe_size": 1051,
   "history_intervals": 2,
   "rows": [
     {
-      "coin": "PORTAL/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01712,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 0.06,
-      "24H %": 32.2,
-      "turnover 24H USDT": 2968222
-    },
-    {
-      "coin": "ICNT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.2794,
-      "5m %": null,
-      "15m %": null,
-      "1H %": -0.07,
-      "24H %": 28.28,
-      "turnover 24H USDT": 1364352
-    },
-    {
       "coin": "MODSTOCK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 249.89,
+      "giá": 248.59,
       "5m %": null,
       "15m %": null,
-      "1H %": -0.03,
-      "24H %": 29.12,
-      "turnover 24H USDT": 292331
+      "1H %": null,
+      "24H %": 28.45,
+      "turnover 24H USDT": 317953
+    },
+    {
+      "coin": "PORTAL/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.01751,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 35.21,
+      "turnover 24H USDT": 3166149
+    },
+    {
+      "coin": "KAT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.002817,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 26.77,
+      "turnover 24H USDT": 197046
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
