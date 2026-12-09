@@ -1,77 +1,67 @@
 {
-  "collected_at_utc": "2026-12-09T11:57:50+00:00",
-  "universe_size": 1056,
+  "collected_at_utc": "2026-12-09T13:29:02+00:00",
+  "universe_size": 1048,
   "history_intervals": 2,
   "rows": [
     {
       "coin": "MODSTOCK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 251.56,
+      "giá": 255.59,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 29.98,
-      "turnover 24H USDT": 526082
+      "24H %": 32.06,
+      "turnover 24H USDT": 538055
     },
     {
       "coin": "EDEN/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.13093,
+      "giá": 0.10811,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 62.8,
-      "turnover 24H USDT": 14923755
+      "24H %": 34.43,
+      "turnover 24H USDT": 16363785
     },
     {
       "coin": "PORTAL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01786,
+      "giá": 0.01752,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 37.91,
-      "turnover 24H USDT": 4242344
-    },
-    {
-      "coin": "ICNT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.2874,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 31.95,
-      "turnover 24H USDT": 2440143
-    },
-    {
-      "coin": "FF/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.06103,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 31.75,
-      "turnover 24H USDT": 2872808
-    },
-    {
-      "coin": "KAT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.002861,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 28.75,
-      "turnover 24H USDT": 638185
+      "24H %": 35.28,
+      "turnover 24H USDT": 4233681
     },
     {
       "coin": "IOTX/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00378,
+      "giá": 0.00425,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 98.32,
-      "turnover 24H USDT": 732956
+      "24H %": 122.98,
+      "turnover 24H USDT": 2081892
+    },
+    {
+      "coin": "ICNT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.2752,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 26.35,
+      "turnover 24H USDT": 2538701
+    },
+    {
+      "coin": "WET/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.03898,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 27.42,
+      "turnover 24H USDT": 242176
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
