@@ -1,67 +1,67 @@
 {
-  "collected_at_utc": "2026-12-09T08:21:44+00:00",
-  "universe_size": 1020,
+  "collected_at_utc": "2026-12-09T10:16:22+00:00",
+  "universe_size": 993,
   "history_intervals": 2,
   "rows": [
     {
       "coin": "MODSTOCK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 248.74,
+      "giá": 250.41,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 28.52,
-      "turnover 24H USDT": 471381
+      "24H %": 29.39,
+      "turnover 24H USDT": 503327
     },
     {
       "coin": "EDEN/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1015,
+      "giá": 0.10548,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 26.21,
-      "turnover 24H USDT": 11235796
+      "24H %": 31.16,
+      "turnover 24H USDT": 11958221
     },
     {
       "coin": "PORTAL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0177,
+      "giá": 0.01792,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 36.67,
-      "turnover 24H USDT": 3952465
+      "24H %": 38.37,
+      "turnover 24H USDT": 4124814
     },
     {
       "coin": "ICNT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.2924,
+      "giá": 0.2898,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 34.25,
-      "turnover 24H USDT": 1952501
+      "24H %": 33.05,
+      "turnover 24H USDT": 2266972
     },
     {
       "coin": "FF/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.06118,
+      "giá": 0.06148,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 32.08,
-      "turnover 24H USDT": 2377721
+      "24H %": 32.72,
+      "turnover 24H USDT": 2503046
     },
     {
       "coin": "KAT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.002844,
+      "giá": 0.003017,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 27.99,
-      "turnover 24H USDT": 404124
+      "24H %": 35.77,
+      "turnover 24H USDT": 539527
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
