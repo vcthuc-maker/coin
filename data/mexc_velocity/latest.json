@@ -1,17 +1,17 @@
 {
-  "collected_at_utc": "2026-12-09T22:56:48+00:00",
+  "collected_at_utc": "2026-12-09T23:57:12+00:00",
   "universe_size": 1067,
-  "history_intervals": 2,
+  "history_intervals": 3,
   "rows": [
     {
       "coin": "LAESSTOCK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 4.0,
+      "giá": 3.78,
       "5m %": null,
       "15m %": null,
-      "1H %": 30.29,
-      "24H %": 42.55,
-      "turnover 24H USDT": 467143
+      "1H %": -5.5,
+      "24H %": 34.71,
+      "turnover 24H USDT": 645607
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
