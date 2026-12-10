@@ -1,37 +1,37 @@
 {
-  "collected_at_utc": "2026-12-10T12:24:51+00:00",
-  "universe_size": 1046,
+  "collected_at_utc": "2026-12-10T14:26:12+00:00",
+  "universe_size": 1049,
   "history_intervals": 2,
   "rows": [
     {
-      "coin": "EDEN/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1451,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 25.98,
-      "turnover 24H USDT": 18337468
-    },
-    {
       "coin": "UMA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.2934,
+      "giá": 0.26,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 50.15,
-      "turnover 24H USDT": 2687571
+      "24H %": 33.06,
+      "turnover 24H USDT": 3406218
+    },
+    {
+      "coin": "BTW/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 2.5331,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 30.28,
+      "turnover 24H USDT": 9799791
     },
     {
       "coin": "LAESSTOCK/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 3.655,
+      "giá": 3.564,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 30.25,
-      "turnover 24H USDT": 1174323
+      "24H %": 27.01,
+      "turnover 24H USDT": 1233325
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
