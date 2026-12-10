@@ -1,39 +1,8 @@
 {
-  "collected_at_utc": "2026-12-10T14:26:12+00:00",
-  "universe_size": 1049,
+  "collected_at_utc": "2026-12-10T16:09:36+00:00",
+  "universe_size": 987,
   "history_intervals": 2,
-  "rows": [
-    {
-      "coin": "UMA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.26,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 33.06,
-      "turnover 24H USDT": 3406218
-    },
-    {
-      "coin": "BTW/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 2.5331,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 30.28,
-      "turnover 24H USDT": 9799791
-    },
-    {
-      "coin": "LAESSTOCK/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 3.564,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 27.01,
-      "turnover 24H USDT": 1233325
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
