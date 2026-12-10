@@ -1,22 +1,22 @@
 {
-  "collected_at_utc": "2026-12-10T20:27:58+00:00",
-  "universe_size": 1049,
+  "collected_at_utc": "2026-12-10T21:50:48+00:00",
+  "universe_size": 1063,
   "scanned_1m": 240,
   "rows": [
     {
-      "coin": "RT/USDT",
+      "coin": "GANG/USDT",
       "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.0001432,
+      "giá": 0.00057,
       "nến xanh liên tiếp": 1,
-      "1m %": 0.632,
-      "3m %": 2.213,
-      "15m %": 7.105,
-      "RVOL 1m": 0.72,
-      "tăng từ đáy 30m %": 10.07,
-      "so với đỉnh trước %": -0.28,
-      "turnover 3m USDT": 188.02,
-      "24h %": -3.12,
-      "nến cuối UTC": "2026-12-10 20:26"
+      "1m %": 0.176,
+      "3m %": 0.352,
+      "15m %": -1.554,
+      "RVOL 1m": 0.22,
+      "tăng từ đáy 30m %": 8.57,
+      "so với đỉnh trước %": -5.0,
+      "turnover 3m USDT": 196.27,
+      "24h %": 11.08,
+      "nến cuối UTC": "2026-12-10 21:49"
     }
   ],
   "errors": [],
