@@ -52,3 +52,17 @@ class VolumeRadarTests(unittest.TestCase):
         ]
         self.assertEqual([r["Coin"] for r in rank_alerts(rows)],
                          ["POWER", "SECOND", "THIRD", "FOURTH", "FIFTH", "BASE", "MISSING", "NAN"])
+
+    def test_relative_activity_beats_normal_large_turnover(self):
+        now = 1000
+        markets = {
+            "BTC": {"pair": "BTC_USDT", "price": 1, "change24_pct": 0,
+                    "turnover24_usdt": 1000000000},
+            "AT": {"pair": "AT_USDT", "price": 1.02, "change24_pct": 2,
+                   "turnover24_usdt": 20000},
+        }
+        old = {"BTC": dict(markets["BTC"]), "AT": {**markets["AT"], "price": 1, "turnover24_usdt": 10000}}
+        self.assertEqual(priority(markets, [{"ts": 700, "markets": {"FUTURES": old}}], now, limit=1), ["AT"])
+        self.assertIsNone(classify({**self.m, "rvol1m": 1, "rvol5m": 1, "rvol15m": 1,
+                                     "volume1m": 1000000}, now))
+        self.assertEqual(classify({**self.m, "volume1m": 1000000}, now), "VOLUME EARLY")

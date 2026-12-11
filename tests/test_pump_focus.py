@@ -17,3 +17,10 @@ class FocusTests(unittest.TestCase):
         p=pattern(c,c,c,[100]*60+[400]*5)
         self.assertTrue(p["volume_early"])
         self.assertTrue(p["ema_expanding"])
+
+    def test_focus_uses_relative_activity_not_size(self):
+        markets = {"BTC": {"pair":"BTC_USDT", "price":1, "turnover24_usdt":1000000000},
+                   "AT": {"pair":"AT_USDT", "price":1.02, "turnover24_usdt":20000}}
+        old = {"BTC": dict(markets["BTC"]), "AT": {**markets["AT"], "price":1, "turnover24_usdt":10000}}
+        selected, _ = choose(markets,[{"ts":700,"markets":{"FUTURES":old}}],1000,limit=1)
+        self.assertEqual(selected, ["AT"])

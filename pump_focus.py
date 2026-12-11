@@ -27,8 +27,7 @@ def choose(markets, snapshots, now, previous=None, limit=LIMIT):
         if old.get("price",0)>0:
             ret=100*(price/old["price"]-1)
         active=activity is not None and activity>=1.5
-        score=(min(activity or 0,30)*2+min(max(ret or 0,0),5)*2+
-               min(math.log10(max(turnover,1)),8)*.1)
+        score=min(activity or 0,30)*2+min(max(ret or 0,0),5)*2
         ranked.append((c,score,active,activity,ret,turnover))
     ranked.sort(key=lambda x:(-x[1],x[0]))
     by={x[0]:x for x in ranked}
@@ -38,13 +37,10 @@ def choose(markets, snapshots, now, previous=None, limit=LIMIT):
     chosen=held[:limit//4]
     # Reserve 15% for exploration, preventing cold start and selection blind spots.
     core=limit-int(limit*.15)
-    # Reserve part of the core for liquid contracts even on cold start.
-    liquid=sorted((x for x in ranked if x[5]>=5_000_000),key=lambda x:(-x[5],x[0]))
-    for c,*_ in liquid[:limit//8]:
-        if c not in chosen and len(chosen)<core:
-            chosen.append(c)
-    for c,*_ in ranked:
-        if len(chosen)>=core: break
+    # No reservation for high absolute turnover. Fill from observed activity;
+    # unused slots rotate through the rest of the market, including cold starts.
+    for c,score,*_ in ranked:
+        if len(chosen)>=core or score<=0: break
         if c not in chosen: chosen.append(c)
     pool=sorted(c for c in by if c not in chosen)
     if pool:

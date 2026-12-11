@@ -579,17 +579,11 @@ def _render_mexc_live():
         _pairs = tuple((m,_futures[c]["pair"]) for m,c in _batch)
         _keys = _batch
         st.caption(f"Nhóm trọng tâm Futures: {len(_selected)}/80 coin; lượt chi tiết {len(_pairs)} coin. Chọn theo proxy biến động GTGD 24H, động lượng và khám phá; xác nhận volume bằng nến thật.")
-        from volume_radar import high_volume, priority, update_history, rank_alerts
+        from volume_radar import priority, update_history, rank_alerts
         import time as _volume_time
         with _volume_slot:
             st.subheader("🔥 VOLUME RADAR — MEXC FUTURES")
-            st.caption("Độc lập với Pre-Pump. Ticker từ tầng cảnh báo nhanh; GTGD 24H từ API, không phải mua ròng.")
-            _high = high_volume(_futures)
-            st.metric("Coin GTGD 24H ≥ 1 triệu USDT", len(_high))
-            if _high:
-                st.dataframe(pd.DataFrame(_high), hide_index=True, use_container_width=True)
-            else:
-                st.info("Không có coin đạt ngưỡng GTGD hoặc API Futures thiếu dữ liệu.")
+            st.caption("Chỉ hiển thị volume đột biến so với nền của chính coin. GTGD 24H chỉ là thông tin thanh khoản, không tự tạo cảnh báo hay suất ưu tiên quét. BTC và coin lớn vẫn được xét nếu thật sự có biến động bất thường.")
             _spike_slot = st.container()
         _volume_minute = _live_ts // 60
         if st.session_state.get("_volume_minute") != _volume_minute:

@@ -28,7 +28,6 @@ def priority(markets, snapshots, now, limit=8):
     """Small independent candle budget, refreshed each minute; never a full candle scan."""
     if limit <= 0:
         return []
-    high = [c for c, r in markets.items() if r["turnover24_usdt"] >= HIGH_TURNOVER]
     recent = [s for s in snapshots if 180 <= now-int(s.get("ts", 0)) <= 420]
     old = min(recent, key=lambda s: abs(now-s["ts"]-300)).get("markets", {}).get("FUTURES", {}) if recent else {}
     def activity(c):
@@ -42,9 +41,12 @@ def priority(markets, snapshots, now, limit=8):
             if c not in chosen and n > 0 and len(chosen) < limit:
                 chosen.append(c)
                 n -= 1
-    add(sorted(high, key=lambda c: (-abs(markets[c]["change24_pct"]), c)), 3)
-    add(sorted(high, key=lambda c: (-markets[c]["turnover24_usdt"], c)), 2)
-    add(sorted(markets, key=lambda c: (-activity(c), -markets[c]["turnover24_usdt"], c)), 2)
+    # Reserve discovery slots for real relative activity and large price moves,
+    # not for contracts whose normal turnover is high.
+    active = [(c, activity(c)) for c in markets]
+    add([c for c, score in sorted(active, key=lambda x: (-x[1], x[0])) if score > 0], max(1, limit//2))
+    movers = [c for c in markets if abs(markets[c]["change24_pct"]) >= 5]
+    add(sorted(movers, key=lambda c: (-abs(markets[c]["change24_pct"]), c)), max(1, limit//4))
     pool = sorted(c for c in markets if c not in chosen)
     if pool:
         start = (now//60) % len(pool)
