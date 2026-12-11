@@ -1,57 +1,47 @@
 {
-  "collected_at_utc": "2026-12-11T04:10:46+00:00",
-  "universe_size": 984,
-  "history_intervals": 2,
+  "collected_at_utc": "2026-12-11T04:39:08+00:00",
+  "universe_size": 1054,
+  "history_intervals": 3,
   "rows": [
     {
       "coin": "POWER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.13325,
+      "giá": 0.13743,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 86.38,
-      "turnover 24H USDT": 12724616
+      "24H %": 92.23,
+      "turnover 24H USDT": 12914780
     },
     {
       "coin": "BTW/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 3.3446,
+      "giá": 3.4039,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 33.69,
-      "turnover 24H USDT": 13222682
-    },
-    {
-      "coin": "WOO/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01509,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 33.18,
-      "turnover 24H USDT": 1374114
-    },
-    {
-      "coin": "NES/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1152,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 28.0,
-      "turnover 24H USDT": 1214347
+      "24H %": 36.06,
+      "turnover 24H USDT": 13806632
     },
     {
       "coin": "RITUAL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0578,
+      "giá": 0.0594,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 26.47,
-      "turnover 24H USDT": 163796
+      "24H %": 29.97,
+      "turnover 24H USDT": 167111
+    },
+    {
+      "coin": "TAG/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.0007452,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 30.07,
+      "turnover 24H USDT": 249362
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",

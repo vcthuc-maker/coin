@@ -1,22 +1,22 @@
 {
-  "collected_at_utc": "2026-12-11T04:10:46+00:00",
-  "universe_size": 984,
+  "collected_at_utc": "2026-12-11T04:39:08+00:00",
+  "universe_size": 1054,
   "scanned_1m": 240,
   "rows": [
     {
       "coin": "RITUAL/USDT",
       "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.0582,
-      "nến xanh liên tiếp": 0,
-      "1m %": 0.0,
-      "3m %": -1.02,
-      "15m %": -2.02,
-      "RVOL 1m": 0.4,
-      "tăng từ đáy 30m %": 5.24,
-      "so với đỉnh trước %": -5.83,
-      "turnover 3m USDT": 316.08,
-      "24h %": 26.47,
-      "nến cuối UTC": "2026-12-11 04:09"
+      "giá": 0.0594,
+      "nến xanh liên tiếp": 2,
+      "1m %": 0.338,
+      "3m %": 0.338,
+      "15m %": 3.484,
+      "RVOL 1m": 0.65,
+      "tăng từ đáy 30m %": 5.13,
+      "so với đỉnh trước %": -1.98,
+      "turnover 3m USDT": 220.92,
+      "24h %": 29.97,
+      "nến cuối UTC": "2026-12-11 04:38"
     }
   ],
   "errors": [],
