@@ -1,24 +1,8 @@
 {
-  "collected_at_utc": "2026-12-11T20:53:14+00:00",
-  "universe_size": 1064,
+  "collected_at_utc": "2026-12-11T21:56:31+00:00",
+  "universe_size": 1066,
   "scanned_1m": 240,
-  "rows": [
-    {
-      "coin": "BNCSTOCK/USDT",
-      "trạng thái": "DÒNG TIỀN NHÍCH LÊN — THEO DÕI",
-      "giá": 2.435,
-      "nến xanh liên tiếp": 1,
-      "1m %": 0.041,
-      "3m %": 0.703,
-      "15m %": 0.661,
-      "RVOL 1m": 1.97,
-      "tăng từ đáy 30m %": 0.79,
-      "so với đỉnh trước %": 0.16,
-      "turnover 3m USDT": 6434.43,
-      "24h %": 0.08,
-      "nến cuối UTC": "2026-12-11 20:52"
-    }
-  ],
+  "rows": [],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
