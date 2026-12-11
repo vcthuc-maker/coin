@@ -1,0 +1,40 @@
+name: Train MEXC Pump AI V4
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pump_multitimeframe.py'
+      - '.github/workflows/pump-v4.yml'
+permissions:
+  contents: write
+concurrency:
+  group: pump-v4-training
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements.txt
+      - run: python pump_multitimeframe.py
+      - name: Publish V4 report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/mexc_velocity/probability_v4_latest.json
+          if ! git diff --cached --quiet; then
+            git commit -m "data: refresh V4 multi-horizon model"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

@@ -116,6 +116,8 @@ def _futures_markets():
             "market": "FUTURES", "coin": base, "pair": pair,
             "price": price, "change24_pct": change * 100,
             "turnover24_usdt": turnover,
+            "oi_contracts": _number(item.get("holdVol")),
+            "funding_pct": (_number(item.get("fundingRate")) * 100 if _number(item.get("fundingRate")) is not None else None),
         }
     return rows
 
