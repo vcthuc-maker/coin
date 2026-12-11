@@ -381,8 +381,82 @@ def _newest_mexc_snapshot(relative_path, local_payload):
 
 
 @st.cache_data(ttl=15, show_spinner=False)
+def _guard_live_tickers():
+    from mexc_top_gainers import _futures_markets
+    import time
+    try:
+        rows = _futures_markets(min_turnover=0)
+        return int(time.time()), rows, None if rows else "API không trả ticker hợp lệ"
+    except Exception as exc:
+        return int(time.time()), {}, str(exc)[:160]
+
+
+@st.fragment(run_every=15)
+def _render_market_guard():
+    from mexc_market_guard import detect, remember, snapshot, prune, candle_priority, load, LATEST, HISTORY
+    import time
+    st.subheader("🚨 CẢNH BÁO TOÀN THỊ TRƯỜNG FUTURES — KHÔNG BỎ QUA COIN VOLUME THẤP")
+    st.caption("Tầng ticker độc lập với AI, RVOL, nền giá và GTGD tối thiểu. Mục tiêu gọi API mỗi 15 giây khi trang mở; tác vụ nặng hoặc API có thể gây trễ.")
+    now, markets, error = _guard_live_tickers()
+    remote = _remote_mexc_snapshot("data/mexc_guard/latest.json") or {}
+    local = load(LATEST,{})
+    saved = max((remote,local),key=lambda x:x.get("ts",0))
+    history = _remote_mexc_snapshot("data/mexc_guard/history.json") or load(HISTORY,{})
+    legacy = _remote_mexc_snapshot("data/mexc_top_gainers/history.json") or {}
+    samples = prune(legacy.get("snapshots",[])+history.get("snapshots",[])+
+                    st.session_state.get("_guard_samples",[]),now)
+    events = dict(saved.get("events",{}))
+    for c,r in st.session_state.get("_guard_events",{}).items():
+        if r.get("ts",0)>=events.get(c,{}).get("ts",0):
+            events[c]=r
+    if markets:
+        rows = detect(markets,samples,now)
+        events = remember(events,rows,now)
+        st.session_state["_guard_samples"]=prune(samples+[snapshot(markets,now)],now)
+        st.session_state["_guard_events"]=events
+        st.session_state["_guard_priority"]=candle_priority(rows)
+        age=int(time.time())-now
+        if age>60:
+            st.warning(f"Ticker live chậm {age} giây; không coi là tức thời.")
+        st.caption(f"Ticker Futures hợp lệ: {len(markets)} · {len(rows)} cảnh báo hiện tại · cập nhật VN: {pd.to_datetime(now,unit='s',utc=True).tz_convert('Asia/Ho_Chi_Minh').strftime('%H:%M:%S')}")
+    else:
+        st.warning("Ticker live không khả dụng: "+str(error)+". Chỉ hiển thị snapshot lịch sử GitHub.")
+        rows=saved.get("rows",[])
+        st.session_state["_guard_priority"]=[]
+        if saved.get("ts"):
+            st.caption(f"Snapshot đã lưu cách {(now-saved['ts'])/60:.1f} phút.")
+    if saved.get("previous_gap_seconds") is not None and saved["previous_gap_seconds"]>600:
+        st.warning(f"Khoảng trống giữa hai snapshot nền: {saved['previous_gap_seconds']/60:.1f} phút. Không suy diễn biến động 1–5 phút từ dữ liệu thiếu.")
+    def table(items):
+        frame=pd.DataFrame(items)
+        if frame.empty:
+            st.info("Chưa có dữ liệu đạt điều kiện.")
+            return
+        frame["Giờ quan sát VN"]=pd.to_datetime(frame["ts"],unit="s",utc=True).dt.tz_convert("Asia/Ho_Chi_Minh").dt.strftime("%d/%m %H:%M:%S")
+        frame["Tuổi (phút)"]=((now-frame["ts"])/60).round(1)
+        if "first_ts" in frame:
+            frame["Lần đầu VN"]=pd.to_datetime(frame["first_ts"],unit="s",utc=True).dt.tz_convert("Asia/Ho_Chi_Minh").dt.strftime("%d/%m %H:%M:%S")
+        cols=["coin","status","price","r1m","r3m","r5m","r15m","r60m","change24_pct","turnover24_usdt","turnover_delta_proxy","reason","risk","Giờ quan sát VN","Tuổi (phút)","Lần đầu VN"]
+        names={"coin":"Coin","status":"Cảnh báo","price":"Giá","r1m":"1M %","r3m":"3M %","r5m":"5M %","r15m":"15M %","r60m":"60M %","change24_pct":"24H %","turnover24_usdt":"GTGD 24H USDT","turnover_delta_proxy":"Chênh GTGD 24H (proxy)","reason":"Lý do","risk":"Rủi ro"}
+        st.dataframe(frame[[c for c in cols if c in frame]].rename(columns=names),hide_index=True,use_container_width=True)
+    st.markdown("**Tăng tốc mới / GTGD tăng bất thường — ưu tiên xác minh nến**")
+    table([r for r in rows if r["priority"] in (0,1)])
+    st.markdown("**TẤT CẢ COIN TĂNG TỪ +5% (24H) — không giới hạn TOP 30, không lọc volume**")
+    table(sorted((r for r in rows if r["change24_pct"]>=5),key=lambda r:-r["change24_pct"]))
+    with st.expander("Cảnh báo giảm giá và lịch sử quan sát 24H"):
+        table([r for r in rows if r["priority"] in (2,4)])
+        table(sorted((r for r in events.values() if 0<=now-r["ts"]<=86400),key=lambda r:-r["ts"]))
+    st.caption("1M ≥ 0,5%, 3M ≥ 1%, 5M ≥ 2%, 15M ≥ 4%, 60M ≥ 8% theo ticker quan sát, không phải nến. Cửa sổ thiếu dữ liệu để trống. GTGD 24H chênh lệch chỉ là proxy, không phải volume thực. Coin tăng nóng không đồng nghĩa còn tăng tiếp.")
+
+
+@st.cache_data(ttl=15, show_spinner=False)
 def _live_top_tickers():
-    from mexc_top_gainers import _spot_markets, _futures_markets
+    from mexc_top_gainers import _spot_markets
+    def _futures_markets():
+        _, rows, err = _guard_live_tickers()
+        if err:
+            raise RuntimeError(err)
+        return rows
     from concurrent.futures import ThreadPoolExecutor
     import time
     markets, errors = {}, []
@@ -434,9 +508,9 @@ def _v4_flow():
             for r in frame.to_dict("records") if r.get("sàn") == "mexc" and 0 <= r.get("độ trễ (giờ)", 999) <= 2}
 
 
-@st.fragment(run_every=15)
+@st.fragment(run_every=60)
 def _render_mexc_live():
-    st.caption("Top Gainers lấy ticker MEXC trực tiếp mỗi 15 giây khi trang đang mở; các radar khác vẫn dùng snapshot GitHub.")
+    st.caption("Radar chi tiết làm mới mục tiêu mỗi 60 giây; tầng cảnh báo toàn thị trường ở trên chạy riêng. Một số radar dùng snapshot GitHub.")
     def read_latest():
         return _newest_mexc_snapshot("data/mexc_velocity/latest.json", _local_velocity())
     def read_early_latest():
@@ -496,7 +570,8 @@ def _render_mexc_live():
             st.session_state["_focus_evidence"] = _evidence
             st.session_state["_focus_bucket"] = _bucket
         _selected = [c for c in st.session_state.get("_focus_keys", []) if c in _futures]
-        _focus_pairs = tuple(_futures[c]["pair"] for c in _selected)
+        _guard_keys = [c for c in st.session_state.get("_guard_priority",[]) if c in _futures]
+        _focus_pairs = tuple(_futures[c]["pair"] for c in dict.fromkeys(_guard_keys + _selected))
         _keys = [("FUTURES",c) for c in _selected]
         _by_key = {("FUTURES",c): _watch_map.get(("FUTURES",c), {**_futures[c],"status":"THEO DÕI"}) for c in _selected}
         _minute = (_live_ts//60)%5
@@ -508,9 +583,9 @@ def _render_mexc_live():
         import time as _volume_time
         with _volume_slot:
             st.subheader("🔥 VOLUME RADAR — MEXC FUTURES")
-            st.caption("Độc lập với Pre-Pump. Ticker mỗi 15 giây khi trang mở; GTGD 24H từ API, không phải mua ròng.")
+            st.caption("Độc lập với Pre-Pump. Ticker từ tầng cảnh báo nhanh; GTGD 24H từ API, không phải mua ròng.")
             _high = high_volume(_futures)
-            st.metric("Coin GTGD 24H ≥ 5 triệu USDT", len(_high))
+            st.metric("Coin GTGD 24H ≥ 1 triệu USDT", len(_high))
             if _high:
                 st.dataframe(pd.DataFrame(_high), hide_index=True, use_container_width=True)
             else:
@@ -518,7 +593,8 @@ def _render_mexc_live():
             _spike_slot = st.container()
         _volume_minute = _live_ts // 60
         if st.session_state.get("_volume_minute") != _volume_minute:
-            st.session_state["_volume_keys"] = priority(_futures, list(_samples.values()), _live_ts)
+            _default_keys = priority(_futures, list(_samples.values()), _live_ts)
+            st.session_state["_volume_keys"] = list(dict.fromkeys(_guard_keys + _default_keys))[:8]
             st.session_state["_volume_minute"] = _volume_minute
         _volume_pairs = tuple(("FUTURES", _futures[c]["pair"]) for c in
                               st.session_state.get("_volume_keys", []) if c in _futures)
@@ -533,7 +609,7 @@ def _render_mexc_live():
             st.markdown("**TOP VOLUME ĐỘT BIẾN — xếp theo RVOL (60 phút gần nhất)**")
             st.caption("Xếp giảm dần: RVOL 1M → RVOL 5M → RVOL 15M → GTGD 5M → GTGD 24H. Thiếu dữ liệu xếp cuối ở từng tiêu chí. Xem Độ mới để phân biệt lịch sử.")
             st.caption(f"Nến chi tiết lượt này: {len(_combined_pairs)} cặp (tối đa 8 ưu tiên riêng, cộng nhóm kỹ thuật). "
-                       "RVOL 1M ≥ 2 hoặc 5M/15M ≥ 3, GTGD cửa sổ ≥ 3.000 USDT. "
+                       "RVOL 1M ≥ 2 hoặc 5M/15M ≥ 3, GTGD cửa sổ ≥ 500 USDT. "
                        "Chỉ nến đã đóng; không chờ hai nến xác nhận.")
             _volume_rows = []
             for _rank_no, _event in enumerate(rank_alerts(_volume_history.values()), 1):
@@ -1054,6 +1130,7 @@ def _render_mexc_live():
         st.divider()
 
 
+_render_market_guard()
 _render_mexc_live()
 
 if "frame" in st.session_state:

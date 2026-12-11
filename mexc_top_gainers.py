@@ -88,7 +88,7 @@ def _spot_markets():
     return rows
 
 
-def _futures_markets():
+def _futures_markets(min_turnover=MIN_FUTURES_TURNOVER):
     metadata = futures_get_json("/api/v1/contract/detail")
     tickers = futures_get_json("/api/v1/contract/ticker")
     permitted = {
@@ -110,7 +110,7 @@ def _futures_markets():
         turnover = _number(item.get("amount24"))
         if price is None or price <= 0 or change is None or turnover is None:
             continue
-        if turnover < MIN_FUTURES_TURNOVER:
+        if turnover < min_turnover:
             continue
         rows[base] = {
             "market": "FUTURES", "coin": base, "pair": pair,

@@ -1,10 +1,10 @@
 """Independent MEXC Futures volume observations; no trading signals."""
 import math
 
-HIGH_TURNOVER = 5_000_000
+HIGH_TURNOVER = 1_000_000
 HISTORY_SECONDS = 3600
 FRESH_SECONDS = 180
-MIN_SPIKE_USDT = 3000
+MIN_SPIKE_USDT = 500
 
 def ratios(amounts):
     """Compare closed 1m quote turnover to preceding equal-duration mean (50+ bars)."""
