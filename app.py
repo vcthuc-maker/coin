@@ -430,6 +430,7 @@ def _render_mexc_live():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_early.json", _local_early())
     def read_quality_latest():
         return _newest_mexc_snapshot("data/mexc_velocity/latest_quality.json", _local_quality())
+    _volume_slot = st.container()
     _prob_slot = st.container()
     _summary = []
     _focus_pairs = ()
@@ -489,8 +490,55 @@ def _render_mexc_live():
         _pairs = tuple((m,_futures[c]["pair"]) for m,c in _batch)
         _keys = _batch
         st.caption(f"Nhóm trọng tâm Futures: {len(_selected)}/80 coin; lượt chi tiết {len(_pairs)} coin. Chọn theo proxy biến động GTGD 24H, động lượng và khám phá; xác nhận volume bằng nến thật.")
-        _details = _early_candle_details(_pairs)
+        from volume_radar import high_volume, priority, update_history
+        import time as _volume_time
+        with _volume_slot:
+            st.subheader("🔥 VOLUME RADAR — MEXC FUTURES")
+            st.caption("Độc lập với Pre-Pump. Ticker mỗi 15 giây khi trang mở; GTGD 24H từ API, không phải mua ròng.")
+            _high = high_volume(_futures)
+            st.metric("Coin GTGD 24H ≥ 5 triệu USDT", len(_high))
+            if _high:
+                st.dataframe(pd.DataFrame(_high), hide_index=True, use_container_width=True)
+            else:
+                st.info("Không có coin đạt ngưỡng GTGD hoặc API Futures thiếu dữ liệu.")
+            _spike_slot = st.container()
+        _volume_minute = _live_ts // 60
+        if st.session_state.get("_volume_minute") != _volume_minute:
+            st.session_state["_volume_keys"] = priority(_futures, list(_samples.values()), _live_ts)
+            st.session_state["_volume_minute"] = _volume_minute
+        _volume_pairs = tuple(("FUTURES", _futures[c]["pair"]) for c in
+                              st.session_state.get("_volume_keys", []) if c in _futures)
+        _combined_pairs = tuple(sorted(set(_pairs + _volume_pairs)))
+        _details = _early_candle_details(_combined_pairs)
         _momentum = {key: value for key,value,error in _details}
+        _volume_now = int(_volume_time.time())
+        _volume_history = update_history(st.session_state.get("_volume_history", {}),
+                                        _futures, _momentum, _volume_now)
+        st.session_state["_volume_history"] = _volume_history
+        with _spike_slot:
+            st.markdown("**Cảnh báo volume đột biến — 60 phút gần nhất**")
+            st.caption(f"Nến chi tiết lượt này: {len(_combined_pairs)} cặp (tối đa 8 ưu tiên riêng, cộng nhóm kỹ thuật). "
+                       "RVOL 1M ≥ 2 hoặc 5M/15M ≥ 3, GTGD cửa sổ ≥ 3.000 USDT. "
+                       "Chỉ nến đã đóng; không chờ hai nến xác nhận.")
+            _volume_rows = []
+            for _event in sorted(_volume_history.values(), key=lambda r: -r["ts"]):
+                _age = _volume_now - _event["ts"]
+                _volume_rows.append({**{k:v for k,v in _event.items() if k != "ts"},
+                                     "Giờ nến VN": pd.to_datetime(_event["ts"], unit="s", utc=True).tz_convert("Asia/Ho_Chi_Minh").strftime("%H:%M:%S"),
+                                     "Phút từ nến": round(_age/60, 1),
+                                     "Độ mới": "Mới" if _age <= 180 else "Lịch sử"})
+            if _volume_rows:
+                st.dataframe(pd.DataFrame(_volume_rows), hide_index=True, use_container_width=True)
+            else:
+                st.info("Chưa phát hiện volume đột biến trong các cặp đã quét ở phiên này.")
+            _valid = sum(v is not None and 0 <= _volume_now-v["closed_ts"] <= 180 for v in _momentum.values())
+            st.caption(f"Nến hợp lệ mới: {_valid}/{len(_combined_pairs)}. Lịch sử 60 phút trong phiên web, "
+                       "không phải giám sát 24/7. Nến quét theo mẫu nên có thể bỏ lỡ biến động. "
+                       "Cảnh báo volume không xác nhận lực mua hay giá sẽ tăng tiếp.")
+            _volume_errors = [f"{key[1]}: {error}" for key,value,error in _details if error]
+            if _volume_errors:
+                with st.expander(f"Lỗi API nến ({len(_volume_errors)})"):
+                    st.code("\n".join(_volume_errors[:30]))
         _prev = st.session_state.get("_technical_states", {})
         _states, _summary, _detail_rows = dict(_prev), [], []
         for key in _keys:
@@ -516,15 +564,15 @@ def _render_mexc_live():
                                  "reason":reason, "buy_share_pct":round(data["buy_share"]*100,1) if data and data.get("buy_share") is not None else None})
         st.session_state["_technical_states"] = {k:v for k,v in _states.items() if 0<=_live_ts-v.get("since",0)<=900}
         st.session_state["_focus_held"] = {k:v for k,v in _held.items() if 0<=_live_ts-v<=900}
-        _recent_rows = {r["Coin"]:r for r in st.session_state.get("_focus_rows",[]) if r["Coin"] in _selected and 0<=_live_ts-r.get("ts",0)<=180}
+        _recent_rows = {r["Coin"]:r for r in st.session_state.get("_focus_rows",[]) if r["Coin"] in _selected and 0<=_live_ts-r.get("ts",0)<=360}
         _recent_rows.update({r["Coin"]:r for r in _summary if 0<=_live_ts-r.get("ts",0)<=180})
-        _summary=list(_recent_rows.values())
+        _summary=[{**r, "Tuổi nến (phút)": round((_live_ts-r["ts"])/60, 1)} for r in _recent_rows.values()]
         st.session_state["_focus_rows"]=_summary
         _pending=[r for r in _summary if r.get("Sơ bộ")]
         if _pending:
             st.markdown("**CẢNH BÁO SƠ BỘ — chưa đủ hai nến xác nhận**")
             st.dataframe(pd.DataFrame(_pending),hide_index=True,use_container_width=True)
-        st.caption("Bảng kỹ thuật: xác nhận hai nến đóng riêng biệt trước khi nâng trạng thái; suy yếu được cập nhật ngay. Không dự báo chắc chắn pump.")
+        st.caption("Bảng kỹ thuật: xác nhận hai nến đóng riêng biệt trước khi nâng trạng thái; suy yếu được cập nhật khi quét lại. Giữ quan sát tối đa 6 phút (xem tuổi nến); không dự báo chắc chắn pump.")
         for _phase in ("CẢNH BÁO SỚM PRE-PUMP", "CHUẨN BỊ PUMP", "BẮT ĐẦU PUMP", "PUMP MẠNH"):
             _group = sorted([x for x in _summary if x["Trạng thái"] == _phase], key=lambda x:(x["Coin"],x["Sàn"]))
             st.markdown("**" + _phase + "**")
@@ -560,6 +608,8 @@ def _render_mexc_live():
                      "merged": _merged(_ranked), "new_alerts": []}
         st.caption("Nguồn: ticker MEXC trực tiếp; động lượng từ lịch sử quan sát.")
     else:
+        with _volume_slot:
+            st.warning("Volume Radar: không lấy được ticker trực tiếp; không hiển thị giá cũ như dữ liệu live.")
         st.warning("Không lấy được ticker trực tiếp. Ẩn bảng Top Gainers để tránh dùng giá cũ.")
         _top_data = None
     with _prob_slot:

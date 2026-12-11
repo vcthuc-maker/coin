@@ -244,7 +244,9 @@ def candle_momentum(market, pair, now):
         buy_share = sum(buy) / recent
     from pump_focus import pattern
     extra = pattern([x[1] for x in bars], [x[3] for x in bars], [x[4] for x in bars], [x[2] for x in bars])
-    return {**extra, "1m": round((last[1] / bars[-2][1] - 1) * 100, 3),
+    from volume_radar import ratios
+    volume = ratios([x[2] for x in bars])
+    return {**extra, **volume, "1m": round((last[1] / bars[-2][1] - 1) * 100, 3),
             "5m": round((last[1] / bars[-6][1] - 1) * 100, 3),
             "15m": round((last[1] / bars[-16][1] - 1) * 100, 3),
             "rvol": round(recent / baseline, 2), "volume5m": round(recent, 2),

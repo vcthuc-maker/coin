@@ -38,6 +38,11 @@ def choose(markets, snapshots, now, previous=None, limit=LIMIT):
     chosen=held[:limit//4]
     # Reserve 15% for exploration, preventing cold start and selection blind spots.
     core=limit-int(limit*.15)
+    # Reserve part of the core for liquid contracts even on cold start.
+    liquid=sorted((x for x in ranked if x[5]>=5_000_000),key=lambda x:(-x[5],x[0]))
+    for c,*_ in liquid[:limit//8]:
+        if c not in chosen and len(chosen)<core:
+            chosen.append(c)
     for c,*_ in ranked:
         if len(chosen)>=core: break
         if c not in chosen: chosen.append(c)
