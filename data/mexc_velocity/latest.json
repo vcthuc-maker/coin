@@ -1,47 +1,57 @@
 {
-  "collected_at_utc": "2026-12-11T05:14:00+00:00",
-  "universe_size": 993,
-  "history_intervals": 4,
+  "collected_at_utc": "2026-12-11T06:55:15+00:00",
+  "universe_size": 1058,
+  "history_intervals": 2,
   "rows": [
     {
       "coin": "POWER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.13118,
+      "giá": 0.12266,
       "5m %": null,
       "15m %": null,
-      "1H %": -1.55,
-      "24H %": 83.49,
-      "turnover 24H USDT": 12996915
+      "1H %": null,
+      "24H %": 71.57,
+      "turnover 24H USDT": 13595093
     },
     {
       "coin": "BTW/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 3.5096,
+      "giá": 3.66,
       "5m %": null,
       "15m %": null,
-      "1H %": 4.93,
-      "24H %": 40.29,
-      "turnover 24H USDT": 14033394
+      "1H %": null,
+      "24H %": 46.3,
+      "turnover 24H USDT": 15581123
     },
     {
       "coin": "EVAA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.5894,
+      "giá": 0.6675,
       "5m %": null,
       "15m %": null,
-      "1H %": 22.74,
-      "24H %": 44.74,
-      "turnover 24H USDT": 13536904
+      "1H %": null,
+      "24H %": 63.92,
+      "turnover 24H USDT": 21377171
     },
     {
       "coin": "TAG/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0007725,
+      "giá": 0.0008494,
       "5m %": null,
       "15m %": null,
-      "1H %": 13.75,
-      "24H %": 34.84,
-      "turnover 24H USDT": 332356
+      "1H %": null,
+      "24H %": 48.26,
+      "turnover 24H USDT": 574157
+    },
+    {
+      "coin": "AT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.08338,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 99.76,
+      "turnover 24H USDT": 573273
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
