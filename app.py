@@ -490,7 +490,7 @@ def _render_mexc_live():
         _pairs = tuple((m,_futures[c]["pair"]) for m,c in _batch)
         _keys = _batch
         st.caption(f"Nhóm trọng tâm Futures: {len(_selected)}/80 coin; lượt chi tiết {len(_pairs)} coin. Chọn theo proxy biến động GTGD 24H, động lượng và khám phá; xác nhận volume bằng nến thật.")
-        from volume_radar import high_volume, priority, update_history
+        from volume_radar import high_volume, priority, update_history, rank_alerts
         import time as _volume_time
         with _volume_slot:
             st.subheader("🔥 VOLUME RADAR — MEXC FUTURES")
@@ -516,19 +516,24 @@ def _render_mexc_live():
                                         _futures, _momentum, _volume_now)
         st.session_state["_volume_history"] = _volume_history
         with _spike_slot:
-            st.markdown("**Cảnh báo volume đột biến — 60 phút gần nhất**")
+            st.markdown("**TOP VOLUME ĐỘT BIẾN — xếp theo RVOL (60 phút gần nhất)**")
+            st.caption("Xếp giảm dần: RVOL 1M → RVOL 5M → RVOL 15M → GTGD 5M → GTGD 24H. Thiếu dữ liệu xếp cuối ở từng tiêu chí. Xem Độ mới để phân biệt lịch sử.")
             st.caption(f"Nến chi tiết lượt này: {len(_combined_pairs)} cặp (tối đa 8 ưu tiên riêng, cộng nhóm kỹ thuật). "
                        "RVOL 1M ≥ 2 hoặc 5M/15M ≥ 3, GTGD cửa sổ ≥ 3.000 USDT. "
                        "Chỉ nến đã đóng; không chờ hai nến xác nhận.")
             _volume_rows = []
-            for _event in sorted(_volume_history.values(), key=lambda r: -r["ts"]):
+            for _rank_no, _event in enumerate(rank_alerts(_volume_history.values()), 1):
                 _age = _volume_now - _event["ts"]
-                _volume_rows.append({**{k:v for k,v in _event.items() if k != "ts"},
+                _volume_rows.append({"Hạng": _rank_no, **{k:v for k,v in _event.items() if k != "ts"},
                                      "Giờ nến VN": pd.to_datetime(_event["ts"], unit="s", utc=True).tz_convert("Asia/Ho_Chi_Minh").strftime("%H:%M:%S"),
                                      "Phút từ nến": round(_age/60, 1),
                                      "Độ mới": "Mới" if _age <= 180 else "Lịch sử"})
             if _volume_rows:
-                st.dataframe(pd.DataFrame(_volume_rows), hide_index=True, use_container_width=True)
+                _volume_frame = pd.DataFrame(_volume_rows)
+                _volume_columns = ["Hạng", "Coin", "Cảnh báo", "Độ mới", "RVOL 1M", "RVOL 5M",
+                                   "RVOL 15M", "GTGD 5M USDT", "GTGD 24H USDT", "1M %", "5M %", "15M %",
+                                   "24H %", "Phút từ nến", "Giờ nến VN", "Giá ticker lúc phát hiện"]
+                st.dataframe(_volume_frame[_volume_columns], hide_index=True, use_container_width=True)
             else:
                 st.info("Chưa phát hiện volume đột biến trong các cặp đã quét ở phiên này.")
             _valid = sum(v is not None and 0 <= _volume_now-v["closed_ts"] <= 180 for v in _momentum.values())

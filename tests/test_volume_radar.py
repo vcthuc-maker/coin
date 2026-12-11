@@ -1,5 +1,5 @@
 import unittest
-from volume_radar import ratios, high_volume, priority, classify, update_history
+from volume_radar import ratios, high_volume, priority, classify, update_history, rank_alerts
 
 class VolumeRadarTests(unittest.TestCase):
     def setUp(self):
@@ -36,3 +36,19 @@ class VolumeRadarTests(unittest.TestCase):
         self.assertEqual(first["POWER"]["ts"], 960)
         self.assertEqual(update_history(first, markets, details, 1050), first)
         self.assertEqual(update_history(first, markets, {}, 4561), {})
+
+    def test_rank_alerts_rvol_then_turnover(self):
+        base = {"RVOL 1M": 4, "RVOL 5M": 3, "RVOL 15M": 2,
+                "GTGD 5M USDT": 3000, "GTGD 24H USDT": 5000000, "ts": 960}
+        rows = [
+            {**base, "Coin": "BASE"},
+            {**base, "Coin": "POWER", "RVOL 1M": 18.5, "ts": 900},
+            {**base, "Coin": "SECOND", "RVOL 5M": 8},
+            {**base, "Coin": "THIRD", "RVOL 15M": 5},
+            {**base, "Coin": "FOURTH", "GTGD 5M USDT": 6000},
+            {**base, "Coin": "FIFTH", "GTGD 24H USDT": 6000000},
+            {**base, "Coin": "MISSING", "RVOL 1M": None, "RVOL 5M": 100},
+            {**base, "Coin": "NAN", "RVOL 1M": float("nan"), "RVOL 5M": 1},
+        ]
+        self.assertEqual([r["Coin"] for r in rank_alerts(rows)],
+                         ["POWER", "SECOND", "THIRD", "FOURTH", "FIFTH", "BASE", "MISSING", "NAN"])

@@ -89,3 +89,16 @@ def update_history(previous, markets, details, now):
                   "RVOL 15M": m.get("rvol15m"), "GTGD 5M USDT": m.get("volume5m"),
                   "ts": ts}
     return out
+
+
+def rank_alerts(events):
+    """Rank recorded spikes by 1m, 5m, 15m RVOL, then quote turnover."""
+    def descending(row, key):
+        value = row.get(key)
+        return -value if isinstance(value, (int, float)) and math.isfinite(value) else math.inf
+
+    columns = ("RVOL 1M", "RVOL 5M", "RVOL 15M", "GTGD 5M USDT", "GTGD 24H USDT")
+    return sorted(events, key=lambda r: (
+        *(descending(r, key) for key in columns),
+        -r.get("ts", 0), r.get("Coin", "")
+    ))
