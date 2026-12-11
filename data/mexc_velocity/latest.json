@@ -1,77 +1,87 @@
 {
-  "collected_at_utc": "2026-12-11T08:18:54+00:00",
-  "universe_size": 1016,
-  "history_intervals": 2,
+  "collected_at_utc": "2026-12-11T08:51:58+00:00",
+  "universe_size": 1060,
+  "history_intervals": 3,
   "rows": [
     {
       "coin": "POWER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1105,
+      "giá": 0.1155,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 54.56,
-      "turnover 24H USDT": 13908418
+      "24H %": 61.56,
+      "turnover 24H USDT": 14220988
     },
     {
       "coin": "BTW/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 3.7608,
+      "giá": 4.0517,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 50.33,
-      "turnover 24H USDT": 15934218
+      "24H %": 61.96,
+      "turnover 24H USDT": 16996158
     },
     {
       "coin": "EVAA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.6259,
+      "giá": 0.6059,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 53.7,
-      "turnover 24H USDT": 25521326
+      "24H %": 48.79,
+      "turnover 24H USDT": 26681197
     },
     {
       "coin": "AT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.122,
+      "giá": 0.14573,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 192.28,
-      "turnover 24H USDT": 2434887
+      "24H %": 249.13,
+      "turnover 24H USDT": 3561427
     },
     {
       "coin": "PORTAL/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.02252,
+      "giá": 0.02239,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 28.1,
-      "turnover 24H USDT": 1077200
+      "24H %": 27.36,
+      "turnover 24H USDT": 1093804
     },
     {
       "coin": "TAG/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0007782,
+      "giá": 0.0008365,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 35.83,
-      "turnover 24H USDT": 707790
+      "24H %": 46.01,
+      "turnover 24H USDT": 775441
     },
     {
       "coin": "BABY/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00685,
+      "giá": 0.006724,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 36.83,
-      "turnover 24H USDT": 550689
+      "24H %": 34.31,
+      "turnover 24H USDT": 610332
+    },
+    {
+      "coin": "BLUAI/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.006819,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 30.45,
+      "turnover 24H USDT": 136711
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
