@@ -14,7 +14,7 @@ HISTORY_SECONDS=4200
 EVENT_SECONDS=86400
 
 def compact(markets):
-    return {c:{k:r[k] for k in ("price","change24_pct","turnover24_usdt")}
+    return {c:{k:r.get(k) for k in ("price","change24_pct","turnover24_usdt","high24","low24")}
             for c,r in markets.items()}
 
 def reference(samples,coin,now,minutes,tolerance):
@@ -25,6 +25,51 @@ def reference(samples,coin,now,minutes,tolerance):
         if age>0 and abs(age-minutes*60)<=tolerance and r and r.get("price",0)>0:
             choices.append((abs(age-minutes*60),age,r))
     return min(choices,key=lambda x:x[0])[1:] if choices else (None,None)
+
+def positive(value):
+    return isinstance(value,(int,float)) and math.isfinite(value) and value>0
+
+def downside(row, market, observed, hits, falls):
+    """Independent downside flags; 24h high has unknown timestamp."""
+    price=row["price"]
+    peak=max([price]+observed)
+    high=market.get("high24")
+    high=high if positive(high) and high>=price else None
+    dd_recent=100*(1-price/peak) if len(observed) else None
+    dd24=100*(1-price/high) if high else None
+    # Positive 24h change or observed intraday rally identifies a post-pump context.
+    pump=row["change24_pct"]>=5 or any(m>=5 for m,_ in hits)
+    drawdowns=[v for v in (dd_recent,dd24) if v is not None]
+    dd=max(drawdowns,default=0)
+    short_falls=[(m,v) for m,v in falls if m<=5]
+    short_up=[(m,v) for m,v in hits if m<=5]
+    row.update(high24=high, peak_observed=peak if observed else None,
+               drawdown24_pct=round(dd24,3) if dd24 is not None else None,
+               drawdown_recent_pct=round(dd_recent,3) if dd_recent is not None else None,
+               down_status=None, down_reason=None, down_severity=0,
+               up_status=None, up_reason=None)
+    if hits:
+        row["up_status"]="TĂNG TỐC (TICKER)"
+        row["up_reason"]="; ".join(f"{m}M: +{v:.2f}%" for m,v in hits)
+    if pump and dd>=2-1e-9:
+        severity=3 if dd>=5-1e-9 else 2 if dd>=3-1e-9 else 1
+        row["down_status"]={1:"PUMP SUY YẾU",2:"ĐIỀU CHỈNH SAU PUMP",3:"GIẢM MẠNH TỪ ĐỈNH"}[severity]
+        row["down_severity"]=severity
+        row["down_reason"]="; ".join(x for x in (
+            f"Cách đỉnh ticker 24H: -{dd24:.2f}% (không rõ giờ đỉnh)" if dd24 is not None else "",
+            f"Cách đỉnh quan sát ~70 phút: -{dd_recent:.2f}%" if dd_recent is not None else "",
+            "; ".join(f"{m}M: {v:.2f}%" for m,v in falls)) if x)
+    elif falls:
+        row["down_status"]="GIẢM GIÁ (TICKER)"
+        row["down_severity"]=2
+        row["down_reason"]="; ".join(f"{m}M: {v:.2f}%" for m,v in falls)
+    elif row["change24_pct"]<=-10:
+        row["down_status"]="GIẢM MẠNH 24H"
+        row["down_severity"]=1
+        row["down_reason"]="Ticker 24H; chưa xác nhận nhịp giảm hiện tại"
+    if short_up and row["down_status"] and not short_falls:
+        row["up_status"]="NHỊP HỒI — VẪN DƯỚI ĐỈNH" if pump and dd>=2 else "TĂNG NGẮN HẠN / TÍN HIỆU TRÁI CHIỀU"
+    return short_falls
 
 def detect(markets,samples,now):
     """No turnover floor, no candle or ML gate. All flags are observations."""
@@ -51,15 +96,19 @@ def detect(markets,samples,now):
                 if delta>=500 and delta/base*100>=.5:
                     proxies.append((minutes,delta))
         row["turnover_delta_proxy"]=round(max((x[1] for x in proxies),default=0),2) if proxies else None
-        # Short-horizon acceleration has priority, not absolute 24h turnover.
-        if hits:
+        observed=[p["price"] for s in samples if 0<now-int(s["ts"])<=HISTORY_SECONDS
+                  for p in [s.get("markets",{}).get("FUTURES",{}).get(c,{})]
+                  if positive(p.get("price"))]
+        short_falls=downside(row,r,observed,hits,falls)
+        # Downside is never masked by a longer-horizon gain.
+        if row["down_status"] and (short_falls or row["down_severity"]>=2 or not hits):
+            row["status"]=row["down_status"]
+            row["priority"]=2
+            row["reason"]=row["down_reason"]
+        elif hits:
             row["status"]="TĂNG TỐC MỚI (TICKER)"
             row["priority"]=0
             row["reason"]="; ".join(f"{m}M: +{v:.2f}%" for m,v in hits)
-        elif falls:
-            row["status"]="GIẢM TỐC / XẢ (TICKER)"
-            row["priority"]=2
-            row["reason"]="; ".join(f"{m}M: {v:.2f}%" for m,v in falls)
         elif proxies and ch<25:
             row["status"]="GTGD TĂNG — CHỜ NẾN"
             row["priority"]=1
@@ -85,6 +134,11 @@ def candle_priority(rows,limit=8):
         for r in items:
             if r["coin"] not in selected and n>0 and len(selected)<limit:
                 selected.append(r["coin"]);n-=1
+    if limit<=0:
+        return []
+    downside_rows=sorted((r for r in rows if r.get("down_status")),
+                         key=lambda r:(-r.get("down_severity",0),-max(r.get("drawdown24_pct") or 0,r.get("drawdown_recent_pct") or 0),r["coin"]))
+    add(downside_rows,min(2,max(0,limit//3)))
     early=[r for r in rows if r["priority"]==0 and r["change24_pct"]<25]
     add(early,3)
     add([r for r in rows if r["priority"]==1],2)

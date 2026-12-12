@@ -436,15 +436,20 @@ def _render_market_guard():
         frame["Tuổi (phút)"]=((now-frame["ts"])/60).round(1)
         if "first_ts" in frame:
             frame["Lần đầu VN"]=pd.to_datetime(frame["first_ts"],unit="s",utc=True).dt.tz_convert("Asia/Ho_Chi_Minh").dt.strftime("%d/%m %H:%M:%S")
-        cols=["coin","status","price","r1m","r3m","r5m","r15m","r60m","change24_pct","turnover24_usdt","turnover_delta_proxy","reason","risk","Giờ quan sát VN","Tuổi (phút)","Lần đầu VN"]
+        cols=["coin","status","down_status","up_status","price","high24","drawdown24_pct","peak_observed","drawdown_recent_pct","r1m","r3m","r5m","r15m","r60m","change24_pct","turnover24_usdt","turnover_delta_proxy","reason","down_reason","up_reason","risk","Giờ quan sát VN","Tuổi (phút)","Lần đầu VN"]
         names={"coin":"Coin","status":"Cảnh báo","price":"Giá","r1m":"1M %","r3m":"3M %","r5m":"5M %","r15m":"15M %","r60m":"60M %","change24_pct":"24H %","turnover24_usdt":"GTGD 24H USDT","turnover_delta_proxy":"Chênh GTGD 24H (proxy)","reason":"Lý do","risk":"Rủi ro"}
+        names.update({"down_status":"Cảnh báo giảm","up_status":"Nhịp tăng","high24":"Đỉnh 24H","drawdown24_pct":"Giảm từ đỉnh 24H (%)","peak_observed":"Đỉnh ticker ~70M","drawdown_recent_pct":"Giảm từ đỉnh quan sát (%)","down_reason":"Bằng chứng giảm","up_reason":"Bằng chứng tăng"})
         st.dataframe(frame[[c for c in cols if c in frame]].rename(columns=names),hide_index=True,use_container_width=True)
-    st.markdown("**Tăng tốc mới / GTGD tăng bất thường — ưu tiên xác minh nến**")
-    table([r for r in rows if r["priority"] in (0,1)])
+    st.markdown("**🔴 TOP COIN SUY YẾU / GIẢM SAU PUMP — cảnh báo độc lập**")
+    _down = sorted((r for r in rows if r.get("down_status") or r["priority"] in (2,4)),
+                   key=lambda r:(-r.get("down_severity",0),-max(r.get("drawdown24_pct") or 0,r.get("drawdown_recent_pct") or 0),r["coin"]))
+    table(_down)
+    st.caption("Giảm từ đỉnh ≥2%: suy yếu; ≥3%: điều chỉnh; ≥5%: giảm mạnh (với bối cảnh đã tăng). Đỉnh 24H không có giờ đỉnh; không tự khẳng định đang xả hay đảo chiều. Nhịp hồi có thể cùng tồn tại với cảnh báo giảm từ đỉnh.")
+    st.markdown("**🟢 Tăng tốc mới / GTGD tăng bất thường — ưu tiên xác minh nến**")
+    table([r for r in rows if r["priority"] in (0,1) or r.get("up_status")])
     st.markdown("**TẤT CẢ COIN TĂNG TỪ +5% (24H) — không giới hạn TOP 30, không lọc volume**")
     table(sorted((r for r in rows if r["change24_pct"]>=5),key=lambda r:-r["change24_pct"]))
-    with st.expander("Cảnh báo giảm giá và lịch sử quan sát 24H"):
-        table([r for r in rows if r["priority"] in (2,4)])
+    with st.expander("Lịch sử quan sát 24H"):
         table(sorted((r for r in events.values() if 0<=now-r["ts"]<=86400),key=lambda r:-r["ts"]))
     st.caption("1M ≥ 0,5%, 3M ≥ 1%, 5M ≥ 2%, 15M ≥ 4%, 60M ≥ 8% theo ticker quan sát, không phải nến. Cửa sổ thiếu dữ liệu để trống. GTGD 24H chênh lệch chỉ là proxy, không phải volume thực. Coin tăng nóng không đồng nghĩa còn tăng tiếp.")
 
@@ -617,6 +622,11 @@ def _render_mexc_live():
                 _volume_columns = ["Hạng", "Coin", "Cảnh báo", "Độ mới", "RVOL 1M", "RVOL 5M",
                                    "RVOL 15M", "GTGD 5M USDT", "GTGD 24H USDT", "1M %", "5M %", "15M %",
                                    "24H %", "Phút từ nến", "Giờ nến VN", "Giá ticker lúc phát hiện"]
+                _dump_frame = _volume_frame[_volume_frame["Cảnh báo"] == "DUMP VOLUME"]
+                if not _dump_frame.empty:
+                    st.markdown("**🔴 GIÁ GIẢM KÈM VOLUME ĐỘT BIẾN — kiểm tra rủi ro xả**")
+                    st.dataframe(_dump_frame[_volume_columns], hide_index=True, use_container_width=True)
+                    st.caption("DUMP VOLUME là giá giảm kèm volume cao, không phải bằng chứng bán ròng; xem tuổi nến để biết độ mới.")
                 st.dataframe(_volume_frame[_volume_columns], hide_index=True, use_container_width=True)
             else:
                 st.info("Chưa phát hiện volume đột biến trong các cặp đã quét ở phiên này.")
