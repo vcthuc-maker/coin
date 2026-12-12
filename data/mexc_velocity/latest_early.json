@@ -1,24 +1,8 @@
 {
-  "collected_at_utc": "2026-12-12T08:33:28+00:00",
-  "universe_size": 1062,
+  "collected_at_utc": "2026-12-12T09:20:11+00:00",
+  "universe_size": 1022,
   "scanned_1m": 240,
-  "rows": [
-    {
-      "coin": "GRIFFAIN/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.00879,
-      "nến xanh liên tiếp": 0,
-      "1m %": -0.114,
-      "3m %": 0.0,
-      "15m %": 4.643,
-      "RVOL 1m": 7.34,
-      "tăng từ đáy 30m %": 5.02,
-      "so với đỉnh trước %": -0.11,
-      "turnover 3m USDT": 1788.69,
-      "24h %": 6.3,
-      "nến cuối UTC": "2026-12-12 08:32"
-    }
-  ],
+  "rows": [],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
