@@ -1,17 +1,17 @@
 {
-  "collected_at_utc": "2026-12-12T00:04:57+00:00",
-  "universe_size": 961,
-  "history_intervals": 3,
+  "collected_at_utc": "2026-12-12T01:40:34+00:00",
+  "universe_size": 1060,
+  "history_intervals": 2,
   "rows": [
     {
       "coin": "TWO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001356,
+      "giá": 0.001227,
       "5m %": null,
       "15m %": null,
-      "1H %": -0.95,
-      "24H %": 49.33,
-      "turnover 24H USDT": 129387
+      "1H %": null,
+      "24H %": 35.13,
+      "turnover 24H USDT": 134960
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
