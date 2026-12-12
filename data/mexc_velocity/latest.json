@@ -1,47 +1,37 @@
 {
-  "collected_at_utc": "2026-12-12T12:44:00+00:00",
-  "universe_size": 1087,
-  "history_intervals": 3,
+  "collected_at_utc": "2026-12-12T14:08:50+00:00",
+  "universe_size": 962,
+  "history_intervals": 2,
   "rows": [
     {
       "coin": "CLAWDE/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001764,
+      "giá": 0.001652,
       "5m %": null,
       "15m %": null,
-      "1H %": -2.92,
-      "24H %": 78.72,
-      "turnover 24H USDT": 301802
+      "1H %": null,
+      "24H %": 67.37,
+      "turnover 24H USDT": 306631
     },
     {
       "coin": "TWO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001538,
+      "giá": 0.001332,
       "5m %": null,
       "15m %": null,
-      "1H %": -0.39,
-      "24H %": 69.38,
-      "turnover 24H USDT": 142211
+      "1H %": null,
+      "24H %": 46.69,
+      "turnover 24H USDT": 141326
     },
     {
-      "coin": "PUNCH/USDT",
+      "coin": "DYM/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00311,
+      "giá": 0.01143,
       "5m %": null,
       "15m %": null,
-      "1H %": 14.72,
-      "24H %": -17.28,
-      "turnover 24H USDT": 114545
-    },
-    {
-      "coin": "GANG/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.000557,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 13.44,
-      "24H %": 9.64,
-      "turnover 24H USDT": 132272
+      "1H %": null,
+      "24H %": 29.59,
+      "turnover 24H USDT": 532952
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
