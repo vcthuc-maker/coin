@@ -1,37 +1,37 @@
 {
-  "collected_at_utc": "2026-12-12T07:57:39+00:00",
-  "universe_size": 1068,
+  "collected_at_utc": "2026-12-12T08:33:28+00:00",
+  "universe_size": 1062,
   "history_intervals": 2,
   "rows": [
     {
       "coin": "EDEN/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.11574,
+      "giá": 0.11633,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 26.36,
-      "turnover 24H USDT": 6947988
+      "24H %": 27.01,
+      "turnover 24H USDT": 6936842
     },
     {
       "coin": "CLAWDE/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001771,
+      "giá": 0.001695,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 79.43,
-      "turnover 24H USDT": 254499
+      "24H %": 71.73,
+      "turnover 24H USDT": 254401
     },
     {
       "coin": "TWO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001148,
+      "giá": 0.001447,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 26.43,
-      "turnover 24H USDT": 136804
+      "24H %": 59.36,
+      "turnover 24H USDT": 135814
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
