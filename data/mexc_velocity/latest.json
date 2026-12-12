@@ -1,29 +1,8 @@
 {
-  "collected_at_utc": "2026-12-12T15:14:23+00:00",
-  "universe_size": 977,
+  "collected_at_utc": "2026-12-12T16:27:15+00:00",
+  "universe_size": 1065,
   "history_intervals": 2,
-  "rows": [
-    {
-      "coin": "CLAWDE/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001764,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 6.78,
-      "24H %": 78.72,
-      "turnover 24H USDT": 317139
-    },
-    {
-      "coin": "TWO/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001327,
-      "5m %": null,
-      "15m %": null,
-      "1H %": -0.38,
-      "24H %": 46.14,
-      "turnover 24H USDT": 142327
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
