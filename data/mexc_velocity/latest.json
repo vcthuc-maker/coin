@@ -1,27 +1,27 @@
 {
-  "collected_at_utc": "2026-12-13T01:21:02+00:00",
-  "universe_size": 979,
+  "collected_at_utc": "2026-12-13T03:11:19+00:00",
+  "universe_size": 827,
   "history_intervals": 2,
   "rows": [
     {
-      "coin": "CLAWDE/USDT",
+      "coin": "POWER/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.002614,
+      "giá": 0.148,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 46.27,
-      "turnover 24H USDT": 368017
+      "24H %": 32.04,
+      "turnover 24H USDT": 5024591
     },
     {
-      "coin": "TNSR/USDT",
+      "coin": "CLAWDE/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.02098,
+      "giá": 0.002816,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 36.05,
-      "turnover 24H USDT": 569805
+      "24H %": 57.58,
+      "turnover 24H USDT": 397856
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",

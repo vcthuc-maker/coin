@@ -1,56 +1,26 @@
 {
-  "collected_at_utc": "2026-12-13T01:21:02+00:00",
-  "universe_size": 979,
+  "collected_at_utc": "2026-12-13T03:11:19+00:00",
+  "universe_size": 827,
   "scanned_1m": 240,
   "rows": [
     {
-      "coin": "FORM/USDT",
-      "trạng thái": "DÒNG TIỀN NHÍCH LÊN — THEO DÕI",
-      "giá": 0.1414,
-      "nến xanh liên tiếp": 1,
-      "1m %": 0.498,
-      "3m %": 0.284,
-      "15m %": -0.071,
-      "RVOL 1m": 12.68,
-      "tăng từ đáy 30m %": 0.64,
-      "so với đỉnh trước %": -0.7,
-      "turnover 3m USDT": 10130.56,
-      "24h %": 5.6,
-      "nến cuối UTC": "2026-12-13 01:20"
-    },
-    {
-      "coin": "DATA/USDT",
-      "trạng thái": "DÒNG TIỀN NHÍCH LÊN — THEO DÕI",
-      "giá": 0.0586,
-      "nến xanh liên tiếp": 3,
-      "1m %": 0.342,
-      "3m %": 1.034,
-      "15m %": 0.515,
-      "RVOL 1m": 2.99,
-      "tăng từ đáy 30m %": 1.91,
-      "so với đỉnh trước %": -1.68,
-      "turnover 3m USDT": 5313.56,
-      "24h %": 8.31,
-      "nến cuối UTC": "2026-12-13 01:20"
-    },
-    {
-      "coin": "CLAWDE/USDT",
+      "coin": "AXL/USDT",
       "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.002599,
-      "nến xanh liên tiếp": 0,
-      "1m %": -0.115,
-      "3m %": 0.347,
-      "15m %": 9.386,
-      "RVOL 1m": 0.55,
-      "tăng từ đáy 30m %": 11.02,
-      "so với đỉnh trước %": -4.06,
-      "turnover 3m USDT": 818.65,
-      "24h %": 46.27,
-      "nến cuối UTC": "2026-12-13 01:20"
+      "giá": 0.0258,
+      "nến xanh liên tiếp": 5,
+      "1m %": 0.311,
+      "3m %": 1.375,
+      "15m %": 3.573,
+      "RVOL 1m": 0.34,
+      "tăng từ đáy 30m %": 4.92,
+      "so với đỉnh trước %": 0.86,
+      "turnover 3m USDT": 427.68,
+      "24h %": 8.46,
+      "nến cuối UTC": "2026-12-13 03:10"
     }
   ],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
-  "estimated_full_cycle_minutes": 25
+  "estimated_full_cycle_minutes": 20
 }
