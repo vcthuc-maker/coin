@@ -1,17 +1,27 @@
 {
-  "collected_at_utc": "2026-12-13T18:37:51+00:00",
-  "universe_size": 1084,
-  "history_intervals": 3,
+  "collected_at_utc": "2026-12-13T19:56:32+00:00",
+  "universe_size": 1093,
+  "history_intervals": 2,
   "rows": [
     {
       "coin": "PUNCH/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.003311,
+      "giá": 0.002935,
       "5m %": null,
       "15m %": null,
-      "1H %": 76.02,
-      "24H %": 77.15,
-      "turnover 24H USDT": 150540
+      "1H %": null,
+      "24H %": 57.03,
+      "turnover 24H USDT": 169938
+    },
+    {
+      "coin": "TWO/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.001564,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 44.01,
+      "turnover 24H USDT": 117634
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
