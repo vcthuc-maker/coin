@@ -1,6 +1,6 @@
 {
-  "collected_at_utc": "2026-12-13T16:36:41+00:00",
-  "universe_size": 1082,
+  "collected_at_utc": "2026-12-13T17:40:20+00:00",
+  "universe_size": 1085,
   "history_intervals": 2,
   "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
