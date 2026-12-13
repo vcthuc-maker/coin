@@ -1,41 +1,26 @@
 {
-  "collected_at_utc": "2026-12-13T09:01:03+00:00",
-  "universe_size": 725,
+  "collected_at_utc": "2026-12-13T10:30:16+00:00",
+  "universe_size": 1061,
   "scanned_1m": 240,
   "rows": [
     {
-      "coin": "JEMSTOCK/USDT",
+      "coin": "TWO/USDT",
       "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.609,
-      "nến xanh liên tiếp": 0,
-      "1m %": -0.653,
-      "3m %": 0.0,
-      "15m %": -0.327,
-      "RVOL 1m": 0.76,
-      "tăng từ đáy 30m %": 5.91,
-      "so với đỉnh trước %": -2.72,
-      "turnover 3m USDT": 222.92,
-      "24h %": 2.01,
-      "nến cuối UTC": "2026-12-13 09:00"
-    },
-    {
-      "coin": "RITUAL/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.0516,
-      "nến xanh liên tiếp": 0,
-      "1m %": -0.386,
-      "3m %": 2.584,
-      "15m %": -2.642,
-      "RVOL 1m": 0.6,
-      "tăng từ đáy 30m %": 5.09,
-      "so với đỉnh trước %": -4.44,
-      "turnover 3m USDT": 194.63,
-      "24h %": -5.66,
-      "nến cuối UTC": "2026-12-13 09:00"
+      "giá": 0.00127,
+      "nến xanh liên tiếp": 4,
+      "1m %": 0.079,
+      "3m %": 0.237,
+      "15m %": 3.928,
+      "RVOL 1m": 1.04,
+      "tăng từ đáy 30m %": 4.79,
+      "so với đỉnh trước %": -0.16,
+      "turnover 3m USDT": 226.1,
+      "24h %": -1.01,
+      "nến cuối UTC": "2026-12-13 10:29"
     }
   ],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
-  "estimated_full_cycle_minutes": 20
+  "estimated_full_cycle_minutes": 25
 }
