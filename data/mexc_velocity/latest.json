@@ -1,37 +1,37 @@
 {
-  "collected_at_utc": "2026-12-13T07:07:26+00:00",
-  "universe_size": 777,
+  "collected_at_utc": "2026-12-13T09:01:03+00:00",
+  "universe_size": 725,
   "history_intervals": 2,
   "rows": [
     {
-      "coin": "POWER/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.14437,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 28.8,
-      "turnover 24H USDT": 11306931
-    },
-    {
       "coin": "CLAWDE/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00372,
+      "giá": 0.004018,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 108.17,
-      "turnover 24H USDT": 427103
+      "24H %": 124.84,
+      "turnover 24H USDT": 501578
     },
     {
       "coin": "1000000MOG/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.059,
+      "giá": 0.0584,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 35.63,
-      "turnover 24H USDT": 1751530
+      "24H %": 34.25,
+      "turnover 24H USDT": 2037062
+    },
+    {
+      "coin": "ICNT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.309,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 25.3,
+      "turnover 24H USDT": 1300185
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
