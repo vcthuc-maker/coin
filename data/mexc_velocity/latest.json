@@ -1,57 +1,37 @@
 {
-  "collected_at_utc": "2026-12-13T22:52:12+00:00",
-  "universe_size": 1093,
+  "collected_at_utc": "2026-12-13T23:47:54+00:00",
+  "universe_size": 1092,
   "history_intervals": 3,
   "rows": [
     {
       "coin": "TWO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.002226,
+      "giá": 0.001915,
       "5m %": null,
       "15m %": null,
-      "1H %": 14.92,
-      "24H %": 104.97,
-      "turnover 24H USDT": 153658
+      "1H %": -13.97,
+      "24H %": 76.33,
+      "turnover 24H USDT": 156720
     },
     {
       "coin": "PUNCH/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.002641,
+      "giá": 0.002459,
       "5m %": null,
       "15m %": null,
-      "1H %": 9.9,
-      "24H %": 41.3,
-      "turnover 24H USDT": 182688
-    },
-    {
-      "coin": "NES/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1097,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 3.2,
-      "24H %": 30.75,
-      "turnover 24H USDT": 660189
+      "1H %": -6.89,
+      "24H %": 31.56,
+      "turnover 24H USDT": 182589
     },
     {
       "coin": "FLOAT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001145,
+      "giá": 0.001089,
       "5m %": null,
       "15m %": null,
-      "1H %": 23.25,
-      "24H %": 33.13,
-      "turnover 24H USDT": 183138
-    },
-    {
-      "coin": "FIONA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0002665,
-      "5m %": null,
-      "15m %": null,
-      "1H %": 26.84,
-      "24H %": 16.32,
-      "turnover 24H USDT": 113061
+      "1H %": -4.89,
+      "24H %": 26.62,
+      "turnover 24H USDT": 204191
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
