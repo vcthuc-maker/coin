@@ -1,57 +1,47 @@
 {
-  "collected_at_utc": "2026-12-14T02:49:52+00:00",
-  "universe_size": 1090,
+  "collected_at_utc": "2026-12-14T04:34:34+00:00",
+  "universe_size": 1078,
   "history_intervals": 2,
   "rows": [
     {
       "coin": "TAIKO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.06909,
+      "giá": 0.0688,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 60.0,
-      "turnover 24H USDT": 1385133
-    },
-    {
-      "coin": "TWO/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001871,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 72.28,
-      "turnover 24H USDT": 160296
-    },
-    {
-      "coin": "PUNCH/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.002367,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 26.64,
-      "turnover 24H USDT": 185004
-    },
-    {
-      "coin": "NES/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1085,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 29.32,
-      "turnover 24H USDT": 856463
+      "24H %": 59.33,
+      "turnover 24H USDT": 3054658
     },
     {
       "coin": "FLOAT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001555,
+      "giá": 0.001556,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 80.81,
-      "turnover 24H USDT": 296621
+      "24H %": 80.93,
+      "turnover 24H USDT": 502656
+    },
+    {
+      "coin": "TWO/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.002139,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 96.96,
+      "turnover 24H USDT": 161651
+    },
+    {
+      "coin": "NES/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.1079,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 28.6,
+      "turnover 24H USDT": 874623
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
