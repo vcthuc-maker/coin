@@ -1,57 +1,77 @@
 {
-  "collected_at_utc": "2026-12-14T11:22:12+00:00",
-  "universe_size": 1008,
+  "collected_at_utc": "2026-12-14T13:09:26+00:00",
+  "universe_size": 901,
   "history_intervals": 2,
   "rows": [
     {
       "coin": "TAIKO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.06501,
+      "giá": 0.06349,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 50.55,
-      "turnover 24H USDT": 6236501
+      "24H %": 47.03,
+      "turnover 24H USDT": 7351364
+    },
+    {
+      "coin": "EDEN/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.15128,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 25.96,
+      "turnover 24H USDT": 12435033
     },
     {
       "coin": "FLOAT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001466,
+      "giá": 0.001416,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 70.46,
-      "turnover 24H USDT": 810179
+      "24H %": 64.65,
+      "turnover 24H USDT": 872769
     },
     {
       "coin": "TWO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001895,
+      "giá": 0.003103,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 74.49,
-      "turnover 24H USDT": 168528
+      "24H %": 185.72,
+      "turnover 24H USDT": 210377
     },
     {
-      "coin": "NES/USDT",
+      "coin": "SAPIEN/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1054,
+      "giá": 0.04278,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 25.62,
-      "turnover 24H USDT": 927181
+      "24H %": 25.63,
+      "turnover 24H USDT": 2259738
     },
     {
       "coin": "O/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.7605,
+      "giá": 0.7901,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 26.18,
-      "turnover 24H USDT": 1208663
+      "24H %": 31.09,
+      "turnover 24H USDT": 1387648
+    },
+    {
+      "coin": "AIA/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.03807,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 28.57,
+      "turnover 24H USDT": 268710
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
