@@ -1,22 +1,22 @@
 {
-  "collected_at_utc": "2026-12-14T00:54:10+00:00",
-  "universe_size": 1094,
+  "collected_at_utc": "2026-12-14T02:49:52+00:00",
+  "universe_size": 1090,
   "scanned_1m": 240,
   "rows": [
     {
-      "coin": "NANYAPCBSTOCK/USDT",
+      "coin": "ANUU/USDT",
       "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 17.61,
-      "nến xanh liên tiếp": 0,
-      "1m %": -0.283,
-      "3m %": 0.0,
-      "15m %": 2.742,
-      "RVOL 1m": 3.52,
-      "tăng từ đáy 30m %": 7.44,
-      "so với đỉnh trước %": -1.07,
-      "turnover 3m USDT": 2621.89,
-      "24h %": 4.47,
-      "nến cuối UTC": "2026-12-14 00:53"
+      "giá": 24.88,
+      "nến xanh liên tiếp": 4,
+      "1m %": 0.121,
+      "3m %": 0.242,
+      "15m %": 0.08,
+      "RVOL 1m": 1.15,
+      "tăng từ đáy 30m %": 2.56,
+      "so với đỉnh trước %": -0.12,
+      "turnover 3m USDT": 219.49,
+      "24h %": -3.71,
+      "nến cuối UTC": "2026-12-14 02:48"
     }
   ],
   "errors": [],
