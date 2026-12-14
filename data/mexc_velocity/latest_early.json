@@ -1,8 +1,24 @@
 {
-  "collected_at_utc": "2026-12-13T23:47:54+00:00",
-  "universe_size": 1092,
+  "collected_at_utc": "2026-12-14T00:54:10+00:00",
+  "universe_size": 1094,
   "scanned_1m": 240,
-  "rows": [],
+  "rows": [
+    {
+      "coin": "NANYAPCBSTOCK/USDT",
+      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
+      "giá": 17.61,
+      "nến xanh liên tiếp": 0,
+      "1m %": -0.283,
+      "3m %": 0.0,
+      "15m %": 2.742,
+      "RVOL 1m": 3.52,
+      "tăng từ đáy 30m %": 7.44,
+      "so với đỉnh trước %": -1.07,
+      "turnover 3m USDT": 2621.89,
+      "24h %": 4.47,
+      "nến cuối UTC": "2026-12-14 00:53"
+    }
+  ],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
