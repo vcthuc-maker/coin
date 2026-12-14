@@ -1,47 +1,57 @@
 {
-  "collected_at_utc": "2026-12-14T04:34:34+00:00",
-  "universe_size": 1078,
-  "history_intervals": 2,
+  "collected_at_utc": "2026-12-14T06:43:04+00:00",
+  "universe_size": 1086,
+  "history_intervals": 1,
   "rows": [
     {
       "coin": "TAIKO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0688,
+      "giá": 0.0694,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 59.33,
-      "turnover 24H USDT": 3054658
+      "24H %": 60.72,
+      "turnover 24H USDT": 3901445
     },
     {
       "coin": "FLOAT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001556,
+      "giá": 0.001446,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 80.93,
-      "turnover 24H USDT": 502656
+      "24H %": 68.13,
+      "turnover 24H USDT": 633941
     },
     {
       "coin": "TWO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.002139,
+      "giá": 0.001919,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 96.96,
-      "turnover 24H USDT": 161651
+      "24H %": 76.7,
+      "turnover 24H USDT": 163535
     },
     {
       "coin": "NES/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1079,
+      "giá": 0.1057,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 28.6,
-      "turnover 24H USDT": 874623
+      "24H %": 25.98,
+      "turnover 24H USDT": 897321
+    },
+    {
+      "coin": "SAPIEN/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.04498,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 32.09,
+      "turnover 24H USDT": 749413
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
