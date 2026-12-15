@@ -1,26 +1,10 @@
 {
-  "collected_at_utc": "2026-12-14T13:09:26+00:00",
-  "universe_size": 901,
+  "collected_at_utc": "2026-12-15T10:47:52+00:00",
+  "universe_size": 1053,
   "scanned_1m": 240,
-  "rows": [
-    {
-      "coin": "NAIWA/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.002278,
-      "nến xanh liên tiếp": 0,
-      "1m %": 0.0,
-      "3m %": -0.263,
-      "15m %": 0.618,
-      "RVOL 1m": 0.9,
-      "tăng từ đáy 30m %": 6.25,
-      "so với đỉnh trước %": -0.48,
-      "turnover 3m USDT": 194.32,
-      "24h %": -19.14,
-      "nến cuối UTC": "2026-12-14 13:08"
-    }
-  ],
+  "rows": [],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
-  "estimated_full_cycle_minutes": 20
+  "estimated_full_cycle_minutes": 25
 }
