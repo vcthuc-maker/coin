@@ -1,37 +1,27 @@
 {
-  "collected_at_utc": "2026-12-15T10:47:52+00:00",
-  "universe_size": 1053,
+  "collected_at_utc": "2026-12-16T04:53:17+00:00",
+  "universe_size": 1058,
   "history_intervals": 1,
   "rows": [
     {
-      "coin": "O/USDT",
+      "coin": "FRAX/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 1.108,
+      "giá": 0.2749,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 38.53,
-      "turnover 24H USDT": 10323711
+      "24H %": 27.8,
+      "turnover 24H USDT": 12519740
     },
     {
-      "coin": "TWO/USDT",
+      "coin": "VTHO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.005143,
+      "giá": 0.0004093,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 77.58,
-      "turnover 24H USDT": 290469
-    },
-    {
-      "coin": "BANK/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01329,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 27.29,
-      "turnover 24H USDT": 1169012
+      "24H %": 29.73,
+      "turnover 24H USDT": 566815
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
