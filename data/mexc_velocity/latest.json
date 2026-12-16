@@ -1,27 +1,37 @@
 {
-  "collected_at_utc": "2026-12-16T04:53:17+00:00",
-  "universe_size": 1058,
+  "collected_at_utc": "2026-12-16T15:44:28+00:00",
+  "universe_size": 1066,
   "history_intervals": 1,
   "rows": [
     {
       "coin": "FRAX/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.2749,
+      "giá": 0.2997,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 27.8,
-      "turnover 24H USDT": 12519740
+      "24H %": 39.33,
+      "turnover 24H USDT": 28313168
     },
     {
-      "coin": "VTHO/USDT",
+      "coin": "CLO/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0004093,
+      "giá": 0.06539,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 29.73,
-      "turnover 24H USDT": 566815
+      "24H %": 111.07,
+      "turnover 24H USDT": 1678947
+    },
+    {
+      "coin": "JELLYJELLY/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.06929,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 27.95,
+      "turnover 24H USDT": 1447014
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
