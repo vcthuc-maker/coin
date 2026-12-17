@@ -274,3 +274,7 @@ Bảng chính mới là nhật ký từng **chu kỳ quan sát**: phát hiện b
 - Worker `paper_worker.py` chạy riêng, tài khoản mock $100 không đòn bẩy, không API đặt lệnh; dashboard `paper_dashboard.py` chỉ đọc. Tích hợp ticker, nến, OI/funding, bid/ask và giao dịch chủ động quan sát qua WS; ghi kiểm chứng dự báo tiến về phía trước.
 - Các tập lệnh Windows cài, chạy, đăng ký tự bật khi đăng nhập và restore từ bản sao ZIP đã kiểm tra SHA-256. Chọn thư mục cloud đồng bộ riêng, không commit dữ liệu tài khoản. Website công khai chỉ cung cấp link tải và hướng dẫn nếu chưa kết nối backend tài khoản riêng. Không chạy hai worker đồng thời.
 - Kiểm thử cục bộ: `python -m unittest -v test_paper_survival`. Kết quả kiểm thử không phải thành tích trading thực tế.
+
+## V7 — Tự đồng bộ Survival100 lên website
+
+[Hướng dẫn kích hoạt một lần](SURVIVAL100_WEB_SYNC.md). Worker gửi bản tóm tắt giao dịch giả lập công khai tới một GitHub prerelease cố định khoảng mỗi 120 giây; website đọc qua cache chung khoảng 130 giây. Không tạo commit liên tục. Token quyền Contents read/write chỉ repo coin lưu trong Windows Credential Manager, không lưu mã nguồn/backup. Không có token giao dịch thật. Hiển thị trạng thái chưa nhận dữ liệu / đang theo dõi / mất kết nối và giữ bản cuối khi đọc lỗi. Backup đầy đủ vẫn ở cloud người dùng. Kiểm thử: `python -m unittest -v test_paper_survival test_paper_sync`.
