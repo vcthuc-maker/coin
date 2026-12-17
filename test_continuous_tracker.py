@@ -72,6 +72,11 @@ class TrackerTest(unittest.TestCase):
     def test_hot_not_early(self):
         self.tick(100,T,ch=30); self.tick(101,T+60,ch=31)
         self.assertEqual(self.episodes(T+60)[0]['phase'],HOT)
+    def test_obvious_stock_and_etf_excluded(self):
+        before={**market(100,coin='KDPSTOCK'),**market(100,coin='BITO'),**market(100,coin='COINX')}
+        after={**market(101,coin='KDPSTOCK'),**market(101,coin='BITO'),**market(101,coin='COINX')}
+        tick(before,T,path=self.path); tick(after,T+60,path=self.path)
+        self.assertEqual([e['coin'] for e in self.episodes(T+60)],['COINX'])
     def test_real_low_volume_included(self):
         a=market(100);a['TEST']['turnover24_usdt']=0
         b=market(101);b['TEST']['turnover24_usdt']=0
