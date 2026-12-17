@@ -1,0 +1,20 @@
+services:
+  worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.paper
+    restart: unless-stopped
+    volumes:
+      - paper_data:/app/runtime
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.paper
+    command: ["python", "-m", "streamlit", "run", "paper_dashboard.py", "--server.address", "0.0.0.0", "--server.port", "8501"]
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8501:8501"
+    volumes:
+      - paper_data:/app/runtime
+volumes:
+  paper_data:
