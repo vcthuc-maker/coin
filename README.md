@@ -278,3 +278,7 @@ Bảng chính mới là nhật ký từng **chu kỳ quan sát**: phát hiện b
 ## V7 — Tự đồng bộ Survival100 lên website
 
 [Hướng dẫn kích hoạt một lần](SURVIVAL100_WEB_SYNC.md). Worker gửi bản tóm tắt giao dịch giả lập công khai tới một GitHub prerelease cố định khoảng mỗi 120 giây; website đọc qua cache chung khoảng 130 giây. Không tạo commit liên tục. Token quyền Contents read/write chỉ repo coin lưu trong Windows Credential Manager, không lưu mã nguồn/backup. Không có token giao dịch thật. Hiển thị trạng thái chưa nhận dữ liệu / đang theo dõi / mất kết nối và giữ bản cuối khi đọc lỗi. Backup đầy đủ vẫn ở cloud người dùng. Kiểm thử: `python -m unittest -v test_paper_survival test_paper_sync`.
+
+## V8 — Xem website không cần token GitHub
+
+[Hướng dẫn OneDrive/Google Drive](SURVIVAL100_ONEDRIVE.md). Worker tạo duy nhất một JSON tóm tắt public trong thư mục cloud đã đồng bộ, cập nhật tại chỗ mỗi ~60 giây. Chỉ chia sẻ tập tin JSON này với quyền Anyone with the link / Can view / cho tải xuống; không chia sẻ ZIP/DB, không cần mật khẩu hoặc token. Sau khi người dùng cung cấp link tệp công khai hợp lệ, cấu hình `paper_public_source.json` một lần để website tự đọc. Link cụ thể cần thử tải ẩn danh, vì tài khoản tổ chức có thể chặn chia sẻ công khai. Website không tự tạo số dư khi chưa nhận dữ liệu. V7 và backup riêng vẫn được giữ.
