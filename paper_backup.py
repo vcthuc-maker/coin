@@ -5,6 +5,7 @@ This is backup/restore, NOT a multi-writer distributed database.
 from __future__ import annotations
 import argparse,hashlib,json,os,shutil,sqlite3,tempfile,time,zipfile
 from pathlib import Path
+from contextlib import closing
 from paper_survival import DB as PAPER_DB
 from continuous_tracker import DB_PATH as TRACKER_DB
 ROOT=Path(__file__).resolve().parent
@@ -31,9 +32,12 @@ def digest(p):
 def copy_db(src,dst):
     src=Path(src)
     if not src.is_file():return False
-    with sqlite3.connect(src,timeout=15) as db,sqlite3.connect(dst,timeout=15) as out:
+    # sqlite3.Connection.__exit__ commits/rolls back but does NOT close.
+    # Explicitly release both handles before ZIP/archive cleanup on Windows.
+    with closing(sqlite3.connect(src,timeout=15)) as db,closing(sqlite3.connect(dst,timeout=15)) as out:
         db.backup(out)
         if out.execute('PRAGMA quick_check').fetchone()[0]!='ok':raise RuntimeError('Backup DB integrity check failed')
+        out.commit()
     return True
 
 
@@ -84,7 +88,7 @@ def restore(folder=None,*,paper=PAPER_DB,tracker=TRACKER_DB):
             with z.open(name) as src,open(p,'wb') as dst:
                 for b in iter(lambda:src.read(1024*1024),b''):dst.write(b)
             if digest(p)!=expected:raise RuntimeError('Backup checksum mismatch')
-            with sqlite3.connect(p) as db:
+            with closing(sqlite3.connect(p)) as db:
                 if db.execute('PRAGMA quick_check').fetchone()[0]!='ok':raise RuntimeError('Backup integrity failed')
                 if name=='paper.sqlite3' and not db.execute('SELECT 1 FROM account WHERE id=1').fetchone():raise RuntimeError('Missing paper account')
         # Never overwrite a local tracker or existing paper DB.
