@@ -4,3 +4,9 @@ __pycache__/
 .env
 .streamlit/secrets.toml
 *.sqlite3
+
+paper_local_config.json
+*.sqlite3-wal
+*.sqlite3-shm
+*.lock
+data/paper_survival/
