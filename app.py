@@ -21,6 +21,7 @@ from mexc_velocity import read_latest as _local_velocity, read_early_latest as _
 from mexc_outcomes import read_events, outcomes_table, simple_summary
 import continuous_tracker as tracker_v5
 from continuous_tracker_ui import render as render_tracker_v5
+from paper_ui import render as render_paper_survival, local_active as paper_worker_active
 from validation_v3 import (
     collect_events, temporal_split, report_rows, report_groups, evaluate, summarize,
 )
@@ -398,13 +399,15 @@ def _render_market_guard():
     from mexc_market_guard import detect, remember, snapshot, prune, candle_priority, load, LATEST, HISTORY
     import time
     now, markets, error = _guard_live_tickers()
+    render_paper_survival()
+    st.divider()
     _v5_checkpoint = _remote_mexc_snapshot("data/mexc_top_gainers/tracker_v5.json")
     try:
         try:
-            tracker_v5.restore_checkpoint(_v5_checkpoint, int(time.time()))
+            if not paper_worker_active(): tracker_v5.restore_checkpoint(_v5_checkpoint, int(time.time()))
         except Exception as exc:
             st.caption("Không đọc được nhật ký nền V5; vẫn tiếp tục theo dõi ticker hiện tại: " + str(exc)[:100])
-        if markets and 0 <= int(time.time()) - now <= tracker_v5.TICK_FRESH:
+        if not paper_worker_active() and markets and 0 <= int(time.time()) - now <= tracker_v5.TICK_FRESH:
             tracker_v5.tick(markets, now, source="web")
         render_tracker_v5(int(time.time()), remote=_v5_checkpoint)
     except Exception as exc:
@@ -625,7 +628,7 @@ def _render_mexc_live():
         # state machine never attaches fresh candle evidence to an old quote.
         try:
             _track_ts, _track_markets, _track_err = _guard_live_tickers()
-            if _track_markets and not _track_err and 0 <= int(_volume_time.time())-_track_ts <= tracker_v5.TICK_FRESH:
+            if not paper_worker_active() and _track_markets and not _track_err and 0 <= int(_volume_time.time())-_track_ts <= tracker_v5.TICK_FRESH:
                 tracker_v5.tick(_track_markets, _track_ts, source="web")
                 tracker_v5.ingest_candles(_track_markets, _momentum, int(_volume_time.time()), source="web")
         except Exception as exc:
@@ -1578,4 +1581,3 @@ if "frame" in st.session_state:
                 st.code("\n".join(errors[:60]))
 else:
     st.write("Chọn cấu hình và nhấn **QUÉT NGAY** để lấy dữ liệu thực từ bốn sàn.")
-
