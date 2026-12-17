@@ -30,3 +30,7 @@ Chạy `ENABLE_PAPER_ONEDRIVE_SYNC.bat`. Chương trình gợi ý thư mục con
 ### Nếu Windows báo lỗi Python mặc định (pythoncore-3.15, 0x80070002)
 
 Bản Python mặc định có thể bị thiếu hoặc hỏng. Trong thư mục chương trình, mở CMD và chạy `py install 3.12` (Python install manager chính thức), sau đó `py -3.12 --version` để kiểm tra. Chạy lại SETUP mới, luôn ưu tiên Python 3.12; với bản SETUP cũ, tạo trước môi trường bằng `py -3.12 -m venv .venv`. Nếu .venv cũ bị lỗi, đổi tên riêng thư mục .venv thành .venv_old, không đổi/xóa data, cấu hình hay backup. Nếu py install không được hỗ trợ, dùng Python install manager hoặc tải bản 3.12 từ https://www.python.org/downloads/windows/.
+
+### Windows Installer bị thiếu/hỏng (0x80070641)
+
+Dùng `SETUP_PAPER_PORTABLE.bat` trong thư mục chương trình. Script tải gói CPython 3.14.11 chính thức từ NuGet, giải nén cục bộ, tạo .venv và gọi SETUP thông thường; không dùng MSI, không cần quyền admin hoặc chỉnh PATH. Giữ thư mục .portable-python cạnh .venv vì môi trường ảo phụ thuộc Python gốc. Nếu tải thất bại hoặc Windows chặn thực thi, xem lỗi cụ thể; không tắt Windows Defender hay bỏ qua chính sách máy. Gói dành cho Windows x64, cần Internet tải thư viện. Chưa kiểm chứng trên máy Windows cụ thể của người dùng.
