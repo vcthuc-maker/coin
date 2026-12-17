@@ -32,3 +32,7 @@ Link web dùng để tải và khôi phục phần mềm ở máy khác; website
 ## V7 — Xem tài khoản từ website trên mọi thiết bị
 
 Đọc [hướng dẫn đồng bộ web](SURVIVAL100_WEB_SYNC.md). Sau khi kích hoạt token trên Windows một lần, website tự hiển thị bản tóm tắt công khai; không cần cài chương trình trên máy chỉ dùng để xem. Backup đầy đủ vẫn qua cloud riêng, và chỉ máy chạy worker mới cần thiết lập. Khi bật web sync, backup mục tiêu khoảng 2 phút; không có cam kết thời gian OneDrive/Drive hoàn thành upload.
+
+## V8 — Không có token GitHub?
+
+Nếu OneDrive/Google Drive đã đăng nhập và đồng bộ trên Windows, dùng [hướng dẫn V8 không token](SURVIVAL100_ONEDRIVE.md). Chia sẻ duy nhất JSON tóm tắt, không chia sẻ backup riêng. Cần cấu hình link công khai đúng một lần trên website.
