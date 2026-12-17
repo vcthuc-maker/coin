@@ -60,7 +60,7 @@ def render(now=None,remote=None):
     now=int(time.time() if now is None else now)
     state=read_state(now); rows=state['episodes']
     st.subheader('🎯 PRE-PUMP & TREND TRACKER V5 — MEXC FUTURES')
-    st.caption('Một hồ sơ cho mỗi chu kỳ quan sát. Giữ coin 2 giờ, theo dõi kết quả tới 4 giờ; lịch sử SQLite tối đa 7 ngày. Không phải lệnh mua/bán hoặc xác suất pump.')
+    st.caption('Một hồ sơ cho mỗi chu kỳ quan sát. Giữ coin 2 giờ, theo dõi kết quả tới 4 giờ; lịch sử SQLite tối đa 7 ngày. Không phải lệnh mua/bán hoặc xác suất pump. Lọc tên tài sản phi crypto cơ bản, chưa phải danh mục đã xác minh.')
     last=state.get('ts',0); remote_ts=(remote or {}).get('ts',0)
     if last and 0<=now-last<=TICK_FRESH:
         st.caption(f"Ticker quan sát: {vn(last)} VN · {state['universe']} hợp đồng hợp lệ · cách hiện tại {now-last}s · Nguồn: {state.get('source')}")
@@ -100,9 +100,10 @@ def render(now=None,remote=None):
             m1.metric('Giá phát hiện',f"{e['entry']:.8g}"); m2.metric('Giá quan sát',f"{e['price']:.8g}",f"{change(e['price'],e['entry']):+.2f}%")
             m3.metric('Tăng cao nhất',f"{change(e['peak'],e['entry']):+.2f}%"); m4.metric('Từ đỉnh quan sát',f"{change(e['price'],e['peak']):+.2f}%")
             if e['points']:
-                df=pd.DataFrame(e['points'],columns=['ts','Giá']); df['Giờ VN']=pd.to_datetime(df['ts'],unit='s',utc=True).dt.tz_convert(VN)
-                df['Giá lúc báo']=e['entry']; st.line_chart(df.set_index('Giờ VN')[['Giá','Giá lúc báo']])
-                st.caption('Đường nối chỉ nối các mẫu đã thu; không chứng minh đường đi giá trong khoảng trống.')
+                df=pd.DataFrame(e['points'],columns=['ts','Giá']); df['Phút kể từ lúc báo']=((df['ts']-e['start'])/60).clip(lower=0).round(3)
+                df['Biến động từ giá báo (%)']=(df['Giá']/e['entry']-1)*100; df['Mốc phát hiện (0%)']=0.0
+                st.line_chart(df.set_index('Phút kể từ lúc báo')[['Biến động từ giá báo (%)','Mốc phát hiện (0%)']])
+                st.caption('Biểu đồ % thay đổi từ giá phát hiện; đường nối giữa các mẫu đã thu không chứng minh đường đi giá trong khoảng trống.')
             st.dataframe(pd.DataFrame([{'Giờ VN':vn(x['ts']),'Trạng thái':x['phase'],'Lý do':x['reason']} for x in e['transitions']]),hide_index=True,use_container_width=True)
             outcomes=[]
             for minutes,v in e['outcomes'].items():
