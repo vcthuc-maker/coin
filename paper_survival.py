@@ -3,7 +3,7 @@ No credentials, exchange orders, leverage, transfers, or implied guaranteed retu
 All fills use a subsequent observed bid/ask with modeled extra slippage and fees.
 """
 from __future__ import annotations
-import contextlib, json, math, os, sqlite3, time
+import contextlib, json, math, os, sqlite3, time, uuid
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -182,6 +182,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True):
     with connect(path) as db:
         db.execute('BEGIN IMMEDIATE');a=load_account(db)
         if now<=a['last_step']:return a
+        if not a.get('account_id'):a['account_id']=uuid.uuid4().hex
         a['last_step']=now;a['heartbeat']=now;a['feed']=feed or {};mark(a,quotes,now)
         # Manage existing positions first. Stops fill at the actual next observed quote, not stop price.
         for coin,p in list(a['positions'].items()):
