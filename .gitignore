@@ -10,3 +10,6 @@ paper_local_config.json
 *.sqlite3-shm
 *.lock
 data/paper_survival/
+
+paper_public_file_config.json
+Survival100-public.json
