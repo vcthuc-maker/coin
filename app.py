@@ -19,13 +19,15 @@ from simple_view import three_state_view, DOWN, RECOVER, BREAK
 from mexc_fast import scan_fast
 from mexc_velocity import read_latest as _local_velocity, read_early_latest as _local_early, read_quality_latest as _local_quality, MAX_LAG_SECONDS
 from mexc_outcomes import read_events, outcomes_table, simple_summary
+import continuous_tracker as tracker_v5
+from continuous_tracker_ui import render as render_tracker_v5
 from validation_v3 import (
     collect_events, temporal_split, report_rows, report_groups, evaluate, summarize,
 )
 
 st.set_page_config(page_title="Pre-Pump Scanner | 4 Exchanges", layout="wide")
 st.title("🔎 Pre-Pump Scanner — 4 sàn")
-st.caption("Binance • Bybit • OKX • MEXC | Rule-based, không phải AI đã huấn luyện. Chỉ dữ liệu công khai, không đặt lệnh.")
+st.caption("Binance • Bybit • OKX • MEXC | V5: nhật ký chu kỳ MEXC Futures. Chỉ dữ liệu công khai, không đặt lệnh.")
 _okx_lock = threading.Lock()
 _okx_last_request = [0.0]
 
@@ -395,9 +397,21 @@ def _guard_live_tickers():
 def _render_market_guard():
     from mexc_market_guard import detect, remember, snapshot, prune, candle_priority, load, LATEST, HISTORY
     import time
-    st.subheader("🚨 CẢNH BÁO TOÀN THỊ TRƯỜNG FUTURES — KHÔNG BỎ QUA COIN VOLUME THẤP")
-    st.caption("Tầng ticker độc lập với AI, RVOL, nền giá và GTGD tối thiểu. Mục tiêu gọi API mỗi 15 giây khi trang mở; tác vụ nặng hoặc API có thể gây trễ.")
     now, markets, error = _guard_live_tickers()
+    _v5_checkpoint = _remote_mexc_snapshot("data/mexc_top_gainers/tracker_v5.json")
+    try:
+        try:
+            tracker_v5.restore_checkpoint(_v5_checkpoint, int(time.time()))
+        except Exception as exc:
+            st.caption("Không đọc được nhật ký nền V5; vẫn tiếp tục theo dõi ticker hiện tại: " + str(exc)[:100])
+        if markets and 0 <= int(time.time()) - now <= tracker_v5.TICK_FRESH:
+            tracker_v5.tick(markets, now, source="web")
+        render_tracker_v5(int(time.time()), remote=_v5_checkpoint)
+    except Exception as exc:
+        st.error("Tracker V5 chưa cập nhật được: " + str(exc)[:150] + ". Các bộ quét cũ vẫn hoạt động.")
+    st.divider()
+    st.subheader("🚨 CẢNH BÁO TICKER TOÀN THỊ TRƯỜNG FUTURES — BẢNG PHỤ")
+    st.caption("Tầng ticker độc lập với AI, RVOL, nền giá và GTGD tối thiểu. Mục tiêu gọi API mỗi 15 giây khi trang mở; tác vụ nặng hoặc API có thể gây trễ.")
     remote = _remote_mexc_snapshot("data/mexc_guard/latest.json") or {}
     local = load(LATEST,{})
     saved = max((remote,local),key=lambda x:x.get("ts",0))
@@ -440,18 +454,20 @@ def _render_market_guard():
         names={"coin":"Coin","status":"Cảnh báo","price":"Giá","r1m":"1M %","r3m":"3M %","r5m":"5M %","r15m":"15M %","r60m":"60M %","change24_pct":"24H %","turnover24_usdt":"GTGD 24H USDT","turnover_delta_proxy":"Chênh GTGD 24H (proxy)","reason":"Lý do","risk":"Rủi ro"}
         names.update({"down_status":"Cảnh báo giảm","up_status":"Nhịp tăng","high24":"Đỉnh 24H","drawdown24_pct":"Giảm từ đỉnh 24H (%)","peak_observed":"Đỉnh ticker ~70M","drawdown_recent_pct":"Giảm từ đỉnh quan sát (%)","down_reason":"Bằng chứng giảm","up_reason":"Bằng chứng tăng"})
         st.dataframe(frame[[c for c in cols if c in frame]].rename(columns=names),hide_index=True,use_container_width=True)
-    st.markdown("**🔴 TOP COIN SUY YẾU / GIẢM SAU PUMP — cảnh báo độc lập**")
-    _down = sorted((r for r in rows if r.get("down_status") or r["priority"] in (2,4)),
-                   key=lambda r:(-r.get("down_severity",0),-max(r.get("drawdown24_pct") or 0,r.get("drawdown_recent_pct") or 0),r["coin"]))
-    table(_down)
-    st.caption("Giảm từ đỉnh ≥2%: suy yếu; ≥3%: điều chỉnh; ≥5%: giảm mạnh (với bối cảnh đã tăng). Đỉnh 24H không có giờ đỉnh; không tự khẳng định đang xả hay đảo chiều. Nhịp hồi có thể cùng tồn tại với cảnh báo giảm từ đỉnh.")
-    st.markdown("**🟢 Tăng tốc mới / GTGD tăng bất thường — ưu tiên xác minh nến**")
-    table([r for r in rows if r["priority"] in (0,1) or r.get("up_status")])
-    st.markdown("**TẤT CẢ COIN TĂNG TỪ +5% (24H) — không giới hạn TOP 30, không lọc volume**")
-    table(sorted((r for r in rows if r["change24_pct"]>=5),key=lambda r:-r["change24_pct"]))
-    with st.expander("Lịch sử quan sát 24H"):
+    with st.expander("Chi tiết cảnh báo ticker toàn thị trường (bảng cũ)", expanded=False):
+        st.markdown("**🔴 TOP COIN SUY YẾU / GIẢM SAU PUMP — cảnh báo độc lập**")
+        _down = sorted((r for r in rows if r.get("down_status") or r["priority"] in (2,4)),
+                       key=lambda r:(-r.get("down_severity",0),-max(r.get("drawdown24_pct") or 0,r.get("drawdown_recent_pct") or 0),r["coin"]))
+        table(_down)
+        st.caption("Giảm từ đỉnh ≥2%: suy yếu; ≥3%: điều chỉnh; ≥5%: giảm mạnh (với bối cảnh đã tăng). Đỉnh 24H không có giờ đỉnh; không tự khẳng định đang xả hay đảo chiều. Nhịp hồi có thể cùng tồn tại với cảnh báo giảm từ đỉnh.")
+        st.markdown("**🟢 Tăng tốc mới / GTGD tăng bất thường — ưu tiên xác minh nến**")
+        table([r for r in rows if r["priority"] in (0,1) or r.get("up_status")])
+        st.markdown("**TẤT CẢ COIN TĂNG TỪ +5% (24H) — không giới hạn TOP 30, không lọc volume**")
+        table(sorted((r for r in rows if r["change24_pct"]>=5),key=lambda r:-r["change24_pct"]))
+        st.markdown("**Lịch sử quan sát 24H**")
         table(sorted((r for r in events.values() if 0<=now-r["ts"]<=86400),key=lambda r:-r["ts"]))
-    st.caption("1M ≥ 0,5%, 3M ≥ 1%, 5M ≥ 2%, 15M ≥ 4%, 60M ≥ 8% theo ticker quan sát, không phải nến. Cửa sổ thiếu dữ liệu để trống. GTGD 24H chênh lệch chỉ là proxy, không phải volume thực. Coin tăng nóng không đồng nghĩa còn tăng tiếp.")
+        st.caption("1M ≥ 0,5%, 3M ≥ 1%, 5M ≥ 2%, 15M ≥ 4%, 60M ≥ 8% theo ticker quan sát, không phải nến. Cửa sổ thiếu dữ liệu để trống. GTGD 24H chênh lệch chỉ là proxy, không phải volume thực. Coin tăng nóng không đồng nghĩa còn tăng tiếp.")
+
 
 
 @st.cache_data(ttl=15, show_spinner=False)
@@ -593,7 +609,11 @@ def _render_mexc_live():
         _volume_minute = _live_ts // 60
         if st.session_state.get("_volume_minute") != _volume_minute:
             _default_keys = priority(_futures, list(_samples.values()), _live_ts)
-            st.session_state["_volume_keys"] = list(dict.fromkeys(_guard_keys + _default_keys))[:8]
+            try:
+                _v5_keys = [c for c in tracker_v5.priority_coins(_live_ts, limit=4) if c in _futures]
+            except Exception:
+                _v5_keys = []
+            st.session_state["_volume_keys"] = list(dict.fromkeys(_v5_keys + _guard_keys + _default_keys))[:8]
             st.session_state["_volume_minute"] = _volume_minute
         _volume_pairs = tuple(("FUTURES", _futures[c]["pair"]) for c in
                               st.session_state.get("_volume_keys", []) if c in _futures)
@@ -601,6 +621,15 @@ def _render_mexc_live():
         _details = _early_candle_details(_combined_pairs)
         _momentum = {key: value for key,value,error in _details}
         _volume_now = int(_volume_time.time())
+        # Fetch/reuse a recent ticker after the slower detail batch. The V5
+        # state machine never attaches fresh candle evidence to an old quote.
+        try:
+            _track_ts, _track_markets, _track_err = _guard_live_tickers()
+            if _track_markets and not _track_err and 0 <= int(_volume_time.time())-_track_ts <= tracker_v5.TICK_FRESH:
+                tracker_v5.tick(_track_markets, _track_ts, source="web")
+                tracker_v5.ingest_candles(_track_markets, _momentum, int(_volume_time.time()), source="web")
+        except Exception as exc:
+            st.caption("Tracker V5: chưa đồng bộ được nến chi tiết — " + str(exc)[:120])
         _volume_history = update_history(st.session_state.get("_volume_history", {}),
                                         _futures, _momentum, _volume_now)
         st.session_state["_volume_history"] = _volume_history
@@ -1549,3 +1578,4 @@ if "frame" in st.session_state:
                 st.code("\n".join(errors[:60]))
 else:
     st.write("Chọn cấu hình và nhấn **QUÉT NGAY** để lấy dữ liệu thực từ bốn sàn.")
+
