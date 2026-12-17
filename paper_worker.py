@@ -10,6 +10,7 @@ import paper_survival as paper
 from paper_market import PublicMarket,StreamFeed,MAX_FOCUS
 from paper_backup import configured,make_backup,restore,NAME
 from paper_sync import get_token,publish_latest,check_resume,SyncError,INTERVAL
+from paper_cloudfile import local_file,publish_latest_file,check_file_resume,INTERVAL as CLOUD_INTERVAL
 
 LOG=logging.getLogger('survival100')
 
@@ -68,11 +69,19 @@ def run(once=False):
     for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,lambda *_:stop.set())
     folder=configured()
     sync_token=get_token()
+    cloud_file=local_file()
+    if cloud_file:sync_token=None  # one web transport at a time
     deadline=time.monotonic()+30
     with single_worker(paper.DB):
         if not paper.DB.exists() and folder and ((folder/NAME).exists() or (folder/'Survival100-previous.zip').exists()):
             result=restore(folder);LOG.info('Restored existing account backup: %s',result['ts'])
-        if sync_token:
+        if cloud_file:
+            local=paper.read_snapshot()
+            try:check_file_resume(cloud_file,local)
+            except OSError:
+                if local is None:raise RuntimeError("Cloud file unavailable; restore and verify account first.")
+                LOG.warning("Cloud file unavailable; continue local ledger only and retry export.")
+        elif sync_token:
             warning=check_resume(sync_token,paper.read_snapshot())
             if warning:LOG.warning(warning)
         market=PublicMarket();candclient=PublicMarket();stream=StreamFeed();stream.start()
@@ -129,17 +138,17 @@ def run(once=False):
                         except SyncError as exc:sync_error=str(exc);sync_due=max(sync_due,now+exc.retry);LOG.warning('Web sync: %s',sync_error)
                         except Exception:sync_error='Lỗi đồng bộ không xác định';sync_due=max(sync_due,now+300);LOG.warning('Web sync failed')
                         sync_task=None
-                    telemetry={**health,'rest_age':now-market.rest_ts if market.rest_ts else None,'rest_error':err,'universe':len(markets),'focus_coins':focus,'complete_features':len(candidates),'backup_folder_configured':bool(folder),'last_backup':last_backup or None,'backup_error':last_backup_error,'host':os.environ.get('COMPUTERNAME','local'),'web_sync_enabled':bool(sync_token),'web_sync_last':last_sync or None,'web_sync_error':sync_error}
+                    telemetry={**health,'rest_age':now-market.rest_ts if market.rest_ts else None,'rest_error':err,'universe':len(markets),'focus_coins':focus,'complete_features':len(candidates),'backup_folder_configured':bool(folder),'last_backup':last_backup or None,'backup_error':last_backup_error,'host':os.environ.get('COMPUTERNAME','local'),'web_sync_enabled':bool(sync_token or cloud_file),'web_sync_method':'cloudfile' if cloud_file else 'github' if sync_token else None,'web_sync_last':last_sync or None,'web_sync_error':sync_error}
                     a=paper.step(quotes,candidates,now,feed=telemetry,allow_new=healthy)
                     if now-last_view>=15:
                         paper.write_snapshot(now=now);last_view=now;LOG.info('equity %.4f cash %.4f positions %s market %s flow %s',a['equity'],a['cash'],len(a['positions']),len(markets),len(flows))
                     if folder and now>=backup_due:
-                        backup_due=now+(INTERVAL if sync_token else 300)
+                        backup_due=now+(INTERVAL if sync_token or cloud_file else 300)
                         try:make_backup(folder);last_backup=now;last_backup_error=None
                         except Exception as exc:last_backup_error=str(exc)[:180];LOG.warning('Backup: %s',last_backup_error)
-                    if sync_token and sync_task is None and now>=sync_due:
-                        sync_due=now+INTERVAL
-                        sync_task=sync_pool.submit(publish_latest,sync_token)
+                    if (sync_token or cloud_file) and sync_task is None and now>=sync_due:
+                        sync_due=now+(CLOUD_INTERVAL if cloud_file else INTERVAL)
+                        sync_task=sync_pool.submit(publish_latest_file,cloud_file) if cloud_file else sync_pool.submit(publish_latest,sync_token)
                     if once and (market.rest_ts or err or time.monotonic()>=deadline):break
                     stop.wait(2)
         finally:stream.close();market.close();candclient.close()
