@@ -251,8 +251,12 @@ def candle_momentum(market, pair, now):
     from volume_radar import ratios
     volume = ratios([x[2] for x in bars])
     return {**extra, **volume, "1m": round((last[1] / bars[-2][1] - 1) * 100, 3),
-            "5m": round((last[1] / bars[-6][1] - 1) * 100, 3),
+            "3m": round((last[1] / bars[-4][1] - 1) * 100, 3),
+             "5m": round((last[1] / bars[-6][1] - 1) * 100, 3),
             "15m": round((last[1] / bars[-16][1] - 1) * 100, 3),
+             "30m": round((last[1] / bars[-31][1] - 1) * 100, 3),
+             "60m": round((last[1] / bars[-61][1] - 1) * 100, 3),
+             "close_price": last[1], "base_high": ceiling, "base_low": floor,
             "rvol": round(recent / baseline, 2), "volume5m": round(recent, 2),
             "base_width": (ceiling / floor - 1) * 100,
             "distance": (last[1] / ceiling - 1) * 100,
@@ -437,8 +441,12 @@ def run(now=None):
         spot = {}
         errors.append(f"Spot: {type(exc).__name__}: {str(exc)[:180]}")
     try:
-        futures = _futures_markets()
+        all_futures = _futures_markets(min_turnover=0)
+        tracker_ts = int(time.time())
+        futures = {c: r for c, r in all_futures.items() if r["turnover24_usdt"] >= MIN_FUTURES_TURNOVER}
     except Exception as exc:
+        all_futures = {}
+        tracker_ts = 0
         futures = {}
         errors.append(f"Futures: {type(exc).__name__}: {str(exc)[:180]}")
     if not spot and not futures:
@@ -480,6 +488,15 @@ def run(now=None):
     }
     _write(HISTORY, {"snapshots": history})
     _write(LATEST, payload)
+    # V5 checkpoint rides the existing data/mexc_top_gainers commit. Failure here
+    # must never stop the legacy radar or its historical snapshots.
+    if all_futures:
+        try:
+            from continuous_tracker import background_once
+            _tracker = background_once(all_futures, history[:-1], tracker_ts)
+            print(f"Tracker V5: {len(_tracker.get('episodes', []))} episodes saved", flush=True)
+        except Exception as exc:
+            print(f"Tracker V5 non-blocking error: {type(exc).__name__}: {str(exc)[:150]}", flush=True)
     print(_notify(alerts))
     print(f"MEXC Top Gainers: spot={len(spot)} futures={len(futures)} "
           f"top30={len(ranked)} merged={len(merged)} new_alerts={len(alerts)}")
@@ -488,3 +505,4 @@ def run(now=None):
 
 if __name__ == "__main__":
     run()
+
