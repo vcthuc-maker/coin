@@ -10,8 +10,9 @@ if not exist .venv\Scripts\python.exe (
   )
 )
 .venv\Scripts\python.exe -m pip install -r requirements.txt || goto fail
-.venv\Scripts\python.exe -m unittest -q test_paper_survival || goto fail
+.venv\Scripts\python.exe -m unittest -q test_paper_survival test_paper_sync || goto fail
 .venv\Scripts\python.exe paper_backup.py configure || goto fail
+echo De xem tu xa, chay ENABLE_PAPER_WEB_SYNC.bat mot lan.
 echo SETUP OK. Chay RUN_PAPER_WORKER.bat va RUN_PAPER_DASHBOARD.bat.
 echo Neu chuyen may, CHAY RESTORE_PAPER_WINDOWS.bat truoc worker.
 pause
