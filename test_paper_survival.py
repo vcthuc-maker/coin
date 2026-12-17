@@ -1,5 +1,6 @@
 import tempfile,unittest,sqlite3,json
 from pathlib import Path
+from unittest.mock import patch
 from paper_survival import step,read_snapshot,score_candidate,START,permission,calibration,connect,MAX_DD,MAX_PENDING
 from paper_market import FlowBuffer,parse_ticker,candle_features
 from paper_backup import make_backup,restore
@@ -32,6 +33,18 @@ class TestPaper(unittest.TestCase):
     def test_backup_restore_identical_account_refuses_overwrite(self):
         self.step(T);a=self.step(T+2);folder=self.dir/'sync';make_backup(folder,paper=self.path,tracker=self.dir/'absent');dest=self.dir/'new'/'paper.sqlite3';restore(folder,paper=dest,tracker=self.dir/'new'/'tracker.sqlite3');b=read_snapshot(dest,T+2)['account'];self.assertEqual(a,b)
         with self.assertRaises(RuntimeError):restore(folder,paper=dest,tracker=self.dir/'new'/'tracker.sqlite3')
+    def test_backup_restore_closes_every_connection(self):
+        # Retain references so GC cannot hide unclosed handles on Linux.
+        self.step(T);folder=self.dir/'sync';dest=self.dir/'restored'/'paper.sqlite3'
+        captured=[];real_connect=sqlite3.connect
+        def tracked(*args,**kwargs):
+            db=real_connect(*args,**kwargs);captured.append(db);return db
+        with patch('paper_backup.sqlite3.connect',side_effect=tracked):
+            make_backup(folder,paper=self.path,tracker=self.dir/'absent')
+            restore(folder,paper=dest,tracker=self.dir/'missing-tracker')
+        self.assertGreaterEqual(len(captured),3)
+        for db in captured:
+            with self.assertRaises(sqlite3.ProgrammingError):db.execute('SELECT 1')
     def test_calibration_unknown_not_fake_probability(self):
         self.step(T)
         with connect(self.path) as db:cal=calibration(db,100,T+1)
