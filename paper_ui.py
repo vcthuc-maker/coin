@@ -5,9 +5,10 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 import paper_survival as paper
+from paper_sync import PublicReader, TOKEN_URL
 VN=ZoneInfo('Asia/Ho_Chi_Minh')
 DOWNLOAD='https://github.com/vcthuc-maker/coin/archive/refs/heads/main.zip'
-README='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_WINDOWS.md'
+README='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_WEB_SYNC.md'
 
 def stamp(t):return datetime.fromtimestamp(t,VN).strftime('%d/%m %H:%M:%S') if t else '—'
 
@@ -18,17 +19,21 @@ def local_active():
         return 0<=time.time()-a.get('heartbeat',0)<=120
     except Exception:return False
 
+@st.cache_resource
+def _github_reader():
+    return PublicReader()
+
 def _public_snapshot():
     # Optional future always-on server; only user-configured HTTPS read endpoint.
     url=os.getenv('PAPER_SNAPSHOT_URL','')
-    if not url.startswith('https://'):return None
+    if not url.startswith('https://'):return _github_reader().read()
     try:
         import httpx
         headers={};token=os.getenv('PAPER_READ_TOKEN')
         if token:headers['Authorization']='Bearer '+token
         r=httpx.get(url,headers=headers,timeout=4,follow_redirects=False);r.raise_for_status();data=r.json()
-        return data if data.get('model')==paper.MODEL and isinstance(data.get('account'),dict) else None
-    except Exception:return None
+        return (data,None) if data.get('model')==paper.MODEL and isinstance(data.get('account'),dict) else (None,'Endpoint không trả về dữ liệu hợp lệ.')
+    except Exception:return (None,'Không kết nối được endpoint đã cấu hình.')
 
 
 def render():
@@ -36,17 +41,36 @@ def render():
     st.caption('Vốn giả định $100 · Không API key giao dịch · Không đặt lệnh thực · Không đòn bẩy. Worker chạy riêng khỏi trình duyệt.')
     col1,col2=st.columns(2)
     col1.link_button('Tải bộ phần mềm Windows',DOWNLOAD,use_container_width=True)
-    col2.link_button('Hướng dẫn cài / chuyển máy / sao lưu',README,use_container_width=True)
+    col2.link_button('Hướng dẫn cài / đồng bộ web / chuyển máy',README,use_container_width=True)
     try:data=paper.read_snapshot()
     except Exception as e:st.warning('Không đọc được nhật ký cục bộ: '+str(e)[:120]);data=None
-    origin='Worker cục bộ'
-    if data is None:data=_public_snapshot();origin='Worker máy chủ đã cấu hình'
+    origin='Worker cục bộ';remote=False;sync_message=None
+    if data is None:
+        data,sync_message=_public_snapshot();origin='Worker Windows · đồng bộ web';remote=True
     if not data:
-        st.info('Chưa nhận được heartbeat tài khoản. Website công khai không thể tự nhìn thấy dữ liệu trên máy Windows. Cài và chạy RUN_PAPER_WORKER.bat; mở RUN_PAPER_DASHBOARD.bat để theo dõi trên máy. Khi chuyển máy, dùng RESTORE_PAPER_WINDOWS.bat cùng thư mục cloud đã đồng bộ.')
+        st.warning('CHƯA NHẬN DỮ LIỆU GIAO DỊCH — chưa xác nhận worker đang chạy. Bảng quét coin bên dưới vẫn hoạt động.')
+        if sync_message:st.caption(sync_message)
+        st.markdown('**Kích hoạt một lần trên máy Windows:** tải ZIP mới → SETUP_PAPER_WINDOWS.bat → ENABLE_PAPER_WEB_SYNC.bat → RUN_PAPER_WORKER.bat. Sau đó chỉ cần mở link website này. Không nhập token trên website hay gửi token qua chat.')
+        st.link_button('Tạo token đồng bộ GitHub (một lần)',TOKEN_URL)
+        st.caption('Dữ liệu mô phỏng tóm tắt công khai; backup đầy đủ vẫn nằm trong tài khoản cloud riêng. Không có số dư/giao dịch giả được tạo ở website.')
         return
-    a=data['account'];now=int(time.time());heartbeat=data.get('ts',0);fresh=0<=now-heartbeat<=45;feed=a.get('feed',{})
-    if fresh:st.success(f'{origin} · heartbeat {stamp(heartbeat)} VN ({now-heartbeat}s)')
-    else:st.warning(f'Worker đã cũ / ngừng báo ({stamp(heartbeat)} VN). Số liệu là ảnh chụp lịch sử, không suy diễn giao dịch đang hoạt động.')
+    a=data['account'];now=int(time.time());heartbeat=data.get('ts',0);age=now-heartbeat;fresh=0<=age<=(360 if remote else 45);feed=a.get('feed',{})
+    if remote:
+        st.caption('Dữ liệu công khai từ máy chạy · tự làm mới khoảng 2 phút · bản online chỉ là tóm tắt, không phải sổ gốc.')
+        if data.get('synced_at'):st.caption('Đồng bộ lần cuối: '+stamp(data['synced_at'])+' VN')
+        if sync_message:st.warning(sync_message)
+    if fresh:
+        st.success(f'{origin} · đã nhận dữ liệu {stamp(heartbeat)} VN ({age}s trước)')
+    else:st.warning(f'DỮ LIỆU CŨ / MẤT KẾT NỐI ({stamp(heartbeat)} VN). Đây là bản ghi cuối, không xác nhận worker đang giao dịch.')
+    if fresh and feed.get('ws'):
+        st.info('ĐANG THEO DÕI / QUẢN LÝ VỊ THẾ' if a['positions'] else 'ĐANG THEO DÕI — chưa có vị thế đạt điều kiện mở lệnh / đang chờ dữ liệu')
+    elif fresh:st.warning('Worker có heartbeat nhưng dữ liệu WebSocket chưa ổn định. Chưa mở lệnh mới nếu dữ liệu không đạt.')
+    if not remote:
+        if feed.get('web_sync_enabled'):
+            if feed.get('web_sync_last'):st.caption('Đồng bộ lên web: '+stamp(feed['web_sync_last'])+' VN')
+            elif not feed.get('web_sync_error'):st.caption('Đang chờ lần gửi đầu tiên lên web.')
+            if feed.get('web_sync_error'):st.warning('Đồng bộ web: '+feed['web_sync_error'])
+        else:st.info('Chưa bật đồng bộ website. Chạy ENABLE_PAPER_WEB_SYNC.bat và khởi động lại worker.')
     if not a.get('equity_complete'):st.warning('Có vị thế thiếu bid/ask mới. Equity là ước tính từ giá đã quan sát, không phải giá trị hiện hành.')
     if a.get('halt'):st.error(a.get('halt_reason') or 'Khóa bảo toàn vốn')
     elif a.get('daily_lock'):st.warning('Khóa mở vị thế trong ngày UTC; tiếp tục quản lý vị thế có giá mới.')
@@ -59,7 +83,7 @@ def render():
     st.caption(f"WS: {'đang nhận' if feed.get('ws') else 'chưa ổn định'} · Hợp đồng: {feed.get('universe',0)} · Coin trọng tâm: {len(feed.get('focus_coins',[]))} · Có đặc trưng: {feed.get('complete_features',0)} · {a.get('last_reason','')}")
     if feed.get('backup_folder_configured'):
         st.caption('Backup cùng thư mục đồng bộ: '+stamp(feed.get('last_backup'))+' VN')
-        if feed.get('backup_error'):st.warning('Backup gần nhất lỗi: '+feed['backup_error'])
+        if feed.get('backup_error') or feed.get('backup_failed'):st.warning('Backup gần nhất lỗi. Kiểm tra log trên máy Windows.')
     else:st.warning('Chưa cấu hình thư mục sao lưu cloud. Nếu ổ đĩa hỏng, tài khoản có thể mất.')
     curve=[x for x in data.get('curve',[]) if x.get('complete')]
     if curve:
@@ -89,5 +113,6 @@ def render():
         counts=data.get('forecast_counts',{});st.write('**Kết quả tích lũy:**',counts)
         rows=[{'Coin':f['coin'],'Báo VN':stamp(f['signal_ts']),'Điểm':f['score'],'Kết quả':f['status'],'PnL mô phỏng %':f.get('return_pct'),'Đã mở vị thế giả lập':f.get('paper_opened',False),'Số mẫu lúc báo':f.get('calibration',{}).get('n')} for f in data.get('forecasts',[])]
         if rows:st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
+        if remote:st.caption('Website hiển thị tối đa 100 giao dịch và 100 dự báo gần nhất (có thể ít hơn do giới hạn kích thước); chỉ số tổng hợp vẫn tính toàn bộ sổ.')
         st.caption('Target +2,2% hoặc stop −1,2% ròng trong 30 phút, vào ở báo giá tiếp theo. Mất chuỗi quan sát >40 giây: missing_gap, không tính thắng/thua. Mô hình nghiên cứu, không bảo đảm dự đoán đúng hoặc sinh lời.')
     st.caption('Mô hình: phí 0,05% mỗi chiều, bid/ask quan sát, trượt giá thêm 0,08% mỗi chiều, funding dự phòng mô hình (không khẳng định phí khớp/settlement thật). Giới hạn 2 vị thế, tổng phơi nhiễm 40%, khóa ngày 2,5%, khóa bảo toàn khi drawdown >=10%. Giá nhảy gap vẫn có thể lỗ vượt ngưỡng.')
