@@ -1,0 +1,80 @@
+import copy,json,tempfile,time,unittest
+from pathlib import Path
+import httpx
+from paper_survival import step,read_snapshot
+from test_paper_survival import q,features
+from paper_sync import publish,public_snapshot,decode,encode,PublicReader,SyncError,TAG,PREFIX,check_resume
+
+class TestSync(unittest.TestCase):
+    def setUp(self):
+        self.tmp=tempfile.TemporaryDirectory();self.path=Path(self.tmp.name)/'test.db';self.now=int(time.time())-30
+        self.release=None;self.calls=[]
+        step({'A':q(self.now)},{'A':features()},self.now,path=self.path,feed={'host':'PRIVATE-HOST','backup_error':'C:/secret-path','ws':True,'universe':500})
+        step({'A':q(self.now+2)},{'A':features()},self.now+2,path=self.path)
+        step({'A':q(self.now+10,104)},{'A':features()},self.now+10,path=self.path,feed={'host':'PRIVATE-HOST','backup_error':'C:/secret-path','ws':True,'universe':500})
+        self.snap=read_snapshot(self.path)
+    def tearDown(self):self.tmp.cleanup()
+    def handler(self,r):
+        self.calls.append(r.method)
+        if r.method=='GET':return httpx.Response(200,json=self.release) if self.release else httpx.Response(404)
+        data=json.loads(r.content)
+        if r.method=='POST':
+            self.release={'id':7,'tag_name':TAG,'draft':False,'prerelease':True,'body':data['body']}
+        elif r.method=='PATCH':self.release['body']=data['body']
+        else:raise AssertionError(r.method)
+        return httpx.Response(201 if r.method=='POST' else 200,json=self.release)
+    def client(self):return httpx.Client(transport=httpx.MockTransport(self.handler))
+    def test_create_update_public_reader(self):
+        with self.client() as c:
+            publish('test',self.snap,client=c)
+            step({}, {}, self.now+12,path=self.path)
+            snap=read_snapshot(self.path);publish('test',snap,client=c)
+            data,err=PublicReader().read(c,now=0)
+        self.assertIsNone(err);self.assertEqual(data['ts'],snap['ts']);self.assertEqual(data['account']['closed'],1)
+        self.assertEqual(self.calls,['GET','POST','GET','PATCH','GET'])
+    def test_public_privacy_and_nonreal_money(self):
+        data=public_snapshot(self.snap)
+        body=encode(data)
+        self.assertNotIn('PRIVATE-HOST',body);self.assertNotIn('secret-path',body);self.assertNotIn('github_pat_',body)
+        self.assertTrue(data['account']['feed']['backup_failed']);self.assertEqual(data['account']['initial'],100)
+        self.assertEqual(data['trades'][0]['net_usdt'],self.snap['trades'][0]['net_usdt'])
+    def test_reject_different_account_and_stale(self):
+        with self.client() as c:
+            publish('test',self.snap,client=c)
+            with self.assertRaises(SyncError):publish('test',self.snap,client=c)
+            modified=copy.deepcopy(self.snap);modified['ts']+=1;modified['account']['account_id']='f'*32
+            with self.assertRaises(SyncError):publish('test',modified,client=c)
+        self.assertNotIn('PATCH',self.calls)
+    def test_reader_keeps_last_data_and_backoff(self):
+        reader=PublicReader()
+        with self.client() as c:
+            publish('test',self.snap,client=c)
+            a,err=reader.read(c,now=0)
+            calls=len(self.calls);self.assertEqual(reader.read(c,now=10),(a,None));self.assertEqual(len(self.calls),calls)
+            self.release=None
+            b,err=reader.read(c,now=140)
+            self.assertEqual(a,b);self.assertTrue(err)
+    def test_unrelated_release_not_overwritten(self):
+        self.release={'id':7,'tag_name':TAG,'draft':False,'prerelease':True,'body':'not ours'}
+        with self.client() as c:
+            with self.assertRaises(SyncError):publish('test',self.snap,client=c)
+        self.assertEqual(self.calls,['GET'])
+    def test_resume_refuses_missing_account(self):
+        with self.client() as c:
+            publish("test",self.snap,client=c)
+            with self.assertRaises(SyncError):check_resume("test",None,c)
+            self.assertIsNone(check_resume("test",self.snap,c))
+    def test_regression_blocked(self):
+        with self.client() as c:
+            publish('test',self.snap,client=c)
+            d=copy.deepcopy(self.snap);d['ts']+=1;d['account']['closed']=0
+            with self.assertRaises(SyncError):publish('test',d,client=c)
+    def test_invalid_remote_data_rejected(self):
+        d=public_snapshot(self.snap);d['trades'][0]['net_usdt']='unknown'
+        with self.assertRaises(ValueError):decode({'tag_name':TAG,'prerelease':True,'draft':False,'body':encode(d)})
+    def test_reader_empty_not_fake_account(self):
+        with self.client() as c:
+            d,e=PublicReader().read(c,now=0)
+        self.assertIsNone(d);self.assertTrue(e)
+
+if __name__=='__main__':unittest.main()
