@@ -1,0 +1,235 @@
+"""Publish a bounded, explicitly public paper-only snapshot without Git commits.
+
+The single mutable GitHub prerelease is just a read cache, never a database or
+backup. Token stays on the posting machine; viewers require no credential.
+"""
+from __future__ import annotations
+import argparse, getpass, json, math, os, re, threading, time
+import httpx
+from paper_survival import MODEL, read_snapshot
+
+REPO='vcthuc-maker/coin'
+TAG='survival100-live-snapshot'
+API=f'https://api.github.com/repos/{REPO}/releases'
+BY_TAG=f'{API}/tags/{TAG}'
+PREFIX='<!-- survival100-public-snapshot-v1 -->\n'
+SERVICE='PrePump Survival100 Web Sync'
+INTERVAL=120
+READ_INTERVAL=130  # shared publicly unauthenticated cache, max ~28 calls/h per process
+MAX_BODY=58000
+ID_RE=re.compile(r'^[0-9a-f]{32}$')
+TOKEN_URL='https://github.com/settings/personal-access-tokens/new?name=Survival100-Web-Sync&target_name=vcthuc-maker&contents=write&expires_in=90'
+
+def fields(source, names):
+    return {k:source[k] for k in names.split() if k in source}
+def number(v):
+    return isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v)
+
+def public_snapshot(data, now=None):
+    """Allowlist only fields the remote UI needs. No arbitrary logs or host paths."""
+    a=data['account']
+    account=fields(a,'initial account_id cash equity equity_complete peak daily_lock halt halt_reason fees funding realized last_reason heartbeat closed wins')
+    if not ID_RE.fullmatch(str(account.get('account_id',''))):
+        raise ValueError('Account identity not initialized')
+    account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason') for c,p in a['positions'].items()}
+    account['candidates']=[]
+    for c in a.get('candidates',[])[:12]:
+        row=fields(c,'coin score reason')
+        row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r3 r5 r15')
+        row['calibration']=fields(c.get('calibration',{}),'n hits rate lower mean')
+        account['candidates'].append(row)
+    # Errors can contain system-specific paths and must not be uploaded.
+    f=a.get('feed',{})
+    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age')
+    account['feed']['backup_failed']=bool(f.get('backup_error'))
+    trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason') for p in data.get('trades',[])[:100]]
+    forecasts=[]
+    for f in data.get('forecasts',[])[:100]:
+        row=fields(f,'coin signal_ts score status return_pct paper_opened')
+        row['calibration']=fields(f.get('calibration',{}),'n')
+        forecasts.append(row)
+    # Preserve chronological range but bound publication. Always include final point.
+    curve=data.get('curve',[])
+    stride=max(1,math.ceil(len(curve)/180))
+    points=curve[::stride]
+    if curve and points[-1]!=curve[-1]:points.append(curve[-1])
+    points=[{'ts':p['ts'],'equity':round(p['equity'],6),'cash':round(p['cash'],6),'complete':p['complete']} for p in points]
+    return {'model':MODEL,'schema':1,'ts':data['ts'],'synced_at':int(time.time() if now is None else now),'account':account,'trades':trades,'forecasts':forecasts,'forecast_counts':data.get('forecast_counts',{}),'curve':points,'public_view':True}
+
+def validate(d):
+    if not isinstance(d,dict) or d.get('schema')!=1 or d.get('model')!=MODEL or not d.get('public_view'):raise ValueError('Invalid snapshot schema')
+    a=d.get('account')
+    if not isinstance(a,dict) or not ID_RE.fullmatch(str(a.get('account_id',''))):raise ValueError('Missing account identity')
+    if not all(number(d.get(k)) and d[k]>0 for k in ('ts','synced_at')) or d['ts']>d['synced_at']+60 or d['synced_at']>time.time()+300:raise ValueError('Invalid snapshot timestamps')
+    if a.get('initial')!=100 or not all(number(a.get(k)) for k in ('cash','equity','peak','realized','fees','funding','closed','wins')):raise ValueError('Invalid account totals')
+    if not isinstance(a.get('positions'),dict) or len(a['positions'])>2:raise ValueError('Invalid positions')
+    for p in a['positions'].values():
+        if not all(number(p.get(k)) for k in ('opened','entry','qty','notional','fee_in','funding_usdt','mark','mark_ts','score')):raise ValueError('Invalid position')
+    for k in ('trades','forecasts','curve'):
+        if not isinstance(d.get(k),list) or len(d[k])>200:raise ValueError('Invalid history')
+    for p in d['trades']:
+        if not isinstance(p.get('coin'),str) or not isinstance(p.get('exit_reason'),str) or not all(number(p.get(k)) for k in ('opened','closed_at','score','entry','exit','notional','net_usdt','net_pct','fee_in','fee_out','funding_usdt')):raise ValueError('Invalid trade')
+    for f in d['forecasts']:
+        if not isinstance(f.get('coin'),str) or not isinstance(f.get('status'),str) or not all(number(f.get(k)) for k in ('signal_ts','score')):raise ValueError('Invalid forecast')
+    for p in d['curve']:
+        if not all(number(p.get(k)) for k in ('ts','equity','cash')):raise ValueError('Invalid curve')
+    if not isinstance(a.get('candidates'),list) or not isinstance(a.get('feed'),dict) or not isinstance(d.get('forecast_counts'),dict):raise ValueError('Missing telemetry')
+    return d
+
+def encode(data):
+    # Trim older rows gradually if activity is heavy; account totals always cumulative.
+    for i in range(5):
+        body=PREFIX+json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False)
+        if len(body.encode('utf-8'))<=MAX_BODY:return body
+        data={**data,'trades':data['trades'][:max(10,len(data['trades'])//2)],'forecasts':data['forecasts'][:max(10,len(data['forecasts'])//2)],'curve':data['curve'][::2]}
+    raise ValueError('Snapshot exceeds publication cap')
+
+def decode(release):
+    if release.get('tag_name')!=TAG or release.get('draft') or not release.get('prerelease'):raise ValueError('Unexpected release type')
+    body=release.get('body') or ''
+    if not body.startswith(PREFIX) or len(body.encode('utf-8'))>MAX_BODY:raise ValueError('Not a valid Survival100 snapshot')
+    return validate(json.loads(body[len(PREFIX):]))
+
+def headers(token=None):
+    h={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','User-Agent':'Prepump-Survival100-v7'}
+    if token:h['Authorization']='Bearer '+token
+    return h
+
+class SyncError(RuntimeError):
+    def __init__(self,message,retry=INTERVAL):
+        super().__init__(message);self.retry=retry
+
+def _status(r):
+    if r.is_success:return
+    status=r.status_code
+    if status in (403,429):
+        try:retry=int(r.headers.get('retry-after','0'))
+        except ValueError:retry=0
+        try:
+            if r.headers.get('x-ratelimit-remaining')=='0':retry=max(retry,int(r.headers.get('x-ratelimit-reset','0'))-int(time.time()))
+        except ValueError:pass
+        raise SyncError('GitHub từ chối quyền hoặc giới hạn API (HTTP '+str(status)+')',max(300,retry))
+    raise SyncError('GitHub HTTP '+str(status),300 if status in (401,404,422) else INTERVAL)
+
+def publish(token,data,*,client=None,now=None):
+    if not token:raise SyncError('Chưa cấu hình token đồng bộ')
+    data=validate(public_snapshot(data,now))
+    body=encode(data)
+    owned=client is None
+    client=client or httpx.Client(headers=headers(token),timeout=15,follow_redirects=False)
+    try:
+        r=client.get(BY_TAG)
+        if r.status_code==404:
+            # A dedicated prerelease is created once, never replaces application code.
+            r=client.post(API,json={'tag_name':TAG,'target_commitish':'main','name':'Survival100 · Public simulation snapshot','body':body,'draft':False,'prerelease':True,'make_latest':'false','generate_release_notes':False})
+        else:
+            _status(r);old=r.json()
+            try:prior=decode(old)
+            except Exception:raise SyncError('Release đã tồn tại nhưng không đúng định dạng; không ghi đè',3600) from None
+            if prior['account']['account_id']!=data['account']['account_id']:raise SyncError('Khác tài khoản đã đồng bộ. Hãy dừng worker và khôi phục đúng bản sao lưu.',3600)
+            if prior['ts']>=data['ts']:raise SyncError('Snapshot cũ hoặc trùng; không ghi đè dữ liệu mới hơn.',INTERVAL)
+            if prior['account']['closed']>data['account']['closed']:raise SyncError('Số giao dịch đã đóng thấp hơn bản online; cần khôi phục bản mới nhất hoặc xác minh thủ công.',3600)
+            r=client.patch(f"{API}/{int(old['id'])}",json={'body':body,'make_latest':'false'})
+        _status(r)
+        # Validate returned release, including identity and exact snapshot heartbeat.
+        confirmed=decode(r.json())
+        if confirmed['ts']!=data['ts'] or confirmed['account']['account_id']!=data['account']['account_id']:raise SyncError('GitHub chưa xác nhận đúng snapshot')
+        return int(confirmed['synced_at'])
+    except httpx.HTTPError:raise SyncError('Không kết nối được GitHub; worker vẫn hoạt động cục bộ') from None
+    finally:
+        if owned:client.close()
+
+def check_resume(token,local,client=None):
+    """Fail closed on a known conflicting remote ledger; outage permits local work."""
+    owned=client is None
+    client=client or httpx.Client(headers=headers(token),timeout=5,follow_redirects=False)
+    try:
+        r=client.get(BY_TAG)
+        if r.status_code==404:return None
+        if not r.is_success:return 'Chưa xác minh được bản online; giữ dữ liệu cục bộ.'
+        try:prior=decode(r.json())
+        except Exception:raise SyncError('Bản online tồn tại nhưng không hợp lệ; không khởi động worker để tránh ghi đè.') from None
+        if not local or local['account'].get('account_id')!=prior['account']['account_id']:
+            raise SyncError('Bản online thuộc tài khoản khác hoặc thiếu DB. Khôi phục đúng backup trước khi chạy worker.')
+        if local['account']['closed']<prior['account']['closed']:
+            raise SyncError('Bản backup cũ hơn số giao dịch online. Cần bản backup mới nhất trước khi chạy tiếp.')
+        if local['ts']<prior['ts']:
+            p=prior['account'];l=local['account']
+            signature=lambda a:{c:(v['opened'],v['entry'],v['qty']) for c,v in a['positions'].items()}
+            if abs(p['cash']-l['cash'])>1e-7 or signature(p)!=signature(l):
+                raise SyncError('Tiền mặt/vị thế của backup khác bản online. Cần kiểm tra và khôi phục bản mới nhất.')
+        return None
+    except httpx.HTTPError:return 'Không xác minh được bản online; giữ dữ liệu cục bộ.'
+    finally:
+        if owned:client.close()
+
+def publish_latest(token):
+    snap=read_snapshot()
+    if not snap:raise SyncError('Chưa có dữ liệu tài khoản')
+    return publish(token,snap)
+
+def get_token():
+    token=os.environ.get('PAPER_SYNC_TOKEN','').strip()
+    if token:return token
+    if os.name!='nt':return None
+    try:
+        from keyring.backends.Windows import WinVaultKeyring
+        return WinVaultKeyring().get_password(SERVICE,REPO)
+    except Exception:return None
+
+def configure():
+    if os.name!='nt':raise SystemExit('Trên Linux/server, cấu hình biến môi trường bí mật PAPER_SYNC_TOKEN.')
+    from keyring.backends.Windows import WinVaultKeyring
+    print('CHI MO PHONG: So du va giao dich gia lap se hien cong khai tren website va GitHub. Khong gui file backup, hostname hay token.')
+    print('Tao fine-grained token tai:',TOKEN_URL)
+    print('Chon ONLY SELECT REPOSITORIES: coin, Contents: Read and write. Khong cap quyen khac.')
+    print('Khong gui token qua chat; chi nhap tai cua so nay.')
+    token=getpass.getpass('GitHub token (an khi nhap): ').strip()
+    if not token or not token.startswith('github_pat_'):raise SystemExit('Can fine-grained token github_pat_...')
+    try:
+        with httpx.Client(headers=headers(token),timeout=10,follow_redirects=False) as client:
+            r=client.get(f'https://api.github.com/repos/{REPO}');_status(r)
+            if r.json().get('full_name','').lower()!=REPO.lower() or r.json().get('private'):raise SyncError('Repo khong phai coin cong khai')
+            # Never claim a read check proves write permission.
+            WinVaultKeyring().set_password(SERVICE,REPO,token)
+    except Exception:raise SystemExit('Khong kiem tra/luu duoc token. Kiem tra quyen, mang va Windows Credential Manager.') from None
+    print('Da luu token trong Windows Credential Manager. Khoi dong lai worker; kiem tra trang thai dong bo. Quyen ghi se duoc xac nhan khi publish.')
+
+class PublicReader:
+    """Shared reader cache: preserve last good data on network errors, never synthesize balance."""
+    def __init__(self):
+        self.lock=threading.Lock();self.next=0;self.data=None;self.error=None
+    def read(self,client=None,now=None):
+        clock=time.monotonic() if now is None else now
+        with self.lock:
+            if clock<self.next:return self.data,self.error
+            self.next=clock+READ_INTERVAL
+            owned=client is None
+            client=client or httpx.Client(headers=headers(),timeout=5,follow_redirects=False)
+            try:
+                r=client.get(BY_TAG)
+                if r.status_code==404:
+                    self.error='Chưa có bản đồng bộ từ worker Windows.'
+                else:
+                    _status(r);d=decode(r.json())
+                    if self.data and (d['ts']<self.data['ts'] or d['account']['account_id']!=self.data['account']['account_id']):
+                        self.error='Bản đồng bộ không nhất quán; giữ bản gần nhất đã xác minh.'
+                    else:self.data=d;self.error=None
+            except SyncError as e:self.error=str(e);self.next=max(self.next,clock+e.retry)
+            except Exception:self.error='Không đọc được dữ liệu đồng bộ; giữ lại bản gần nhất nếu có.'
+            finally:
+                if owned:client.close()
+            return self.data,self.error
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser()
+    p.add_argument('action',choices=['configure','status','disable'])
+    a=p.parse_args()
+    if a.action=='configure':configure()
+    elif a.action=='status':print('Da cau hinh token' if get_token() else 'Chua cau hinh token')
+    else:
+        if os.name!='nt':raise SystemExit('Remove PAPER_SYNC_TOKEN from your server environment.')
+        from keyring.backends.Windows import WinVaultKeyring
+        try:WinVaultKeyring().delete_password(SERVICE,REPO)
+        except Exception:pass
+        print('Da yeu cau xoa token cuc bo. Khoi dong lai worker; ban cong khai cu khong tu bi xoa.')
