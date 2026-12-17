@@ -63,9 +63,21 @@ def le(v, x):
     return v is not None and v <= x
 
 
+# Heuristic exclusions only; never claim this is a verified asset-type registry.
+NON_CRYPTO = {'CL','GC','SI','NG','ES','NQ','YM','DXY','SPX','NVDA','NVIDIA','MU','TSLA','AAPL','MSFT',
+              'GOOGL','GOOG','AMZN','META','NFLX','AMD','INTC','COIN','MSTR','QQQ','SPY','SHELL','SOXS',
+              'SOXL','SKHYNIX','BABA','PLTR','HOOD','XOM','USO','SLV','GLD','SNDK','BITO'}
+
+
+def crypto_candidate(coin):
+    c=str(coin).upper().removesuffix('_USDT')
+    return bool(c) and c not in NON_CRYPTO and not c.endswith(('STOCK','ETF','INDEX')) and not c.startswith(('XAU','XAG','USOIL','UKOIL'))
+
+
 def compact(markets):
     out = {}
     for c, r in markets.items():
+        if not crypto_candidate(c): continue
         p = positive(r.get('price'))
         if p is None:
             continue
@@ -117,7 +129,7 @@ def _save(con, e):
 
 
 def _read_episodes(con, since):
-    return [json.loads(x[0]) for x in con.execute('SELECT payload FROM episodes WHERE start>=? ORDER BY start DESC', (since,))]
+    return [json.loads(x[0]) for x in con.execute('SELECT payload,coin FROM episodes WHERE start>=? ORDER BY start DESC', (since,)) if crypto_candidate(x[1])]
 
 
 def _references(con, now):
@@ -441,7 +453,7 @@ def restore_checkpoint(payload, now=None, *, path=None):
         added=0
         for e in payload.get('episodes',[]):
             if not isinstance(e,dict) or not all(k in e for k in ('id','coin','start','last','entry','peak','phase','metrics','outcomes','points','transitions')): continue
-            if not 0 <= now-e['last'] <= RETENTION or not positive(e['entry']): continue
+            if not crypto_candidate(e['coin']) or not 0 <= now-e['last'] <= RETENTION or not positive(e['entry']): continue
             existing=local.get(e['coin'])
             if existing and abs(existing['start']-e['start'])<WATCH_SECONDS:
                 if existing['id']==e['id'] and existing.get('last_source',existing.get('source'))=='background' and e['last']>existing['last']:
@@ -493,7 +505,7 @@ def background_once(markets, history=(), now=None, *, path=None, checkpoint=CHEC
     except (OSError,ValueError,TypeError): pass
     tick(markets,now,path=path,source='background',history_seed=history)
     keys=priority_coins(now,path=path,limit=max(0,max_candles-2))
-    pool=sorted(c for c in markets if c not in keys)
+    pool=sorted(c for c in markets if c not in keys and crypto_candidate(c))
     if pool:
         start=(now//300*2)%len(pool)
         keys += (pool[start:]+pool[:start])[:max(0,max_candles-len(keys))]
@@ -525,7 +537,7 @@ def main():
             tick(markets,now,source='worker')
             if now//60!=last_candle_minute and args.candles:
                 last_candle_minute=now//60
-                keys=priority_coins(now,limit=max(0,args.candles-2)); pool=sorted(c for c in markets if c not in keys)
+                keys=priority_coins(now,limit=max(0,args.candles-2)); pool=sorted(c for c in markets if c not in keys and crypto_candidate(c))
                 if pool:
                     start=(now//60*2)%len(pool); keys+=(pool[start:]+pool[:start])[:args.candles-len(keys)]
                 details={}
