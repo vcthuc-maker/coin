@@ -1,0 +1,7 @@
+FROM python:3.12-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY . .
+ENV PAPER_DB=/app/runtime/paper/account.sqlite3 PREPUMP_TRACKER_DB=/app/runtime/tracker/tracker.sqlite3 PAPER_SNAPSHOT=/app/runtime/paper/latest.json
+CMD ["python","paper_worker.py"]
