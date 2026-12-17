@@ -28,7 +28,7 @@ from validation_v3 import (
 
 st.set_page_config(page_title="Pre-Pump Scanner | 4 Exchanges", layout="wide")
 st.title("🔎 Pre-Pump Scanner — 4 sàn")
-st.caption("Binance • Bybit • OKX • MEXC | V5: nhật ký chu kỳ MEXC Futures. Chỉ dữ liệu công khai, không đặt lệnh.")
+st.caption("Binance • Bybit • OKX • MEXC | V7: nhật ký chu kỳ MEXC Futures và đồng bộ tài khoản giả lập Survival100. Không đặt lệnh thật.")
 _okx_lock = threading.Lock()
 _okx_last_request = [0.0]
 
