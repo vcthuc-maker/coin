@@ -9,6 +9,7 @@ import continuous_tracker as tracker
 import paper_survival as paper
 from paper_market import PublicMarket,StreamFeed,MAX_FOCUS
 from paper_backup import configured,make_backup,restore,NAME
+from paper_sync import get_token,publish_latest,check_resume,SyncError,INTERVAL
 
 LOG=logging.getLogger('survival100')
 
@@ -66,14 +67,18 @@ def run(once=False):
     stop=threading.Event()
     for sig in (signal.SIGINT,signal.SIGTERM):signal.signal(sig,lambda *_:stop.set())
     folder=configured()
+    sync_token=get_token()
     deadline=time.monotonic()+30
     with single_worker(paper.DB):
         if not paper.DB.exists() and folder and ((folder/NAME).exists() or (folder/'Survival100-previous.zip').exists()):
             result=restore(folder);LOG.info('Restored existing account backup: %s',result['ts'])
+        if sync_token:
+            warning=check_resume(sync_token,paper.read_snapshot())
+            if warning:LOG.warning(warning)
         market=PublicMarket();candclient=PublicMarket();stream=StreamFeed();stream.start()
-        hist=collections.deque(maxlen=100);candles={};focus=[];rest_due=0;focus_due=0;detail_due=0;last_hist=0;last_view=0;last_backup=0;backup_due=0;last_track=0;rest_task=None;bar_task=None;bar_key=None;bar_queue=[];err=None;last_backup_error=None
+        hist=collections.deque(maxlen=100);candles={};focus=[];rest_due=0;focus_due=0;detail_due=0;last_hist=0;last_view=0;last_backup=0;backup_due=0;last_track=0;rest_task=None;bar_task=None;bar_key=None;bar_queue=[];err=None;last_backup_error=None;sync_due=0;sync_task=None;last_sync=0;sync_error=None
         try:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as sync_pool:
                 while not stop.is_set():
                     now=int(time.time())
                     if rest_task and rest_task.done():
@@ -119,14 +124,22 @@ def run(once=False):
                     candidates=build_candidates(focus,markets,quotes,flows,candles,hist,now)
                     # If trades stream disconnected or no full snapshot, no new positions.
                     healthy=bool(markets and health['ws'] and len(hist)>=2 and market.meta_ts and now-market.meta_ts<7200)
-                    telemetry={**health,'rest_age':now-market.rest_ts if market.rest_ts else None,'rest_error':err,'universe':len(markets),'focus_coins':focus,'complete_features':len(candidates),'backup_folder_configured':bool(folder),'last_backup':last_backup or None,'backup_error':last_backup_error,'host':os.environ.get('COMPUTERNAME','local')}
+                    if sync_task is not None and sync_task.done():
+                        try:last_sync=sync_task.result();sync_error=None;LOG.info('Web snapshot synced')
+                        except SyncError as exc:sync_error=str(exc);sync_due=max(sync_due,now+exc.retry);LOG.warning('Web sync: %s',sync_error)
+                        except Exception:sync_error='Lỗi đồng bộ không xác định';sync_due=max(sync_due,now+300);LOG.warning('Web sync failed')
+                        sync_task=None
+                    telemetry={**health,'rest_age':now-market.rest_ts if market.rest_ts else None,'rest_error':err,'universe':len(markets),'focus_coins':focus,'complete_features':len(candidates),'backup_folder_configured':bool(folder),'last_backup':last_backup or None,'backup_error':last_backup_error,'host':os.environ.get('COMPUTERNAME','local'),'web_sync_enabled':bool(sync_token),'web_sync_last':last_sync or None,'web_sync_error':sync_error}
                     a=paper.step(quotes,candidates,now,feed=telemetry,allow_new=healthy)
                     if now-last_view>=15:
                         paper.write_snapshot(now=now);last_view=now;LOG.info('equity %.4f cash %.4f positions %s market %s flow %s',a['equity'],a['cash'],len(a['positions']),len(markets),len(flows))
                     if folder and now>=backup_due:
-                        backup_due=now+300
+                        backup_due=now+(INTERVAL if sync_token else 300)
                         try:make_backup(folder);last_backup=now;last_backup_error=None
                         except Exception as exc:last_backup_error=str(exc)[:180];LOG.warning('Backup: %s',last_backup_error)
+                    if sync_token and sync_task is None and now>=sync_due:
+                        sync_due=now+INTERVAL
+                        sync_task=sync_pool.submit(publish_latest,sync_token)
                     if once and (market.rest_ts or err or time.monotonic()>=deadline):break
                     stop.wait(2)
         finally:stream.close();market.close();candclient.close()
