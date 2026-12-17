@@ -6,9 +6,10 @@ import pandas as pd
 import streamlit as st
 import paper_survival as paper
 from paper_sync import PublicReader, TOKEN_URL
+from paper_cloudfile import CloudReader, source_url
 VN=ZoneInfo('Asia/Ho_Chi_Minh')
 DOWNLOAD='https://github.com/vcthuc-maker/coin/archive/refs/heads/main.zip'
-README='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_WEB_SYNC.md'
+README='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_ONEDRIVE.md'
 
 def stamp(t):return datetime.fromtimestamp(t,VN).strftime('%d/%m %H:%M:%S') if t else '—'
 
@@ -23,7 +24,13 @@ def local_active():
 def _github_reader():
     return PublicReader()
 
+@st.cache_resource
+def _cloud_reader(url):
+    return CloudReader(url)
+
 def _public_snapshot():
+    shared=source_url()
+    if shared:return _cloud_reader(shared).read()
     # Optional future always-on server; only user-configured HTTPS read endpoint.
     url=os.getenv('PAPER_SNAPSHOT_URL','')
     if not url.startswith('https://'):return _github_reader().read()
@@ -50,13 +57,17 @@ def render():
     if not data:
         st.warning('CHƯA NHẬN DỮ LIỆU GIAO DỊCH — chưa xác nhận worker đang chạy. Bảng quét coin bên dưới vẫn hoạt động.')
         if sync_message:st.caption(sync_message)
-        st.markdown('**Kích hoạt một lần trên máy Windows:** tải ZIP mới → SETUP_PAPER_WINDOWS.bat → ENABLE_PAPER_WEB_SYNC.bat → RUN_PAPER_WORKER.bat. Sau đó chỉ cần mở link website này. Không nhập token trên website hay gửi token qua chat.')
-        st.link_button('Tạo token đồng bộ GitHub (một lần)',TOKEN_URL)
+        st.markdown('**Không cần token GitHub:** tải ZIP mới → SETUP_PAPER_WINDOWS.bat → ENABLE_PAPER_ONEDRIVE_SYNC.bat → RUN_PAPER_WORKER.bat. Chia sẻ duy nhất tệp Survival100-public.json (ai có link, chỉ xem) và gửi link để kết nối website một lần.')
+        if not source_url():st.info('Chưa cấu hình link tệp cloud trên website. Khi đã có link chỉ xem, gửi link để kết nối.')
+        else:st.caption('Đã cấu hình nguồn cloud; chờ tải tệp hợp lệ.')
+        with st.expander('Đồng bộ qua GitHub (tùy chọn khi đã có token)'):
+            st.caption('Chạy ENABLE_PAPER_WEB_SYNC.bat; không nhập token trên website.')
+            st.link_button('Tạo token đồng bộ GitHub',TOKEN_URL)
         st.caption('Dữ liệu mô phỏng tóm tắt công khai; backup đầy đủ vẫn nằm trong tài khoản cloud riêng. Không có số dư/giao dịch giả được tạo ở website.')
         return
     a=data['account'];now=int(time.time());heartbeat=data.get('ts',0);age=now-heartbeat;fresh=0<=age<=(360 if remote else 45);feed=a.get('feed',{})
     if remote:
-        st.caption('Dữ liệu công khai từ máy chạy · tự làm mới khoảng 2 phút · bản online chỉ là tóm tắt, không phải sổ gốc.')
+        st.caption('Dữ liệu mô phỏng công khai từ máy chạy · tự làm mới khoảng 1–2 phút, có thể trễ do đồng bộ cloud · bản online chỉ là tóm tắt, không phải sổ gốc.')
         if data.get('synced_at'):st.caption('Đồng bộ lần cuối: '+stamp(data['synced_at'])+' VN')
         if sync_message:st.warning(sync_message)
     if fresh:
@@ -67,10 +78,10 @@ def render():
     elif fresh:st.warning('Worker có heartbeat nhưng dữ liệu WebSocket chưa ổn định. Chưa mở lệnh mới nếu dữ liệu không đạt.')
     if not remote:
         if feed.get('web_sync_enabled'):
-            if feed.get('web_sync_last'):st.caption('Đồng bộ lên web: '+stamp(feed['web_sync_last'])+' VN')
+            if feed.get('web_sync_last'):st.caption(('Đã ghi file cloud (chưa xác nhận đã tải lên): ' if feed.get('web_sync_method')=='cloudfile' else 'Đồng bộ lên web: ')+stamp(feed['web_sync_last'])+' VN')
             elif not feed.get('web_sync_error'):st.caption('Đang chờ lần gửi đầu tiên lên web.')
             if feed.get('web_sync_error'):st.warning('Đồng bộ web: '+feed['web_sync_error'])
-        else:st.info('Chưa bật đồng bộ website. Chạy ENABLE_PAPER_WEB_SYNC.bat và khởi động lại worker.')
+        else:st.info('Chưa bật đồng bộ website. Chạy ENABLE_PAPER_ONEDRIVE_SYNC.bat (không token) hoặc ENABLE_PAPER_WEB_SYNC.bat (GitHub token), rồi khởi động lại worker.')
     if not a.get('equity_complete'):st.warning('Có vị thế thiếu bid/ask mới. Equity là ước tính từ giá đã quan sát, không phải giá trị hiện hành.')
     if a.get('halt'):st.error(a.get('halt_reason') or 'Khóa bảo toàn vốn')
     elif a.get('daily_lock'):st.warning('Khóa mở vị thế trong ngày UTC; tiếp tục quản lý vị thế có giá mới.')
