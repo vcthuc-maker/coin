@@ -13,3 +13,6 @@ data/paper_survival/
 
 paper_public_file_config.json
 Survival100-public.json
+
+.portable-python/
+.venv_previous_*/
