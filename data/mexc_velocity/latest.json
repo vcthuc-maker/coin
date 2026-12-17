@@ -1,37 +1,47 @@
 {
-  "collected_at_utc": "2026-12-17T00:42:38+00:00",
-  "universe_size": 1066,
-  "history_intervals": 2,
+  "collected_at_utc": "2026-12-17T02:53:59+00:00",
+  "universe_size": 1068,
+  "history_intervals": 1,
   "rows": [
     {
-      "coin": "MOVR/USDT",
+      "coin": "NAIWA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.2122,
+      "giá": 0.001979,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 34.38,
-      "turnover 24H USDT": 2919436
-    },
-    {
-      "coin": "GEN/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03116,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 37.2,
-      "turnover 24H USDT": 132067
+      "24H %": 28.84,
+      "turnover 24H USDT": 129356
     },
     {
       "coin": "RT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 2.51e-05,
+      "giá": 2.305e-05,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 36.56,
-      "turnover 24H USDT": 104570
+      "24H %": 25.4,
+      "turnover 24H USDT": 105219
+    },
+    {
+      "coin": "KIMCHI/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.001046,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 31.4,
+      "turnover 24H USDT": 109743
+    },
+    {
+      "coin": "NOT/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.0004069,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 86.9,
+      "turnover 24H USDT": 624769
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
