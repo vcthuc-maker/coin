@@ -267,3 +267,10 @@ Bảng chính mới là nhật ký từng **chu kỳ quan sát**: phát hiện b
 - GitHub Actions hiện có gọi `mexc_top_gainers.py` theo lịch; V5 ghi checkpoint `data/mexc_top_gainers/tracker_v5.json` và lịch sử tham chiếu `tracker_v5_history.json` để bước commit hiện có lưu được. Quét nền kiểm tra tối đa 6 cặp nến/lượt, không tăng giới hạn các bộ quét khác. Lịch 5 phút có thể trễ hoặc bỏ lượt. Web nhập các chu kỳ nền không trùng, đánh dấu thời gian và giữ bằng chứng local nếu chu kỳ trùng. Hai nguồn không được ghép giả thành đường giá liên tục.
 - Chạy worker trên máy luôn bật / VPS, cùng đường dẫn SQLite với website chạy local: `python continuous_tracker.py --loop --interval 15 --candles 6`. Quét REST; không phải WebSocket. Streamlit chạy ở phiên khác cần dùng cùng DB trên cùng máy, hoặc cần triển khai database/API đồng bộ riêng. Nếu máy tắt/gián đoạn API, dữ liệu thiếu sẽ không được nội suy. Không tự động gửi lệnh hoặc tạo cảnh báo Telegram mới từ V5.
 - Kiểm thử trạng thái không cần mạng: `python -m unittest -v test_continuous_tracker`. Kiểm thử mô phỏng không chứng minh độ chính xác dự báo thực tế.
+
+## V6 — Survival100, worker độc lập và chuyển máy Windows
+
+- [Hướng dẫn cài, backup và khôi phục máy dự phòng](SURVIVAL100_WINDOWS.md).
+- Worker `paper_worker.py` chạy riêng, tài khoản mock $100 không đòn bẩy, không API đặt lệnh; dashboard `paper_dashboard.py` chỉ đọc. Tích hợp ticker, nến, OI/funding, bid/ask và giao dịch chủ động quan sát qua WS; ghi kiểm chứng dự báo tiến về phía trước.
+- Các tập lệnh Windows cài, chạy, đăng ký tự bật khi đăng nhập và restore từ bản sao ZIP đã kiểm tra SHA-256. Chọn thư mục cloud đồng bộ riêng, không commit dữ liệu tài khoản. Website công khai chỉ cung cấp link tải và hướng dẫn nếu chưa kết nối backend tài khoản riêng. Không chạy hai worker đồng thời.
+- Kiểm thử cục bộ: `python -m unittest -v test_paper_survival`. Kết quả kiểm thử không phải thành tích trading thực tế.
