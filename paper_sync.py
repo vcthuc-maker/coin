@@ -32,10 +32,12 @@ def public_snapshot(data, now=None):
     if not ID_RE.fullmatch(str(account.get('account_id',''))):
         raise ValueError('Account identity not initialized')
     account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason strategy strategy_version') for c,p in a['positions'].items()}
+    for c,p in a['positions'].items():
+        if p.get('exit_policy'):account['positions'][c]['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold')
     account['candidates']=[]
     for c in a.get('candidates',[])[:12]:
         row=fields(c,'coin score reason strategy')
-        row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r3 r5 r15 change24 dip_pct bounce_pct')
+        row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r1 r3 r5 r15 r60 atr_pct support_distance change24 dip_pct bounce_pct')
         row['calibration']=fields(c.get('calibration',{}),'n hits rate lower mean')
         account['candidates'].append(row)
     account['decisions']=[fields(r,'coin status reason score strategy change24 turnover r3 r5') for r in a.get('decisions',[])[:38]]
@@ -44,6 +46,11 @@ def public_snapshot(data, now=None):
     account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects')
     account['feed']['backup_failed']=bool(f.get('backup_error'))
     trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version') for p in data.get('trades',[])[:100]]
+    for row,p in zip(trades,data.get('trades',[])):
+        post=p.get('post_exit')
+        if post:
+            row['post_exit']=fields(post,'samples high_pct low_pct max_gap last_ts')
+            row['post_exit']['points']={str(m):fields(post['points'][str(m)],'ts exit_pct entry_pct') for m in (15,30,60,120) if str(m) in post.get('points',{})}
     forecasts=[]
     for f in data.get('forecasts',[])[:100]:
         row=fields(f,'coin signal_ts score status return_pct paper_opened strategy strategy_version entry_decision')
@@ -55,7 +62,7 @@ def public_snapshot(data, now=None):
     points=curve[::stride]
     if curve and points[-1]!=curve[-1]:points.append(curve[-1])
     points=[{'ts':p['ts'],'equity':round(p['equity'],6),'cash':round(p['cash'],6),'complete':p['complete']} for p in points]
-    return {'model':MODEL,'schema':1,'ts':data['ts'],'synced_at':int(time.time() if now is None else now),'account':account,'trades':trades,'forecasts':forecasts,'forecast_counts':data.get('forecast_counts',{}),'strategy_stats':data.get('strategy_stats',[]),'curve':points,'public_view':True}
+    return {'model':MODEL,'schema':1,'ts':data['ts'],'synced_at':int(time.time() if now is None else now),'account':account,'trades':trades,'forecasts':forecasts,'forecast_counts':data.get('forecast_counts',{}),'strategy_stats':sorted(data.get('strategy_stats',[]),key=lambda r:r.get('strategy_version',1),reverse=True)[:20],'curve':points,'public_view':True}
 
 def validate(d):
     if not isinstance(d,dict) or d.get('schema')!=1 or d.get('model')!=MODEL or not d.get('public_view'):raise ValueError('Invalid snapshot schema')
@@ -66,10 +73,17 @@ def validate(d):
     if not isinstance(a.get('positions'),dict) or len(a['positions'])>2:raise ValueError('Invalid positions')
     for p in a['positions'].values():
         if not all(number(p.get(k)) for k in ('opened','entry','qty','notional','fee_in','funding_usdt','mark','mark_ts','score')):raise ValueError('Invalid position')
+        ep=p.get('exit_policy')
+        if ep is not None and (not isinstance(ep,dict) or not all(number(ep.get(k)) for k in ('stop','base_hold','max_hold')) or not .012<=ep['stop']<=.020 or not 0<ep['base_hold']<=ep['max_hold']<=7200):raise ValueError('Invalid exit policy')
     for k in ('trades','forecasts','curve'):
         if not isinstance(d.get(k),list) or len(d[k])>200:raise ValueError('Invalid history')
     for p in d['trades']:
         if not isinstance(p.get('coin'),str) or not isinstance(p.get('exit_reason'),str) or not all(number(p.get(k)) for k in ('opened','closed_at','score','entry','exit','notional','net_usdt','net_pct','fee_in','fee_out','funding_usdt')):raise ValueError('Invalid trade')
+        post=p.get('post_exit')
+        if post is not None:
+            if not isinstance(post,dict) or not all(number(post.get(k)) for k in ('samples','high_pct','low_pct','max_gap','last_ts')):raise ValueError('Invalid post-exit observations')
+            pts=post.get('points')
+            if not isinstance(pts,dict) or any(k not in ('15','30','60','120') or not isinstance(v,dict) or not all(number(v.get(j)) for j in ('ts','exit_pct','entry_pct')) for k,v in pts.items()):raise ValueError('Invalid post-exit checkpoint')
     for f in d['forecasts']:
         if not isinstance(f.get('coin'),str) or not isinstance(f.get('status'),str) or not all(number(f.get(k)) for k in ('signal_ts','score')):raise ValueError('Invalid forecast')
     for p in d['curve']:
