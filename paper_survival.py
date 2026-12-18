@@ -10,7 +10,9 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parent
 DB=Path(os.environ.get('PAPER_DB',str(ROOT/'data'/'paper_survival'/'account.sqlite3')))
 SNAPSHOT=Path(os.environ.get('PAPER_SNAPSHOT',str(DB.parent/'latest.json')))
-MODEL='survival-v1'
+MODEL='survival-v1'  # persistence/export schema; do not reset existing accounts
+STRATEGY_VERSION=2
+STRATEGY_LABELS={'prepump':'Pre-pump','pump':'Tăng tốc','continuation':'Tiếp diễn','recovery':'Hồi phục'}
 START=100.0; FEE=.0005; SLIP=.0008; FUNDING_FLOOR_PER_HOUR=.00005
 STOP=.012; TARGET=.022; TRAIL=.009; ARM_TRAIL=.014
 HORIZON=1800; MAX_HOLD=2700; GAP_LIMIT=40; QUOTE_MAX_AGE=20
@@ -69,6 +71,7 @@ def connect(path=None):
         db.execute('CREATE INDEX IF NOT EXISTS forecasts_coin ON forecasts(coin,ts)')
         db.execute('CREATE TABLE IF NOT EXISTS trades (id TEXT PRIMARY KEY, ts INTEGER NOT NULL, payload TEXT NOT NULL)')
         db.execute('CREATE TABLE IF NOT EXISTS equity (ts INTEGER PRIMARY KEY, value REAL NOT NULL, cash REAL NOT NULL, complete INTEGER NOT NULL)')
+        db.execute('CREATE TABLE IF NOT EXISTS decision_log (ts INTEGER NOT NULL, coin TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(ts,coin))')
         db.commit();yield db;db.commit()
     except BaseException:db.rollback();raise
     finally:db.close()
@@ -82,30 +85,56 @@ def load_account(db):
 def save_account(db,a):db.execute('INSERT OR REPLACE INTO account VALUES (1,?)',(dumps(a),))
 def save_forecast(db,f):db.execute('INSERT OR REPLACE INTO forecasts VALUES (?,?,?,?,?)',(f['id'],f['coin'],f['signal_ts'],f['status'],dumps(f)))
 
-def score_candidate(x):
-    """Features must be observed and timestamped. No label uses future data.
-    Returns None if gates are incomplete. Rules are research hypotheses only.
-    """
+def evaluate_candidate(x):
+    """Four independently evaluated setups, one best setup per coin. Rules are
+    hypotheses for paper research, not calibrated probabilities."""
     required=('r3','r5','r15','rvol','volume5','base_width','distance','wick','buy_share','cvd_ratio','flow_usdt','flow_seconds','flow_trades','oi5','funding','btc5','change24','turnover','spread')
     v={k:n(x.get(k)) for k in required}
-    if any(v[k] is None for k in required):return None,'Thiếu dữ liệu trọng yếu'
-    if not x.get('candle_fresh') or not x.get('flow_fresh') or not x.get('quote_fresh'):return None,'Dữ liệu xác nhận cũ/gián đoạn'
-    if not (v['turnover']>=500000 and 0<=v['spread']<=.20 and v['flow_seconds']>=180 and v['flow_trades']>=20 and v['flow_usdt']>=1500):return None,'Thanh khoản/spread/độ phủ giao dịch chưa đạt'
-    if not (-8<=v['change24']<=15 and -.15<=v['r3']<=1.8 and .15<=v['r5']<=2.5 and 0<=v['r15']<=4 and v['distance']<=1.8 and v['wick']<.55 and v['btc5']>=-.65 and abs(v['funding'])<=.15): return None,'Giá tăng xa, bối cảnh giảm hoặc rủi ro funding'
-    if v['buy_share']<.54 or v['cvd_ratio']<.08 or v['oi5']<-.5 or v['rvol']<1.3:return None,'Lực mua/OI/RVOL chưa đồng thuận'
-    points=0;why=[]
-    for hit,w,name in [(v['rvol']>=1.6 and v['volume5']>=2000,20,'RVOL và GTGD 5M'),(v['buy_share']>=.58 and v['cvd_ratio']>=.16,20,'Mua chủ động/CVD'),(v['base_width']<=4 and -.8<=v['distance']<=1.5,15,'Nền giá/cản'),(v['r3']>=.25 and v['r5']>=.5 and v['r15']>=.5,15,'Động lượng 3/5/15M'),(v['oi5']>=.2,10,'OI tăng'),(v['btc5']>=0,10,'BTC không suy yếu'),(v['spread']<=.10 and v['turnover']>=1000000,10,'Thanh khoản')]:
-        if hit:points+=w;why.append(name)
-    return points,'; '.join(why) or 'Không đủ bằng chứng'
+    missing=[k for k in required if v[k] is None]
+    if missing:return None,None,'Thiếu: '+', '.join(missing)
+    if not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):return None,None,'Dữ liệu xác nhận cũ/gián đoạn'
+    checks=[(v['turnover']>=500000,'GTGD 24h < 500.000 USDT'),(0<=v['spread']<=.20,'Spread > 0,20% hoặc không hợp lệ'),
+            (v['flow_seconds']>=180,'Chưa đủ 180 giây dòng lệnh'),(v['flow_trades']>=20,'Ít hơn 20 giao dịch quan sát'),
+            (v['flow_usdt']>=1500,'GTGD dòng lệnh < 1.500 USDT'),(v['btc5']>=-.65,'BTC 5M giảm quá 0,65%'),
+            (abs(v['funding'])<=.15,'Funding vượt +/-0,15%'),(v['wick']<.55,'Râu nến trên quá dài'),
+            (v['buy_share']>=.54,'Mua chủ động < 54%'),(v['cvd_ratio']>=.08,'CVD ratio < 8%'),
+            (v['oi5']>=-.5,'OI 5M giảm quá 0,5%'),(v['rvol']>=1.3,'RVOL 5M < 1,3')]
+    failed=[why for ok,why in checks if not ok]
+    if failed:return None,None,'; '.join(failed)
+    dip,bounce=n(x.get('dip_pct')),n(x.get('bounce_pct'))
+    setups={
+        'prepump':(-8<=v['change24']<=15 and -.15<=v['r3']<=1.8 and .15<=v['r5']<=2.5 and 0<=v['r15']<=4 and -1.5<=v['distance']<=1.8,
+                   v['base_width']<=4 and -.8<=v['distance']<=1.5, v['r3']>=.25 and v['r5']>=.5 and v['r15']>=.5),
+        'pump':(-8<=v['change24'] and .35<=v['r3']<=3.2 and .65<=v['r5']<=5 and .5<=v['r15']<=10 and -.8<=v['distance']<=4 and v['rvol']>=1.8 and v['buy_share']>=.58,
+                v['base_width']<=6 and 0<=v['distance']<=3, v['r3']>=.7 and v['r5']>=1 and v['r15']>=1.5),
+        'continuation':(v['change24']>=10 and .05<=v['r3']<=2 and .15<=v['r5']<=3 and .5<=v['r15']<=6 and -1.2<=v['distance']<=2.8,
+                        v['base_width']<=6 and -.8<=v['distance']<=2.2, v['r3']>=.2 and v['r5']>=.4 and v['r15']>=1),
+        'recovery':(v['change24']>=5 and dip is not None and bounce is not None and -4<=dip<=-.5 and .3<=bounce<=2.5 and .1<=v['r3']<=1.8 and -.75<=v['r5']<=2.5 and 0<=v['r15']<=6 and -2<=v['distance']<=1.8,
+                    dip is not None and bounce is not None and -3<=dip<=-.6 and .5<=bounce<=2, v['r3']>=.3 and v['r5']>=0 and v['r15']>=.5),
+    }
+    choices=[]
+    for key,(eligible,structure,momentum) in setups.items():
+        if not eligible:continue
+        points=0;why=[]
+        for hit,w,name in [(v['rvol']>=1.6 and v['volume5']>=2000,20,'RVOL/GTGD 5M'),(v['buy_share']>=.58 and v['cvd_ratio']>=.16,20,'Mua chủ động/CVD'),(structure,15,'Cấu trúc '+STRATEGY_LABELS[key]),(momentum,15,'Động lượng'),(v['oi5']>=.2,10,'OI tăng'),(v['btc5']>=0,10,'BTC ổn định'),(v['spread']<=.10 and v['turnover']>=1000000,10,'Thanh khoản')]:
+            if hit:points+=w;why.append(name)
+        choices.append((points,key,'; '.join(why) or 'Không đủ bằng chứng'))
+    # Prefer the first setup on ties. Only this selected setup is forward-tested;
+    # never count the same coin as four independent winning observations.
+    if not choices:return None,None,'Không đạt cấu trúc 4 nhóm (3/5/15M, khoảng cách cản, hoặc nhịp hồi)'
+    return max(choices,key=lambda r:r[0])
+
+def score_candidate(x):
+    score,_,reason=evaluate_candidate(x)
+    return score,reason
 
 def band(score):return '90+' if score>=90 else '80-89' if score>=80 else '70-79' if score>=70 else '<70'
 
-def calibration(db,score,now):
-    # Only completed independent forecasts and strictly prior outcomes, no current labels.
+def calibration(db,score,now,strategy='prepump'):
     outcomes=[]
     for (raw,) in db.execute("SELECT payload FROM forecasts WHERE status IN ('target','stop','timeout') AND ts>=? ORDER BY ts DESC LIMIT 1500",(now-30*86400,)):
         f=json.loads(raw)
-        if f.get('model')==MODEL and f.get('completed_at',now)<now and band(f['score'])==band(score) and n(f.get('return_pct')) is not None:outcomes.append(f)
+        if f.get('model')==MODEL and f.get('strategy_version')==STRATEGY_VERSION and f.get('strategy')==strategy and f.get('completed_at',now)<now and band(f['score'])==band(score) and n(f.get('return_pct')) is not None:outcomes.append(f)
     count=len(outcomes);wins=sum(f['status']=='target' for f in outcomes);mean=sum(f['return_pct'] for f in outcomes)/count if count else None
     if count:
         p=wins/count;z=1.96;d=1+z*z/count;lower=(p+z*z/(2*count)-z*math.sqrt(p*(1-p)/count+z*z/(4*count*count)))/d
@@ -114,8 +143,7 @@ def calibration(db,score,now):
 
 def permission(score,cal):
     if score<80:return None
-    if cal['n']<MIN_CAL:return 'Tập thử rủi ro thấp' if score>=90 else None
-    # Lower bound above conservative 40% and positive realized forward mean.
+    if cal['n']<MIN_CAL:return 'Tập thử rủi ro thấp' if score>=85 else None
     if cal['lower'] is not None and cal['lower']>.40 and cal['mean']>.15:return 'Đã qua ngưỡng kiểm chứng nội bộ'
     return None
 
@@ -163,7 +191,7 @@ def open_pos(a,f,q,now):
     made=size_position(a,q,f['mode'])
     if not made:return False
     qty,value,fee,contracts=made;a['cash']-=value+fee;a['fees']+=fee
-    a['positions'][f['coin']]={'id':f['id'],'coin':f['coin'],'opened':now,'entry':price_in(q),'qty':qty,'notional':value,'fee_in':fee,'contracts':contracts,'funding_usdt':0.,'fund_rate':debit_rate(q),'last_ts':q['ts'],'mark':price_out(q),'mark_ts':q['ts'],'peak_net':-1.,'mode':f['mode'],'score':f['score'],'reason':f['reason'],'gap':0}
+    a['positions'][f['coin']]={'id':f['id'],'coin':f['coin'],'opened':now,'entry':price_in(q),'qty':qty,'notional':value,'fee_in':fee,'contracts':contracts,'funding_usdt':0.,'fund_rate':debit_rate(q),'last_ts':q['ts'],'mark':price_out(q),'mark_ts':q['ts'],'peak_net':-1.,'mode':f['mode'],'score':f['score'],'reason':f['reason'],'strategy':f.get('strategy','legacy'),'strategy_version':f.get('strategy_version',1),'gap':0}
     a['last_reason']='Mở vị thế giả lập '+f['coin'];return True
 
 
@@ -177,7 +205,7 @@ def close_pos(db,a,coin,p,q,now,reason):
     del a['positions'][coin];a['last_reason']=f'Đóng giả lập {coin}: {reason}'
 
 
-def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True):
+def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=None):
     now=int(time.time() if now is None else now)
     with connect(path) as db:
         db.execute('BEGIN IMMEDIATE');a=load_account(db)
@@ -201,13 +229,14 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True):
             q=quote(quotes.get(f['coin']),now)
             if f['status']=='queued':
                 if now-f['signal_ts']>QUOTE_MAX_AGE:
-                    f['status']='missed_entry';f['completed_at']=now
+                    f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Không có báo giá tiếp theo trong 20 giây'
                 elif q and q['ts']>f['signal_quote_ts']:
                     if q['spread']>.20 or abs(ret(price_in(q),f['signal_price']) or 0)>.45:
-                        f['status']='missed_entry';f['completed_at']=now
+                        f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Spread/giá lệch vượt giới hạn vào lệnh'
                     else:
                         f.update(status='open',entry=price_in(q),entry_ts=q['ts'],last_ts=q['ts'],qty=1.,notional=price_in(q),fee_in=price_in(q)*FEE,funding_usdt=0.,fund_rate=debit_rate(q),max_gap=0)
                         f['paper_opened']=bool(allow_new and open_pos(a,f,q,now))
+                        f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
                         mark(a,quotes,now)
                 save_forecast(db,f);continue
             if not q or q['ts']<=f['last_ts']:
@@ -219,23 +248,37 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True):
             if status:f.update(status=status,completed_at=now,return_pct=v*100)
             save_forecast(db,f)
         mark(a,quotes,now)
-        # Record shadow forecasts for both entered and rejected candidates; calibrated only on prior completed observations.
-        available=MAX_PENDING-db.execute("SELECT COUNT(*) FROM forecasts WHERE status IN ('queued','open')").fetchone()[0]
-        ranked=[]
+        # Record auditable decisions for monitored coins, with bounded history.
+        pending_count=db.execute("SELECT COUNT(*) FROM forecasts WHERE status IN ('queued','open')").fetchone()[0]
+        available=max(0,MAX_PENDING-pending_count);ranked=[]
+        decisions={x['coin']:dict(x) for x in (watch or []) if isinstance(x.get('coin'),str)}
         for coin,x in candidates.items():
             q=quote(quotes.get(coin),now)
-            if not q:continue
-            score,why=score_candidate(x)
-            if score is not None and score>=70:ranked.append((score,coin,why,q,x))
+            score,strategy,why=evaluate_candidate(x) if q else (None,None,'Thiếu báo giá bid/ask mới')
+            d=decisions.setdefault(coin,{'coin':coin});d.update(score=score,strategy=strategy,reason=why,status='Không đạt' if score is None or score<70 else 'Có tín hiệu')
+            if score is not None and score>=70 and q:ranked.append((score,coin,why,q,x,strategy))
         ranked.sort(key=lambda r:(-r[0],r[1]))
-        a['candidates']=[{'coin':coin,'score':score,'reason':why,'features':{k:n(v) for k,v in x.items() if isinstance(v,(float,int)) and not isinstance(v,bool)},'calibration':calibration(db,score,now)} for score,coin,why,q,x in ranked[:12]]
-        if allow_new:
-            for score,coin,why,q,x in ranked:
-                if available<=0:break
-                if db.execute('SELECT 1 FROM forecasts WHERE coin=? AND ts>=? LIMIT 1',(coin,now-HORIZON)).fetchone():continue
-                cal=calibration(db,score,now);mode=permission(score,cal)
-                f={'id':f'{coin}:{now}','model':MODEL,'coin':coin,'signal_ts':now,'signal_quote_ts':q['ts'],'signal_price':price_in(q),'score':score,'reason':why,'calibration':cal,'mode':mode,'status':'queued','paper_opened':False}
+        a['candidates']=[]
+        for score,coin,why,q,x,strategy in ranked:
+            cal=calibration(db,score,now,strategy);mode=permission(score,cal)
+            if len(a['candidates'])<12:a['candidates'].append({'coin':coin,'score':score,'strategy':strategy,'reason':why,'features':{k:n(v) for k,v in x.items() if isinstance(v,(float,int)) and not isinstance(v,bool)},'calibration':cal})
+            d=decisions[coin]
+            if coin in a['positions']:d.update(status='Đang giữ vị thế')
+            elif not allow_new:d.update(status='Khóa dữ liệu')
+            elif db.execute('SELECT 1 FROM forecasts WHERE coin=? AND ts>=? LIMIT 1',(coin,now-HORIZON)).fetchone():d.update(status='Đang kiểm chứng / cooldown')
+            elif available<=0:d.update(status='Đủ số tín hiệu đang kiểm chứng')
+            else:
+                f={'id':f'{coin}:{now}','model':MODEL,'strategy':strategy,'strategy_version':STRATEGY_VERSION,'signal_ts':now,'coin':coin,'signal_quote_ts':q['ts'],'signal_price':price_in(q),'score':score,'reason':why,'calibration':cal,'mode':mode,'status':'queued','paper_opened':False,'entry_decision':'Chờ báo giá mới'}
                 save_forecast(db,f);available-=1
+                d.update(status='Chờ giá để thử lệnh' if mode and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+(' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
+        a['strategy_version']=STRATEGY_VERSION
+        a['decisions']=list(decisions.values())[:48]
+        # Save one bounded decision snapshot each five minutes, local only.
+        if now-a.get('last_decision_log',0)>=300:
+            db.executemany('INSERT OR REPLACE INTO decision_log VALUES (?,?,?)',[(now,d['coin'],dumps(d)) for d in a['decisions']])
+            db.execute('DELETE FROM decision_log WHERE ts<?',(now-7*86400,))
+            db.execute('DELETE FROM decision_log WHERE rowid NOT IN (SELECT rowid FROM decision_log ORDER BY ts DESC,rowid DESC LIMIT 10000)')
+            a['last_decision_log']=now
         if now-a['last_equity']>=60:
             db.execute('INSERT OR REPLACE INTO equity VALUES (?,?,?,?)',(now,a['equity'],a['cash'],int(a['equity_complete'])));a['last_equity']=now
         if a['halt']:a['last_reason']=a['halt_reason']
@@ -257,7 +300,12 @@ def read_snapshot(path=None,now=None):
         forecasts=[json.loads(x[0]) for x in db.execute('SELECT payload FROM forecasts ORDER BY ts DESC LIMIT 150')]
         metrics=dict(db.execute('SELECT status,COUNT(*) FROM forecasts GROUP BY status').fetchall())
         curve=[{'ts':t,'equity':v,'cash':c,'complete':bool(ok)} for t,v,c,ok in db.execute('SELECT ts,value,cash,complete FROM equity WHERE ts>=? ORDER BY ts',(now-7*86400,))]
-        return {'model':MODEL,'ts':a['heartbeat'],'account':a,'trades':trades,'forecasts':forecasts,'forecast_counts':metrics,'curve':curve}
+        # Versioned strategy counts keep old experiments separate from new ones.
+        strategy_stats={}
+        for key,status,count in db.execute("SELECT COALESCE(json_extract(payload,'$.strategy'),'legacy'),status,COUNT(*) FROM forecasts GROUP BY 1,2"):
+            row=strategy_stats.setdefault(key,{'strategy':key});row[status]=count
+        audit=[{'ts':t,**json.loads(raw)} for t,raw in db.execute('SELECT ts,payload FROM decision_log ORDER BY ts DESC,rowid DESC LIMIT 150')]
+        return {'model':MODEL,'ts':a['heartbeat'],'account':a,'trades':trades,'forecasts':forecasts,'forecast_counts':metrics,'curve':curve,'decision_log':audit,'strategy_stats':list(strategy_stats.values())}
 
 
 def pending_coins(path=None):
