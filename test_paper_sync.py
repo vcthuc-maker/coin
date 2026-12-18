@@ -41,10 +41,17 @@ class TestSync(unittest.TestCase):
     def test_decisions_public_allowlist_and_version(self):
         self.snap['account']['decisions']=[{'coin':'O','score':85,'strategy':'pump','status':'Chờ giá','reason':'Dữ liệu mới','host':'DO-NOT-SHARE'}]
         d=public_snapshot(self.snap)
-        self.assertEqual(d['account']['strategy_version'],4)
+        self.assertEqual(d['account']['strategy_version'],5)
         self.assertEqual(d['account']['decisions'][0]['strategy'],'pump')
         self.assertNotIn('DO-NOT-SHARE',encode(d))
         self.assertEqual(decode({'tag_name':TAG,'prerelease':True,'draft':False,'body':encode(d)})['account']['decisions'][0]['coin'],'O')
+    def test_post_exit_public_fields_and_strategy_policy(self):
+        p=self.snap['trades'][0]['post_exit'];p['points']={'15':{'ts':self.now+900,'exit_pct':1.2,'entry_pct':3.5,'private':'DO-NOT-SHARE'}}
+        p['samples']=1;p['private']='DO-NOT-SHARE'
+        d=public_snapshot(self.snap);body=encode(d)
+        self.assertNotIn('DO-NOT-SHARE',body)
+        result=decode({'tag_name':TAG,'prerelease':True,'draft':False,'body':body})
+        self.assertAlmostEqual(result['trades'][0]['post_exit']['points']['15']['exit_pct'],1.2)
     def test_reject_different_account_and_stale(self):
         with self.client() as c:
             publish('test',self.snap,client=c)

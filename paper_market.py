@@ -103,7 +103,10 @@ def candle_features(raw,now,*,explain=False):
     d={str(k)+'m':(c[4]/rows[-1-k][4]-1)*100 for k in (1,3,5,15,30,60)}
     for k in (1,5,15):
         avg=sum(r[5] for r in rows[:-k])/len(rows[:-k])*k;d[f'rvol{k}m']=sum(r[5] for r in rows[-k:])/avg if avg>0 else None
-    return {**d,'closed_ts':c[0]+60,'base_width':(high/low-1)*100,'distance':(c[4]/high-1)*100,'rvol':vol/baseline,'volume5m':vol,'held':sum(r[4]>=high for r in rows[-3:]),'wick':(c[2]-max(c[1],c[4]))/max(c[2]-c[3],c[4]*1e-9),'close_price':c[4],'base_high':high,'base_low':low,'recent_high':max(r[2] for r in rows[-15:]),'recent_low':min(r[3] for r in rows[-5:]),'ema_expanding':False}
+    # True range on the last 14 CLOSED one-minute bars; no intrabar hindsight.
+    atr=sum(max(row[2]-row[3],abs(row[2]-prev[4]),abs(row[3]-prev[4]))
+            for prev,row in zip(rows[-15:-1],rows[-14:]))/14
+    return {**d,'atr_pct':atr/c[4]*100,'closed_ts':c[0]+60,'base_width':(high/low-1)*100,'distance':(c[4]/high-1)*100,'rvol':vol/baseline,'volume5m':vol,'held':sum(r[4]>=high for r in rows[-3:]),'wick':(c[2]-max(c[1],c[4]))/max(c[2]-c[3],c[4]*1e-9),'close_price':c[4],'base_high':high,'base_low':low,'recent_high':max(r[2] for r in rows[-15:]),'recent_low':min(r[3] for r in rows[-5:]),'ema_expanding':False}
 
 
 class FlowBuffer:
