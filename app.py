@@ -13,6 +13,7 @@ from accuracy import replay, metrics, breakdown
 from market_flow import run_samples
 from flow_history import read_archive, summarize_flow, historic_coverage
 from signal_core import signal as score_signal_core
+from dump_scanner import assess_dump, select_universe, aggregate_dump
 from signal_archive import load_signals, tracking_table
 from confirmation import confirmation_table
 from simple_view import three_state_view, DOWN, RECOVER, BREAK
@@ -26,9 +27,9 @@ from validation_v3 import (
     collect_events, temporal_split, report_rows, report_groups, evaluate, summarize,
 )
 
-st.set_page_config(page_title="Pre-Pump Scanner | 4 Exchanges", layout="wide")
-st.title("🔎 Pre-Pump Scanner — 4 sàn")
-st.caption("Binance • Bybit • OKX • MEXC | V9.4: Survival100 bám xu hướng và dòng mua, theo dõi sau đóng, GTGD mô phỏng tối thiểu 100.000 USDT/24h; đồng bộ OneDrive/Google Drive hoặc GitHub. Không đặt lệnh thật.")
+st.set_page_config(page_title="Pre-Pump & Dump Scanner | 4 Exchanges", layout="wide")
+st.title("🔎 Pre-Pump & Dump Scanner — 4 sàn")
+st.caption("Binance • Bybit • OKX • MEXC | V9.5: Survival100 LONG/SHORT, bám xu hướng và dòng mua/bán, theo dõi sau đóng, GTGD mô phỏng tối thiểu 100.000 USDT/24h; đồng bộ OneDrive/Google Drive hoặc GitHub. Không đặt lệnh thật.")
 _okx_lock = threading.Lock()
 _okx_last_request = [0.0]
 
@@ -96,7 +97,7 @@ def find_markets(ex):
         for r in raw:
             sym = r.get("symbol", "")
             if sym.endswith("USDT") and "_" not in sym:
-                rows.append((sym[:-4], sym, number(r.get("lastPrice")), number(r.get("quoteVolume"))))
+                rows.append((sym[:-4], sym, number(r.get("lastPrice")), number(r.get("quoteVolume")), number(r.get("priceChangePercent"))))
     elif ex == "bybit":
         # Pagination: each page has up to 1000 symbols.
         cursor = None
@@ -108,7 +109,7 @@ def find_markets(ex):
             for r in data.get("list", []):
                 sym = r.get("symbol", "")
                 if sym.endswith("USDT"):
-                    rows.append((sym[:-4], sym, number(r.get("lastPrice")), number(r.get("turnover24h"))))
+                    rows.append((sym[:-4], sym, number(r.get("lastPrice")), number(r.get("turnover24h")), 100*number(r.get("price24hPcnt"))))
             nxt = data.get("nextPageCursor")
             if not nxt or nxt == cursor:
                 break
@@ -119,7 +120,7 @@ def find_markets(ex):
             sym = r.get("instId", "")
             if sym.endswith("-USDT-SWAP"):
                 px = number(r.get("last"))
-                rows.append((sym.split("-")[0], sym, px, number(r.get("volCcy24h")) * px))
+                rows.append((sym.split("-")[0], sym, px, number(r.get("volCcy24h")) * px, 100*(px/number(r.get("open24h"))-1) if number(r.get("open24h"))>0 else np.nan))
     else:
         # MEXC ticker can include delisted, paused or non-kline-enabled contracts.
         # Fetch contract metadata ONCE per scan, not once per symbol.
@@ -131,7 +132,7 @@ def find_markets(ex):
         for r in raw if isinstance(raw, list) else [raw]:
             sym = r.get("symbol", "")
             if sym.endswith("_USDT") and sym in allowed:
-                rows.append((sym[:-5], sym, number(r.get("lastPrice")), number(r.get("amount24"))))
+                rows.append((sym[:-5], sym, number(r.get("lastPrice")), number(r.get("amount24")), 100*number(r.get("riseFallRate"))))
     return [r for r in rows if r[0] and r[0].upper() not in EXACT_EXCLUDE
             and not any(x in r[0].upper() for x in EXCLUDE)
             and np.isfinite(r[2]) and r[2] > 0 and np.isfinite(r[3])]
@@ -213,14 +214,21 @@ def signal(ex, base, native, price, turnover, candles=None):
     df = history(ex, native) if candles is None else candles
     return score_signal_core(ex, base, native, price, turnover, candles=df)
 
+def directional_signal(ex,base,native,price,turnover):
+    df=history(ex,native)
+    result=signal(ex,base,native,price,turnover,candles=df)
+    if result is not None:
+        dump=assess_dump(df,int(time.time()*1000))
+        result.update(dump or {'Dump trạng thái':'THIẾU DỮ LIỆU','Dump Score /100':None})
+    return result
+
 def scan(selected, top, min_turnover):
     jobs, errors = [], []
     status = {ex: "Chưa quét" for ex in selected}
     for ex in selected:
         try:
-            choices = sorted((m for m in find_markets(ex) if m[3] >= min_turnover),
-                             key=lambda r: r[3], reverse=True)[:top]
-            jobs.extend((ex, *m) for m in choices)
+            choices = select_universe([m for m in find_markets(ex) if m[3]>=min_turnover],top)
+            jobs.extend((ex, *m[:4]) for m in choices)
             status[ex] = f"Đã lấy danh sách ({len(choices)} hợp đồng)"
         except Exception as exc:
             status[ex] = "KHÔNG truy cập được dữ liệu"
@@ -228,7 +236,7 @@ def scan(selected, top, min_turnover):
     results = []
     skipped = {ex: 0 for ex in selected}
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        futures = {pool.submit(signal, *j): j for j in jobs}
+        futures = {pool.submit(directional_signal, *j): j for j in jobs}
         for fut in concurrent.futures.as_completed(futures):
             try:
                 v = fut.result()
@@ -334,7 +342,8 @@ def aggregate_coin_signals(frame):
 with st.sidebar:
     st.header("Cấu hình quét")
     selected = st.multiselect("Sàn", list(BASE), default=list(BASE))
-    top = st.slider("Hợp đồng mỗi sàn", 5, 60, 15, 5)
+    top = st.slider("Hợp đồng thanh khoản cao mỗi sàn", 5, 60, 15, 5)
+    st.caption("Quét thêm tối đa 50% số hợp đồng giảm 24H; giữ nguyên mẫu thanh khoản cao.")
     minimum = st.number_input("Turnover 24h tối thiểu (USDT)", min_value=0,
                               value=10_000_000, step=1_000_000)
     threshold = st.slider("Điểm tối thiểu (/100)", 0, 100, 50, 5)
@@ -1166,6 +1175,22 @@ def _render_mexc_live():
         st.divider()
 
 
+st.subheader("🔴 PRE-DUMP / BREAKDOWN / PANIC SELL — 4 sàn")
+st.caption("Quét nến 1H đã đóng, khối lượng nến giảm là proxy (không phải CVD). PANIC SELL chỉ cảnh báo, không mở SHORT đuổi. Điểm Dump là giả thuyết, không phải xác suất.")
+if "frame" in st.session_state:
+    dump=aggregate_dump(st.session_state["frame"])
+    if dump.empty:st.info("Chưa có cảnh báo giảm từ dữ liệu đã quét; kiểm tra lại trạng thái API hoặc quét mới.")
+    else:
+        c1,c2,c3=st.columns(3)
+        c1.metric("Pre-dump",int((dump['Trạng thái']=='PRE-DUMP').sum()))
+        c2.metric("Breakdown",int((dump['Trạng thái']=='BREAKDOWN').sum()))
+        c3.metric("Panic Sell",int((dump['Trạng thái']=='PANIC SELL').sum()))
+        selected_dump=st.radio("Nhóm giảm",["Tất cả","PRE-DUMP","BREAKDOWN","PANIC SELL"],horizontal=True,key="dump_kind")
+        display=dump[(dump['Dump Score /100']>=threshold)|(dump['Trạng thái']=='PANIC SELL')]
+        if selected_dump!="Tất cả":display=display[display['Trạng thái']==selected_dump]
+        st.dataframe(display,hide_index=True,use_container_width=True)
+        st.download_button("Tải CSV Dump Scanner",display.to_csv(index=False).encode("utf-8-sig"),"dump_scanner.csv","text/csv")
+else:st.info("Nhấn QUÉT NGAY để nhận bảng LONG và cảnh báo giảm.")
 _render_market_guard()
 _render_mexc_live()
 
@@ -1581,3 +1606,4 @@ if "frame" in st.session_state:
                 st.code("\n".join(errors[:60]))
 else:
     st.write("Chọn cấu hình và nhấn **QUÉT NGAY** để lấy dữ liệu thực từ bốn sàn.")
+

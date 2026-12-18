@@ -1,7 +1,7 @@
 import copy,json,tempfile,time,unittest
 from pathlib import Path
 import httpx
-from paper_survival import step,read_snapshot
+from paper_survival import step,read_snapshot,STRATEGY_VERSION
 from test_paper_survival import q,features
 from paper_sync import publish,public_snapshot,decode,encode,PublicReader,SyncError,TAG,PREFIX,check_resume
 
@@ -43,7 +43,7 @@ class TestSync(unittest.TestCase):
     def test_decisions_public_allowlist_and_version(self):
         self.snap['account']['decisions']=[{'coin':'O','score':85,'strategy':'pump','status':'Chờ giá','reason':'Dữ liệu mới','host':'DO-NOT-SHARE'}]
         d=public_snapshot(self.snap)
-        self.assertEqual(d['account']['strategy_version'],6)
+        self.assertEqual(d['account']['strategy_version'],STRATEGY_VERSION)
         self.assertEqual(d['account']['decisions'][0]['strategy'],'pump')
         self.assertNotIn('DO-NOT-SHARE',encode(d))
         self.assertEqual(decode({'tag_name':TAG,'prerelease':True,'draft':False,'body':encode(d)})['account']['decisions'][0]['coin'],'O')
@@ -94,3 +94,4 @@ class TestSync(unittest.TestCase):
         self.assertIsNone(d);self.assertTrue(e)
 
 if __name__=='__main__':unittest.main()
+

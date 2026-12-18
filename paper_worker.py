@@ -15,7 +15,7 @@ from paper_cloudfile import local_file,publish_latest_file,check_file_resume,INT
 LOG=logging.getLogger('survival100')
 CANDLE_WORKERS=2
 FOCUS_DWELL=420
-COLLECTOR_REVISION=2
+COLLECTOR_REVISION=3
 
 @contextlib.contextmanager
 def single_worker(path):
@@ -54,6 +54,10 @@ def select_focus(markets,hist,now,pinned,old,*,since=None,priority=()):
         r3,r5=velocity[c];return (max(0,r3 or 0)+max(0,r5 or 0),markets[c].get('turnover24_usdt') or 0,c)
     ranked=sorted(pool,key=score,reverse=True)
     gainers=sorted((c for c in pool if (markets[c].get('change24_pct') or 0)>=5),key=lambda c:(markets[c]['change24_pct'],score(c)),reverse=True)
+    def negative_score(c):
+        r3,r5=velocity[c];return (min(0,r3 or 0)+min(0,r5 or 0),-(markets[c].get('turnover24_usdt') or 0),c)
+    losers=sorted((c for c in pool if (markets[c].get('change24_pct') or 0)<=-3),key=lambda c:(markets[c]['change24_pct'],negative_score(c)))
+    decelerators=sorted((c for c in pool if negative_score(c)[0]<0),key=negative_score)
     early=[c for c in ranked if -8<=(markets[c].get('change24_pct') or 0)<=15]
     # Positions/active forecasts never rotate out. Retain others for 7 minutes
     # to allow several verified 3-minute flow windows, not merely warmup.
@@ -64,8 +68,10 @@ def select_focus(markets,hist,now,pinned,old,*,since=None,priority=()):
             if count<=0 or len(result)>=MAX_FOCUS:break
             if c in pool and c not in result:result.append(c);count-=1
     # Dedicated high-gainer slots avoid the former +15% exclusion.
-    add(gainers,max(0,5-sum(c in gainers[:8] for c in result)))
-    add(ranked[:12],max(0,6-sum(c in ranked[:12] for c in result)))
+    # Alternate priority of new downward/upward symbols at each dwell period.
+    groups=[(gainers,4),(losers,4),(ranked[:12],3),(decelerators[:12],3)]
+    if (now//FOCUS_DWELL)%2:groups=[groups[1],groups[0],groups[3],groups[2]]
+    for group,quota in groups:add(group,max(0,quota-sum(c in group[:8] for c in result)))
     add(priority,max(0,min(2,MAX_FOCUS-len(result)-2)))
     add(early,max(0,min(3,MAX_FOCUS-len(result)-2)))
     remaining=sorted(c for c in pool if c not in result)
@@ -95,7 +101,7 @@ def build_candidates(focus,markets,quotes,flows,candles,hist,now):
         if not m or not q or not bar or not flow or not 0<=now-bar['closed_ts']<=180:continue
         oi5=paper.ret(m.get('oi_contracts'),history_metric(hist,c,now,5,'oi_contracts'))
         funding=q.get('funding');p=m['price']
-        out[c]={**flow,'r3':paper.ret(p,history_metric(hist,c,now,3)),'r5':paper.ret(p,history_metric(hist,c,now,5)),'r15':bar.get('15m'),'r1':bar.get('1m'),'r60':bar.get('60m'),'ema5':bar.get('ema5'),'ema10':bar.get('ema10'),'ema30':bar.get('ema30'),'bid':q['bid'],'atr_pct':bar.get('atr_pct'),'support_distance':paper.ret(p,bar.get('recent_low')),'dip_pct':paper.ret(p,bar.get('recent_high')),'bounce_pct':paper.ret(p,bar.get('recent_low')),'rvol':bar.get('rvol'),'volume5':bar.get('volume5m'),'base_width':bar.get('base_width'),'distance':paper.ret(p,bar.get('base_high')),'wick':bar.get('wick'),'oi5':oi5,'funding':funding*100 if funding is not None else None,'btc5':btc5,'change24':m.get('change24_pct'),'turnover':m.get('turnover24_usdt'),'spread':q['spread'],'candle_fresh':0<=now-bar['closed_ts']<=180,'flow_fresh':True,'quote_fresh':True}
+        out[c]={**flow,'r3':paper.ret(p,history_metric(hist,c,now,3)),'r5':paper.ret(p,history_metric(hist,c,now,5)),'r15':bar.get('15m'),'r1':bar.get('1m'),'r60':bar.get('60m'),'ema5':bar.get('ema5'),'ema10':bar.get('ema10'),'ema30':bar.get('ema30'),'bid':q['bid'],'ask':q['ask'],'base_low_distance':paper.ret(p,bar.get('base_low')),'resistance_distance':paper.ret(bar.get('recent_high'),p),'lower_wick':bar.get('lower_wick'),'atr_pct':bar.get('atr_pct'),'support_distance':paper.ret(p,bar.get('recent_low')),'dip_pct':paper.ret(p,bar.get('recent_high')),'bounce_pct':paper.ret(p,bar.get('recent_low')),'rvol':bar.get('rvol'),'volume5':bar.get('volume5m'),'base_width':bar.get('base_width'),'distance':paper.ret(p,bar.get('base_high')),'wick':bar.get('wick'),'oi5':oi5,'funding':funding*100 if funding is not None else None,'btc5':btc5,'change24':m.get('change24_pct'),'turnover':m.get('turnover24_usdt'),'spread':q['spread'],'candle_fresh':0<=now-bar['closed_ts']<=180,'flow_fresh':True,'quote_fresh':True}
     return out
 
 
@@ -105,9 +111,11 @@ def watch_decisions(focus,markets,quotes,flows,candles,hist,now,*,flow_detail=No
     gainers=sorted(markets,key=lambda c:markets[c].get('change24_pct') or 0,reverse=True)[:12]
     vel=movers(markets,hist,now)
     accelerators=sorted(vel,key=lambda c:((vel[c][0] or 0)+(vel[c][1] or 0),c),reverse=True)[:8]
+    losers=sorted(markets,key=lambda c:markets[c].get('change24_pct') or 0)[:8]
+    decliners=sorted(vel,key=lambda c:((vel[c][0] or 0)+(vel[c][1] or 0),c))[:8]
     out=[]
-    # Focus, top gainers and fastest prices; diagnostics are not a trading signal.
-    for c in dict.fromkeys(list(focus)+gainers+accelerators):
+    # Focus plus both directions; keep within the bounded decision export.
+    for c in dict.fromkeys(list(focus)+gainers[:8]+losers+accelerators[:6]+decliners[:6]):
         if c not in markets:continue
         m=markets[c];missing=[];r3,r5=vel.get(c,(None,None));status='Chờ xác nhận'
         if c not in focus:
@@ -224,7 +232,9 @@ def run(once=False):
                         except SyncError as exc:sync_error=str(exc);sync_due=max(sync_due,now+exc.retry);LOG.warning('Web sync: %s',sync_error)
                         except Exception:sync_error='Lỗi đồng bộ không xác định';sync_due=max(sync_due,now+300);LOG.warning('Web sync failed')
                         sync_task=None
-                    telemetry={**health,'collector_revision':COLLECTOR_REVISION,'flow_ready':len(flows),'fresh_candles':sum(c in candles and 0<=now-candles[c]['closed_ts']<=180 for c in focus),'full_features':sum(paper.complete_numeric(v) for v in candidates.values()),'rest_age':now-market.rest_ts if market.rest_ts else None,'rest_error':err,'universe':len(markets),'focus_coins':focus,'complete_features':len(candidates),'backup_folder_configured':bool(folder),'last_backup':last_backup or None,'backup_error':last_backup_error,'host':os.environ.get('COMPUTERNAME','local'),'web_sync_enabled':bool(sync_token or cloud_file),'web_sync_method':'cloudfile' if cloud_file else 'github' if sync_token else None,'web_sync_last':last_sync or None,'web_sync_error':sync_error}
+                    changes=[m['change24_pct'] for m in markets.values() if paper.n(m.get('change24_pct')) is not None and (m.get('turnover24_usdt') or 0)>=paper.MIN_TURNOVER_USDT]
+                    breadth=sum(v<0 for v in changes)/len(changes) if changes else None
+                    telemetry={**health,'down_breadth':breadth,'market_regime':('BEAR' if breadth>=.65 else 'BULL' if breadth<=.35 else 'MIXED') if breadth is not None else 'UNKNOWN','collector_revision':COLLECTOR_REVISION,'flow_ready':len(flows),'fresh_candles':sum(c in candles and 0<=now-candles[c]['closed_ts']<=180 for c in focus),'full_features':sum(paper.complete_numeric(v) for v in candidates.values()),'rest_age':now-market.rest_ts if market.rest_ts else None,'rest_error':err,'universe':len(markets),'focus_coins':focus,'complete_features':len(candidates),'backup_folder_configured':bool(folder),'last_backup':last_backup or None,'backup_error':last_backup_error,'host':os.environ.get('COMPUTERNAME','local'),'web_sync_enabled':bool(sync_token or cloud_file),'web_sync_method':'cloudfile' if cloud_file else 'github' if sync_token else None,'web_sync_last':last_sync or None,'web_sync_error':sync_error}
                     a=paper.step(quotes,candidates,now,feed=telemetry,allow_new=healthy,watch=watch)
                     if now-last_view>=15:
                         paper.write_snapshot(now=now);last_view=now;LOG.info('equity %.4f cash %.4f positions %s market %s flow %s/%s candles %s features %s WS reconnects %s',a['equity'],a['cash'],len(a['positions']),len(markets),len(flows),len(focus),telemetry['fresh_candles'],len(candidates),health.get('ws_reconnects',0))
@@ -248,3 +258,4 @@ def main():
     logging.basicConfig(level=logging.INFO,format='%(asctime)s %(levelname)s %(message)s',handlers=[handler,logging.StreamHandler()]);run(args.once)
 
 if __name__=='__main__':main()
+

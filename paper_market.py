@@ -112,7 +112,7 @@ def candle_features(raw,now,*,explain=False):
         value=rows[0][4];alpha=2/(period+1)
         for row in rows[1:]:value+=alpha*(row[4]-value)
         return value
-    return {**d,'ema5':ema(5),'ema10':ema(10),'ema30':ema(30),'atr_pct':atr/c[4]*100,'closed_ts':c[0]+60,'base_width':(high/low-1)*100,'distance':(c[4]/high-1)*100,'rvol':vol/baseline,'volume5m':vol,'held':sum(r[4]>=high for r in rows[-3:]),'wick':(c[2]-max(c[1],c[4]))/max(c[2]-c[3],c[4]*1e-9),'close_price':c[4],'base_high':high,'base_low':low,'recent_high':max(r[2] for r in rows[-15:]),'recent_low':min(r[3] for r in rows[-5:]),'ema_expanding':False}
+    return {**d,'ema5':ema(5),'ema10':ema(10),'ema30':ema(30),'atr_pct':atr/c[4]*100,'closed_ts':c[0]+60,'base_width':(high/low-1)*100,'distance':(c[4]/high-1)*100,'rvol':vol/baseline,'volume5m':vol,'held':sum(r[4]>=high for r in rows[-3:]),'wick':(c[2]-max(c[1],c[4]))/max(c[2]-c[3],c[4]*1e-9),'lower_wick':(min(c[1],c[4])-c[3])/max(c[2]-c[3],c[4]*1e-9),'close_price':c[4],'base_high':high,'base_low':low,'recent_high':max(r[2] for r in rows[-15:]),'recent_low':min(r[3] for r in rows[-5:]),'ema_expanding':False}
 
 
 class FlowBuffer:
@@ -157,7 +157,7 @@ class FlowBuffer:
         recent=[b for k,b in self.buckets.items() if end-60<=k<end]
         previous=[b for k,b in self.buckets.items() if end-120<=k<end-60]
         windows={'flow_window_ts':end,'buy_usdt60':sum(b[0] for b in recent),'sell_usdt60':sum(b[1] for b in recent),
-                 'prev_buy_usdt60':sum(b[0] for b in previous),'flow_trades60':sum(b[2] for b in recent),'prev_flow_trades60':sum(b[2] for b in previous)}
+                 'prev_buy_usdt60':sum(b[0] for b in previous),'prev_sell_usdt60':sum(b[1] for b in previous),'flow_trades60':sum(b[2] for b in recent),'prev_flow_trades60':sum(b[2] for b in previous)}
         return {**windows,'buy_share':buy/total,'cvd_ratio':(buy-sell)/total,'cvd_usdt':buy-sell,'flow_usdt':total,'flow_seconds':min(180,now-self.since),'flow_trades':sum(x[2] for x in rows),'flow_idless':sum(x[3] for x in rows)}
 
 
@@ -219,3 +219,4 @@ class StreamFeed:
         with self.mu:self.connected=False
     def start(self):self.thread=threading.Thread(target=self.run,daemon=True,name='mexc-public-feed');self.thread.start()
     def close(self):self.stop.set();self.thread.join(timeout=5) if self.thread else None
+

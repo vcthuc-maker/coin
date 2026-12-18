@@ -31,22 +31,22 @@ def public_snapshot(data, now=None):
     account=fields(a,'initial account_id cash equity equity_complete peak daily_lock halt halt_reason fees funding realized last_reason heartbeat closed wins strategy_version')
     if not ID_RE.fullmatch(str(account.get('account_id',''))):
         raise ValueError('Account identity not initialized')
-    account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason strategy strategy_version peak_net') for c,p in a['positions'].items()}
+    account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason strategy strategy_version peak_net side') for c,p in a['positions'].items()}
     for c,p in a['positions'].items():
         if p.get('exit_policy'):account['positions'][c]['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow')
-        if p.get('hold_state'):account['positions'][c]['hold_state']=fields(p['hold_state'],'state reason buy_usdt60 prev_buy_usdt60 sell_usdt60 buy_share60 buy_ratio60 window_ts weak_seconds profit_floor')
+        if p.get('hold_state'):account['positions'][c]['hold_state']=fields(p['hold_state'],'state reason buy_usdt60 prev_buy_usdt60 sell_usdt60 buy_share60 buy_ratio60 window_ts weak_seconds profit_floor prev_sell_usdt60 sell_share60 sell_ratio60')
     account['candidates']=[]
     for c in a.get('candidates',[])[:12]:
-        row=fields(c,'coin score reason strategy')
-        row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r1 r3 r5 r15 r60 buy_usdt60 prev_buy_usdt60 sell_usdt60 atr_pct support_distance change24 dip_pct bounce_pct')
+        row=fields(c,'coin score reason strategy side')
+        row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r1 r3 r5 r15 r60 buy_usdt60 prev_buy_usdt60 sell_usdt60 prev_sell_usdt60 atr_pct support_distance change24 dip_pct bounce_pct')
         row['calibration']=fields(c.get('calibration',{}),'n hits rate lower mean')
         account['candidates'].append(row)
-    account['decisions']=[fields(r,'coin status reason score strategy change24 turnover r3 r5') for r in a.get('decisions',[])[:38]]
+    account['decisions']=[fields(r,'coin status reason score strategy side change24 turnover r3 r5') for r in a.get('decisions',[])[:48]]
     # Errors can contain system-specific paths and must not be uploaded.
     f=a.get('feed',{})
-    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects')
+    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth')
     account['feed']['backup_failed']=bool(f.get('backup_error'))
-    trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version peak_net') for p in data.get('trades',[])[:100]]
+    trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version peak_net side') for p in data.get('trades',[])[:100]]
     for row,p in zip(trades,data.get('trades',[])):
         if p.get('exit_policy'):row['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow')
         post=p.get('post_exit')
@@ -55,7 +55,7 @@ def public_snapshot(data, now=None):
             row['post_exit']['points']={str(m):fields(post['points'][str(m)],'ts exit_pct entry_pct') for m in (15,30,60,120) if str(m) in post.get('points',{})}
     forecasts=[]
     for f in data.get('forecasts',[])[:100]:
-        row=fields(f,'coin signal_ts score status return_pct paper_opened strategy strategy_version entry_decision')
+        row=fields(f,'coin signal_ts score status return_pct paper_opened strategy strategy_version entry_decision side')
         row['calibration']=fields(f.get('calibration',{}),'n')
         forecasts.append(row)
     # Preserve chronological range but bound publication. Always include final point.
@@ -64,7 +64,7 @@ def public_snapshot(data, now=None):
     points=curve[::stride]
     if curve and points[-1]!=curve[-1]:points.append(curve[-1])
     points=[{'ts':p['ts'],'equity':round(p['equity'],6),'cash':round(p['cash'],6),'complete':p['complete']} for p in points]
-    return {'model':MODEL,'schema':1,'ts':data['ts'],'synced_at':int(time.time() if now is None else now),'account':account,'trades':trades,'forecasts':forecasts,'forecast_counts':data.get('forecast_counts',{}),'strategy_stats':sorted(data.get('strategy_stats',[]),key=lambda r:r.get('strategy_version',1),reverse=True)[:20],'curve':points,'public_view':True}
+    return {'model':MODEL,'schema':1,'ts':data['ts'],'synced_at':int(time.time() if now is None else now),'account':account,'trades':trades,'forecasts':forecasts,'forecast_counts':data.get('forecast_counts',{}),'strategy_stats':sorted(data.get('strategy_stats',[]),key=lambda r:r.get('strategy_version',1),reverse=True)[:20],'curve':points,'side_stats':{side:fields(row,'closed wins net_usdt') for side,row in data.get('side_stats',{}).items() if side in ('LONG','SHORT')},'public_view':True}
 
 def validate(d):
     if not isinstance(d,dict) or d.get('schema')!=1 or d.get('model')!=MODEL or not d.get('public_view'):raise ValueError('Invalid snapshot schema')
@@ -74,6 +74,7 @@ def validate(d):
     if a.get('initial')!=100 or not all(number(a.get(k)) for k in ('cash','equity','peak','realized','fees','funding','closed','wins')):raise ValueError('Invalid account totals')
     if not isinstance(a.get('positions'),dict) or len(a['positions'])>2:raise ValueError('Invalid positions')
     for p in a['positions'].values():
+        if p.get('side','LONG') not in ('LONG','SHORT'):raise ValueError('Invalid side')
         if not all(number(p.get(k)) for k in ('opened','entry','qty','notional','fee_in','funding_usdt','mark','mark_ts','score')):raise ValueError('Invalid position')
         ep=p.get('exit_policy')
         if ep is not None and (not isinstance(ep,dict) or not all(number(ep.get(k)) for k in ('stop','base_hold','max_hold')) or not .012<=ep['stop']<=.020 or not 0<ep['base_hold']<=ep['max_hold']<=7200):raise ValueError('Invalid exit policy')
@@ -95,6 +96,8 @@ def validate(d):
     for p in d['curve']:
         if not all(number(p.get(k)) for k in ('ts','equity','cash')):raise ValueError('Invalid curve')
     if not isinstance(a.get('decisions',[]),list) or len(a.get('decisions',[]))>48:raise ValueError('Invalid decision list')
+    sides=d.get('side_stats',{})
+    if not isinstance(sides,dict) or any(k not in ('LONG','SHORT') or not isinstance(v,dict) or not all(number(v.get(f)) for f in ('closed','wins','net_usdt')) or not 0<=v['wins']<=v['closed'] for k,v in sides.items()):raise ValueError('Invalid side stats')
     if not isinstance(d.get('strategy_stats',[]),list) or len(d.get('strategy_stats',[]))>20:raise ValueError('Invalid strategy summary')
     if not isinstance(a.get('candidates'),list) or not isinstance(a.get('feed'),dict) or not isinstance(d.get('forecast_counts'),dict):raise ValueError('Missing telemetry')
     return d
@@ -178,7 +181,7 @@ def check_resume(token,local,client=None):
             raise SyncError('Bản backup cũ hơn số giao dịch online. Cần bản backup mới nhất trước khi chạy tiếp.')
         if local['ts']<prior['ts']:
             p=prior['account'];l=local['account']
-            signature=lambda a:{c:(v['opened'],v['entry'],v['qty']) for c,v in a['positions'].items()}
+            signature=lambda a:{c:(v['opened'],v['entry'],v['qty'],v.get('side','LONG')) for c,v in a['positions'].items()}
             if abs(p['cash']-l['cash'])>1e-7 or signature(p)!=signature(l):
                 raise SyncError('Tiền mặt/vị thế của backup khác bản online. Cần kiểm tra và khôi phục bản mới nhất.')
         return None
@@ -256,3 +259,4 @@ if __name__=='__main__':
         try:WinVaultKeyring().delete_password(SERVICE,REPO)
         except Exception:pass
         print('Da yeu cau xoa token cuc bo. Khoi dong lai worker; ban cong khai cu khong tu bi xoa.')
+
