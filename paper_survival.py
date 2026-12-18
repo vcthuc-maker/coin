@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parent
 DB=Path(os.environ.get('PAPER_DB',str(ROOT/'data'/'paper_survival'/'account.sqlite3')))
 SNAPSHOT=Path(os.environ.get('PAPER_SNAPSHOT',str(DB.parent/'latest.json')))
 MODEL='survival-v1'  # persistence/export schema; do not reset existing accounts
-STRATEGY_VERSION=5  # adaptive paper exit and fresh recovery confirmation
+STRATEGY_VERSION=6  # flow-confirmed trend following; no automatic +2.2% take-profit
 MIN_TURNOVER_USDT=100_000
 STRATEGY_LABELS={'prepump':'Pre-pump','pump':'Tăng tốc','continuation':'Tiếp diễn','recovery':'Hồi phục'}
 START=100.0; FEE=.0005; SLIP=.0008; FUNDING_FLOOR_PER_HOUR=.00005
@@ -19,7 +19,12 @@ STOP=.012; TARGET=.022; TRAIL=.009; ARM_TRAIL=.014
 HORIZON=1800; MAX_HOLD=2700; GAP_LIMIT=40; QUOTE_MAX_AGE=20
 # Base/hard maximum holding seconds. Extension requires current trend and flow.
 HOLD_POLICY={'prepump':(3600,7200),'pump':(1500,2700),'continuation':(2700,5400),'recovery':(1800,3600)}
-STOP_CAP=.020; REENTRY_WAIT=300; POST_MINUTES=(15,30,60,120); POST_TOLERANCE=60
+STOP_CAP=.020;
+# Research thresholds: allow a minor retracement with confirmed demand; no automatic
+# fixed take-profit or 0.9pp trail on V9.4. Preserve independent capital safeguards.
+FLOW_CONFIRM=15; FLOW_WINDOW_MAX_AGE=15; FLOW_MISSING_LIMIT=30
+BUY_MIN=200.; BUY_DROP=.60; PROFIT_GIVEBACK=.030; PROFIT_FLOOR=.001
+REENTRY_WAIT=300; POST_MINUTES=(15,30,60,120); POST_TOLERANCE=60
 MAX_POS=2; MAX_EXPOSURE=.40; MAX_TRADE=.25; RISK=.005; EXPLORE_RISK=.0025
 DAILY_DD=.025; MAX_DD=.10; MIN_NOTIONAL=5.; MIN_CAL=25; MAX_PENDING=8
 
@@ -142,10 +147,10 @@ def band(score):return '90+' if score>=90 else '80-89' if score>=80 else '70-79'
 
 def calibration(db,score,now,strategy='prepump'):
     outcomes=[]
-    for (raw,) in db.execute("SELECT payload FROM forecasts WHERE status IN ('target','stop','timeout','trail') AND ts>=? ORDER BY ts DESC LIMIT 1500",(now-30*86400,)):
+    for (raw,) in db.execute("SELECT payload FROM forecasts WHERE status IN ('target','stop','timeout','trail','flow_exit','protect','data_exit') AND ts>=? ORDER BY ts DESC LIMIT 1500",(now-30*86400,)):
         f=json.loads(raw)
         if not f.get('reentry_of') and f.get('model')==MODEL and f.get('strategy_version')==STRATEGY_VERSION and f.get('strategy')==strategy and f.get('completed_at',now)<now and band(f['score'])==band(score) and n(f.get('return_pct')) is not None:outcomes.append(f)
-    count=len(outcomes);wins=sum(f['status']=='target' for f in outcomes);mean=sum(f['return_pct'] for f in outcomes)/count if count else None
+    count=len(outcomes);wins=sum(f['return_pct']>=TARGET*100-1e-9 for f in outcomes);mean=sum(f['return_pct'] for f in outcomes)/count if count else None
     if count:
         p=wins/count;z=1.96;d=1+z*z/count;lower=(p+z*z/(2*count)-z*math.sqrt(p*(1-p)/count+z*z/(4*count*count)))/d
     else:lower=None
@@ -202,7 +207,7 @@ def exit_policy(x,strategy):
     support=max(0.,n(x.get('support_distance')) or 0.)/100
     stop=min(STOP_CAP,max(STOP,2.5*atr,support+2*FEE+2*SLIP+.001))
     base,limit=HOLD_POLICY[strategy]
-    return {'stop':stop,'base_hold':base,'max_hold':limit}
+    return {'stop':stop,'base_hold':base,'max_hold':limit,'trend_follow':True}
 
 def trend_intact(x,value):
     if not x or not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):return False
@@ -211,7 +216,76 @@ def trend_intact(x,value):
     return (value>=-.004 and v['r1']>=-.2 and v['r5']>=0 and v['r15']>=0 and v['r60']>=0
             and v['buy_share']>=.54 and v['cvd_ratio']>=.08 and 0<=v['spread']<=.20 and v['btc5']>=-.65)
 
-def exit_decision(record,value,elapsed,x,locked=False,*,forecast=False):
+def flow_trend(x,now):
+    """Assess *observed* order flow; missing data never means zero demand."""
+    if not x or not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):
+        return 'missing','Thiếu dữ liệu nến/dòng lệnh/bid-ask mới',{}
+    keys=('flow_window_ts','buy_usdt60','sell_usdt60','prev_buy_usdt60','flow_trades60','prev_flow_trades60',
+          'buy_share','cvd_ratio','r3','r5','r15','r60','ema5','ema10','ema30','bid')
+    v={k:n(x.get(k)) for k in keys}
+    if any(val is None for val in v.values()) or not 0<=now-v['flow_window_ts']<=FLOW_WINDOW_MAX_AGE:
+        return 'missing','Thiếu cửa sổ dòng lệnh 60 giây mới',{}
+    buy,sell,prior=v['buy_usdt60'],v['sell_usdt60'],v['prev_buy_usdt60']
+    if min(buy,sell,prior,v['flow_trades60'],v['prev_flow_trades60'])<0 or min(v['ema5'],v['ema10'],v['ema30'],v['bid'])<=0:
+        return 'missing','Giá/dòng lệnh không hợp lệ',{}
+    share=buy/(buy+sell) if buy+sell>0 else None
+    ratio=buy/prior if prior>0 else None
+    details={'buy_usdt60':buy,'prev_buy_usdt60':prior,'sell_usdt60':sell,'buy_share60':share,'buy_ratio60':ratio,'window_ts':int(v['flow_window_ts'])}
+    # Require observed activity; silence or lost subscription is not proof of selling.
+    if v['flow_trades60']<3 or share is None:
+        return 'missing','Quá ít giao dịch quan sát trong 60 giây',details
+    trend=v['ema5']>=v['ema10']>=v['ema30'] and v['bid']>=v['ema30'] and v['r5']>=0 and v['r15']>=0 and v['r60']>=0
+    distribution=share<=.45 and sell>=BUY_MIN and (v['cvd_ratio']<=0 or v['r3']<0 or (ratio is not None and ratio<.8))
+    broken=v['bid']<v['ema30'] and v['ema5']<v['ema10'] and v['r3']<0 and v['r5']<0
+    shrinking=prior>=BUY_MIN and v['prev_flow_trades60']>=3 and buy<=prior*BUY_DROP
+    thin=buy<BUY_MIN/2 and v['prev_flow_trades60']>=3
+    if distribution:return 'weak','Bán chủ động áp đảo',details
+    if broken:return 'weak','Phá cấu trúc EMA và động lượng giảm',details
+    if shrinking or thin:return 'weak','GTGD mua 60 giây suy giảm',details
+    # Demand remains substantial and roughly stable/rising. A small intrabar
+    # retreat is not a sell signal when the broader trend and flow agree.
+    if trend and v['r3']>=-.35 and v['buy_share']>=.54 and v['cvd_ratio']>=.08 and share>=.55 and buy>=BUY_MIN and ((ratio is not None and ratio>=.80) or prior==0):
+        return 'strong','Xu hướng tăng, lực mua duy trì/tăng',details
+    return 'neutral','Chưa có xác nhận mạnh hoặc yếu',details
+
+def follow_exit(record,value,elapsed,x,now):
+    """V9.4: confirm weakening over distinct windows; hard guards remain separate."""
+    policy=record['exit_policy'];peak=record.get('peak_net',-1)
+    state,reason,detail=flow_trend(x,now)
+    record['hold_state']={'state':state,'reason':reason,**detail}
+    # Persist confirmation across restarts; never count the same window twice.
+    if state=='weak':
+        ts=detail['window_ts'];last=record.get('weak_last')
+        if last is None or ts<last or ts-last>10:
+            record['weak_since']=ts;record['weak_count']=1
+        elif ts>last:record['weak_count']=record.get('weak_count',1)+1
+        record['weak_last']=ts
+        duration=ts-record.get('weak_since',ts)
+        record['hold_state']['weak_seconds']=max(0,duration)
+        if duration>=FLOW_CONFIRM and record.get('weak_count',0)>=3:return 'flow_exit',reason+' (xác nhận ≥15 giây)'
+    else:
+        record.pop('weak_since',None);record.pop('weak_last',None);record.pop('weak_count',None)
+    # Independent profit giveback guard: only armed after previously observed
+    # >=2.2% net; no automatic close at 2.2% or fixed 0.9pp trail.
+    if peak>=TARGET:
+        floor=max(PROFIT_FLOOR,peak-PROFIT_GIVEBACK)
+        record['hold_state']['profit_floor']=floor
+        if value<=floor:return 'protect','Bảo vệ lợi nhuận: giảm mạnh từ đỉnh'
+    if state=='strong':
+        record.pop('missing_since',None)
+        return None,None  # do not exit merely because target or time is reached
+    if state=='missing':
+        start=record.setdefault('missing_since',now)
+        if now-start>=FLOW_MISSING_LIMIT and (peak>=ARM_TRAIL or elapsed>=policy['base_hold']):
+            return 'data_exit','Dữ liệu xác nhận thiếu ≥30 giây; thoát bảo toàn'
+    else:record.pop('missing_since',None)
+    # Non-confirmed positions retain a finite fallback, never force a strong
+    # trend to exit at the legacy fixed holding time.
+    if elapsed>=policy['max_hold'] and state!='weak':
+        return 'timeout','Hết thời gian giám sát; chưa xác nhận xu hướng tiếp diễn'
+    return None,None
+
+def exit_decision(record,value,elapsed,x,locked=False,*,forecast=False,now=None):
     policy=record.get('exit_policy')
     # Existing positions/forecasts keep their original risk limits after upgrade.
     stop=policy['stop'] if policy else STOP
@@ -219,6 +293,8 @@ def exit_decision(record,value,elapsed,x,locked=False,*,forecast=False):
     limit=policy['max_hold'] if policy else base
     if value<=-stop:return 'stop','Cắt lỗ theo giá quan sát' if not policy else 'Cắt lỗ theo ATR/hỗ trợ (giới hạn rủi ro)'
     if locked:return 'risk','Khóa rủi ro tài khoản'
+    if policy and policy.get('trend_follow'):
+        return follow_exit(record,value,elapsed,x,int(time.time() if now is None else now))
     if value>=TARGET:return 'target','Đạt mục tiêu sau chi phí'
     if (policy or not forecast) and record.get('peak_net',-1)>=ARM_TRAIL and value<=record['peak_net']-TRAIL:return 'trail','Trailing stop'
     if elapsed>=limit:return 'timeout','Hết thời gian giữ vị thế'
@@ -285,9 +361,15 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         # Manage existing positions first. Stops fill at the actual next observed quote, not stop price.
         for coin,p in list(a['positions'].items()):
             q=quote(quotes.get(coin),now)
-            if not q or q['ts']<=p['last_ts']:continue
+            if not q:
+                if (p.get('exit_policy') or {}).get('trend_follow'):
+                    p['hold_state']={'state':'missing','reason':'Thiếu bid/ask mới; chờ giá để quản lý vị thế'}
+                    p.pop('weak_since',None);p.pop('weak_last',None);p.pop('weak_count',None)
+                    p.setdefault('missing_since',now)
+                continue
+            if q['ts']<=p['last_ts']:continue
             p['gap']=max(p['gap'],q['ts']-p['last_ts']);charge_funding(p,q);p['last_ts']=q['ts'];value=net_return(p,q);p['peak_net']=max(value,p['peak_net']);reason=None
-            _,reason=exit_decision(p,value,now-p['opened'],candidates.get(coin),a['halt'] or a['daily_lock'])
+            _,reason=exit_decision(p,value,now-p['opened'],candidates.get(coin),a['halt'] or a['daily_lock'],now=now)
             if reason:close_pos(db,a,coin,p,q,now,reason)
         update_post_exit(db,quotes,now)
         mark(a,quotes,now)
@@ -303,8 +385,10 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                     if q['spread']>.20 or abs(ret(price_in(q),f['signal_price']) or 0)>.45:
                         f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Spread/giá lệch vượt giới hạn vào lệnh'
                     else:
-                        fresh_score,fresh_strategy,_=evaluate_candidate(candidates.get(f['coin'],{}))
-                        if fresh_score is None or fresh_score<70 or fresh_strategy!=f['strategy']:
+                        fresh_x=candidates.get(f['coin'],{})
+                        fresh_state,_,_=flow_trend(fresh_x,now)
+                        fresh_score,fresh_strategy,_=evaluate_candidate(fresh_x)
+                        if fresh_state in ('weak','missing') or fresh_score is None or fresh_score<70 or fresh_strategy!=f['strategy']:
                             f.update(status='missed_entry',completed_at=now,entry_decision='Tín hiệu không còn xác nhận ở báo giá mới')
                             save_forecast(db,f);continue
                         if f.get('reentry_of'):
@@ -326,7 +410,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
             gap=q['ts']-f['last_ts'];f['max_gap']=max(f['max_gap'],gap)
             if gap>GAP_LIMIT:f.update(status='missing_gap',completed_at=now);save_forecast(db,f);continue
             charge_funding(f,q);f['last_ts']=q['ts'];v=net_return(f,q);f['peak_net']=max(f.get('peak_net',-1),v)
-            status,_=exit_decision(f,v,q['ts']-f['entry_ts'],candidates.get(f['coin']),forecast=True)
+            status,_=exit_decision(f,v,q['ts']-f['entry_ts'],candidates.get(f['coin']),forecast=True,now=now)
             if status:f.update(status=status,completed_at=now,return_pct=v*100)
             save_forecast(db,f)
         mark(a,quotes,now)
@@ -344,9 +428,10 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         for score,coin,why,q,x,strategy in ranked:
             cal=calibration(db,score,now,strategy);mode=permission(score,cal)
             if len(a['candidates'])<12:a['candidates'].append({'coin':coin,'score':score,'strategy':strategy,'reason':why,'features':{k:n(v) for k,v in x.items() if isinstance(v,(float,int)) and not isinstance(v,bool)},'calibration':cal})
-            d=decisions[coin];ready,reentry_of=cooldown_check(db,coin,x,score,q,now)
+            d=decisions[coin];ready,reentry_of=cooldown_check(db,coin,x,score,q,now);state,state_reason,_=flow_trend(x,now)
             if coin in a['positions']:d.update(status='Đang giữ vị thế')
             elif not allow_new:d.update(status='Khóa dữ liệu')
+            elif state in ('weak','missing'):d.update(status='Chờ dòng mua xác nhận',reason=state_reason)
             elif not ready:d.update(status='Đang kiểm chứng / chờ xác nhận hồi phục')
             elif db.execute("SELECT 1 FROM forecasts WHERE coin=? AND status IN ('open','queued') LIMIT 1",(coin,)).fetchone():d.update(status='Đang kiểm chứng')
             elif available<=0:d.update(status='Đủ số tín hiệu đang kiểm chứng')
@@ -354,6 +439,10 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                 f={'id':f'{coin}:{now}','model':MODEL,'strategy':strategy,'strategy_version':STRATEGY_VERSION,'signal_ts':now,'coin':coin,'signal_quote_ts':q['ts'],'signal_price':price_in(q),'score':score,'reason':why,'calibration':cal,'mode':mode,'status':'queued','paper_opened':False,'entry_decision':'Chờ báo giá mới','exit_policy':exit_policy(x,strategy),'reentry_of':reentry_of}
                 save_forecast(db,f);available-=1
                 d.update(status=('Chờ giá để thử lại sau hồi phục' if reentry_of else 'Chờ giá để thử lệnh') if mode and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+(' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
+        for coin,p in a['positions'].items():
+            if p.get('hold_state'):
+                d=decisions.setdefault(coin,{'coin':coin})
+                d.update(status='Đang giữ vị thế',reason=p['hold_state']['reason'])
         a['strategy_version']=STRATEGY_VERSION
         a['decisions']=list(decisions.values())[:48]
         # Save one bounded decision snapshot each five minutes, local only.
@@ -387,6 +476,8 @@ def read_snapshot(path=None,now=None):
         strategy_stats={}
         for key,version,status,count in db.execute("SELECT COALESCE(json_extract(payload,'$.strategy'),'legacy'),COALESCE(json_extract(payload,'$.strategy_version'),1),status,COUNT(*) FROM forecasts GROUP BY 1,2,3"):
             row=strategy_stats.setdefault((key,version),{'strategy':key,'strategy_version':version});row[status]=count
+        for key,version,count in db.execute("SELECT COALESCE(json_extract(payload,'$.strategy'),'legacy'),COALESCE(json_extract(payload,'$.strategy_version'),1),COUNT(*) FROM forecasts WHERE status IN ('target','stop','timeout','trail','flow_exit','protect','data_exit') AND json_extract(payload,'$.return_pct')>=? GROUP BY 1,2",(TARGET*100-1e-9,)):
+            if (key,version) in strategy_stats:strategy_stats[(key,version)]['target_net']=count
         audit=[{'ts':t,**json.loads(raw)} for t,raw in db.execute('SELECT ts,payload FROM decision_log ORDER BY ts DESC,rowid DESC LIMIT 150')]
         return {'model':MODEL,'ts':a['heartbeat'],'account':a,'trades':trades,'forecasts':forecasts,'forecast_counts':metrics,'curve':curve,'decision_log':audit,'strategy_stats':list(strategy_stats.values())}
 

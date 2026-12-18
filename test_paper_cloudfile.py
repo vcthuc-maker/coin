@@ -9,7 +9,7 @@ from test_paper_survival import q,features
 class TestCloudFile(unittest.TestCase):
     def setUp(self):
         self.tmp=tempfile.TemporaryDirectory();self.root=Path(self.tmp.name);self.db=self.root/'paper.db';self.t=int(time.time())-30
-        self.path=setup_file(self.root/'web');step({'A':q(self.t)},{'A':features()},self.t,path=self.db,feed={'host':'PRIVATE-HOST','backup_error':'private-path'})
+        self.path=setup_file(self.root/'web');step({'A':q(self.t)},{'A':features(flow_window_ts=self.t)},self.t,path=self.db,feed={'host':'PRIVATE-HOST','backup_error':'private-path'})
         self.data=read_snapshot(self.db)
     def tearDown(self):self.tmp.cleanup()
     def test_waiting_file_no_account_and_inplace(self):

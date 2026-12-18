@@ -9,12 +9,14 @@ from paper_backup import make_backup,restore
 T=1800000000
 
 def q(t,p=100,spread=.0005):return {'bid':p,'ask':p*(1+spread),'ts':t,'funding':.0001,'size':.01,'step':1.,'minimum':1.}
-def features(**kw):return {'r1':.25,'r3':.6,'r5':1.1,'r15':1.2,'r60':1.5,'atr_pct':.25,'support_distance':.4,'rvol':3.,'volume5':9000,'base_width':2.,'distance':.2,'wick':.15,'buy_share':.65,'cvd_ratio':.3,'flow_usdt':10000,'flow_seconds':180,'flow_trades':50,'oi5':1.,'funding':.01,'btc5':.3,'change24':3.,'turnover':2000000,'spread':.05,'candle_fresh':True,'flow_fresh':True,'quote_fresh':True,**kw}
+def features(**kw):return {'flow_window_ts':T-5,'buy_usdt60':800.,'prev_buy_usdt60':650.,'sell_usdt60':250.,'flow_trades60':20,'prev_flow_trades60':20,'ema5':99.5,'ema10':99.,'ema30':98.5,'bid':100.,'r1':.25,'r3':.6,'r5':1.1,'r15':1.2,'r60':1.5,'atr_pct':.25,'support_distance':.4,'rvol':3.,'volume5':9000,'base_width':2.,'distance':.2,'wick':.15,'buy_share':.65,'cvd_ratio':.3,'flow_usdt':10000,'flow_seconds':180,'flow_trades':50,'oi5':1.,'funding':.01,'btc5':.3,'change24':3.,'turnover':2000000,'spread':.05,'candle_fresh':True,'flow_fresh':True,'quote_fresh':True,**kw}
 
 class TestPaper(unittest.TestCase):
     def setUp(self):self.tmp=tempfile.TemporaryDirectory();self.dir=Path(self.tmp.name);self.path=self.dir/'paper.sqlite3'
     def tearDown(self):self.tmp.cleanup()
-    def step(self,t,p=100,feat=None,allow=True):return step({'A':q(t,p)}, {'A':features() if feat is None else feat},t,path=self.path,allow_new=allow)
+    def step(self,t,p=100,feat=None,allow=True):
+        feat=dict(features() if feat is None else feat);feat['flow_window_ts']=t//5*5-5
+        return step({'A':q(t,p)}, {'A':feat},t,path=self.path,allow_new=allow)
     def test_no_data_no_entry(self):
         a=step({}, {}, T,path=self.path,allow_new=False);self.assertEqual(a['equity'],100);self.assertEqual(a['positions'],{})
     def test_required_data(self):
@@ -23,7 +25,9 @@ class TestPaper(unittest.TestCase):
         a=self.step(T);self.assertFalse(a['positions']);a=self.step(T+2);self.assertTrue(a['positions']);entry=a['positions']['A']['entry'];self.assertGreater(entry,100)
         a=self.step(T+10,95);self.assertFalse(a['positions']);self.assertLess(a['equity'],100);r=read_snapshot(self.path,T+10)['trades'][0];self.assertLess(r['exit'],95);self.assertLess(r['net_usdt'],0);self.assertGreater(r['fee_in']+r['fee_out'],0)
     def test_target_profit_net_fees(self):
-        self.step(T);self.step(T+2);a=self.step(T+10,104);self.assertGreater(a['cash'],100);self.assertEqual(a['closed'],1);self.assertEqual(a['positions'],{});self.assertGreater(a['realized'],0)
+        self.step(T);self.step(T+2);a=self.step(T+10,104);self.assertIn('A',a['positions'])
+        for t in (T+15,T+20,T+25,T+30):a=self.step(t,104,features(buy_usdt60=50,sell_usdt60=800))
+        self.assertGreater(a['cash'],100);self.assertEqual(a['closed'],1);self.assertEqual(a['positions'],{});self.assertGreater(a['realized'],0)
     def test_restart_no_reset_and_duplicate_step(self):
         self.step(T);a=self.step(T+2);b=step({}, {}, T+2,path=self.path);self.assertEqual(a['cash'],b['cash']);self.assertEqual(read_snapshot(self.path,T+3)['account']['positions']['A']['id'],a['positions']['A']['id'])
     def test_gap_forecast_censored_and_position_stale(self):
@@ -180,13 +184,15 @@ class TestPaper(unittest.TestCase):
         # Flat observed price, synthetic intact indicators; exercise engine, not performance.
         a=self.step(T+45*60);self.assertIn('A',a['positions'])
         a=self.step(T+2+HOLD_POLICY['prepump'][0]);self.assertIn('A',a['positions'])
-        a=self.step(T+2+HOLD_POLICY['prepump'][1]);self.assertFalse(a['positions'])
-        self.assertIn('Hết thời gian',read_snapshot(self.path)['trades'][0]['exit_reason'])
+        a=self.step(T+2+HOLD_POLICY['prepump'][1]);self.assertIn('A',a['positions'])
+        a=self.step(T+4+HOLD_POLICY['prepump'][1],feat=features(buy_usdt60=400,prev_buy_usdt60=450,sell_usdt60=400))
+        self.assertFalse(a['positions']);self.assertIn('Hết thời gian',read_snapshot(self.path)['trades'][0]['exit_reason'])
     def test_extension_refused_without_fresh_flow(self):
         self.step(T);self.step(T+2)
-        a=self.step(T+3602,feat=features(flow_fresh=False))
+        a=self.step(T+3602,feat=features(flow_fresh=False));self.assertIn('A',a['positions'])
+        a=self.step(T+3632,feat=features(flow_fresh=False))
         self.assertFalse(a['positions'])
-        self.assertIn('chưa xác nhận',read_snapshot(self.path)['trades'][0]['exit_reason'])
+        self.assertIn('Dữ liệu xác nhận thiếu',read_snapshot(self.path)['trades'][0]['exit_reason'])
     def test_recovery_one_retry_wait_and_new_confirmation(self):
         self.step(T);self.step(T+2);self.step(T+10,98)
         a=self.step(T+100,99);self.assertFalse(a['positions'])
@@ -232,6 +238,75 @@ class TestPaper(unittest.TestCase):
         raw['high'][-1]=10000
         result=candle_features(raw,T);self.assertAlmostEqual(result['atr_pct'],2.)
         self.assertEqual(result['closed_ts'],T)
+    def test_icnt_like_pullback_and_target_cross_hold(self):
+        # Synthetic normalized prices: NOT a replay of historical ICNT quotes.
+        self.step(T);self.step(T+2)
+        a=self.step(T+10,102);self.assertIn('A',a['positions'])
+        a=self.step(T+15,101.0);self.assertIn('A',a['positions'])
+        a=self.step(T+20,104);self.assertIn('A',a['positions'])
+        self.assertEqual(a['positions']['A']['hold_state']['state'],'strong')
+        self.assertEqual(read_snapshot(self.path)['forecasts'][0]['status'],'open')
+        # A transient weak window resets when buying recovers.
+        a=self.step(T+25,103.8,features(buy_usdt60=300,prev_buy_usdt60=800))
+        self.assertIn('A',a['positions'])
+        a=self.step(T+30,104.1);self.assertNotIn('weak_since',a['positions']['A'])
+        self.assertEqual(a['closed'],0)
+    def test_confirmed_buy_contraction_and_forecast_match(self):
+        self.step(T);self.step(T+2);self.step(T+10,102)
+        weak=features(buy_usdt60=300,prev_buy_usdt60=800,sell_usdt60=200)
+        for offset in (15,16,17,20,25):
+            a=self.step(T+offset,102,weak);self.assertIn('A',a['positions'])
+        a=self.step(T+30,102,weak);self.assertNotIn('A',a['positions'])
+        r=read_snapshot(self.path);self.assertIn('GTGD mua',r['trades'][0]['exit_reason'])
+        self.assertEqual(r['forecasts'][0]['status'],'flow_exit')
+        self.assertAlmostEqual(r['trades'][0]['net_pct'],r['forecasts'][0]['return_pct'],places=5)
+    def test_selling_confirmed_even_without_target_hit(self):
+        self.step(T);self.step(T+2)
+        weak=features(buy_usdt60=200,sell_usdt60=800,buy_share=.42,cvd_ratio=-.16,r3=-.4)
+        for offset in (5,10,15,20):a=self.step(T+offset,100.1,weak)
+        self.assertFalse(a['positions']);self.assertIn('Bán chủ động',read_snapshot(self.path)['trades'][0]['exit_reason'])
+    def test_profit_guard_overrides_strong_buying(self):
+        self.step(T);self.step(T+2);a=self.step(T+10,106)
+        self.assertIn('A',a['positions'])
+        a=self.step(T+15,102)
+        self.assertFalse(a['positions']);self.assertIn('Bảo vệ lợi nhuận',read_snapshot(self.path)['trades'][0]['exit_reason'])
+    def test_legacy_v93_keeps_target_after_update(self):
+        from paper_survival import load_account,save_account
+        self.step(T);self.step(T+2)
+        with connect(self.path) as db:
+            a=load_account(db);p=a['positions']['A'];p['strategy_version']=5;p['exit_policy'].pop('trend_follow');save_account(db,a)
+        a=self.step(T+10,104);self.assertFalse(a['positions']);self.assertIn('Đạt mục tiêu',read_snapshot(self.path)['trades'][0]['exit_reason'])
+    def test_no_signal_on_unconfirmed_or_missing_buy_flow(self):
+        a=self.step(T,feat=features(buy_usdt60=50,sell_usdt60=1000))
+        self.assertEqual(a['decisions'][0]['status'],'Chờ dòng mua xác nhận')
+        self.assertFalse(read_snapshot(self.path)['forecasts'])
+        a=self.step(T+5,feat=features(flow_trades60=0))
+        self.assertFalse(read_snapshot(self.path)['forecasts'])
+    def test_completed_flow_windows_do_not_count_current_bucket(self):
+        b=FlowBuffer();b.reset(T)
+        # observed samples in two complete windows + excluded recent bucket
+        for i,t,side,v in ((1,T+90,1,2),(2,T+150,1,4),(3,T+155,2,1),(4,T+179,1,100)):
+            b.add({'i':str(i),'p':100,'v':v,'T':side,'M':2,'t':t*1000},1,t)
+        m=b.metrics(T+180)
+        self.assertEqual(m['flow_window_ts'],T+175)
+        self.assertEqual(m['prev_buy_usdt60'],200)
+        self.assertEqual(m['buy_usdt60'],400)
+        self.assertEqual(m['sell_usdt60'],100)
+    def test_weak_confirmation_requires_distinct_recent_windows(self):
+        from paper_survival import exit_policy,exit_decision
+        r={'exit_policy':exit_policy(features(),'pump'),'peak_net':.012}
+        x=features(buy_usdt60=100,prev_buy_usdt60=800,flow_window_ts=T)
+        for t in range(T,T+16):
+            status,_=exit_decision(r,.008,60,x,now=t)
+            self.assertIsNone(status)
+        self.assertEqual(r['hold_state']['state'],'weak')
+        # Old evidence is too stale, so earlier weak sequence cannot close.
+        status,_=exit_decision(r,.008,90,{**x,'flow_window_ts':T+30},now=T+30)
+        self.assertIsNone(status)
+    def test_strong_trend_exit_stop_still_overrides(self):
+        self.step(T);self.step(T+2)
+        a=self.step(T+10,97.0);self.assertFalse(a['positions'])
+        self.assertIn('Cắt lỗ',read_snapshot(self.path)['trades'][0]['exit_reason'])
     def test_drawdown_lock_no_new(self):
         self.step(T);self.step(T+2);a=self.step(T+10,5);self.assertTrue(a['halt']);self.assertFalse(a['positions']);self.assertGreaterEqual(a['cash'],0)
 
