@@ -11,7 +11,8 @@ ROOT=Path(__file__).resolve().parent
 DB=Path(os.environ.get('PAPER_DB',str(ROOT/'data'/'paper_survival'/'account.sqlite3')))
 SNAPSHOT=Path(os.environ.get('PAPER_SNAPSHOT',str(DB.parent/'latest.json')))
 MODEL='survival-v1'  # persistence/export schema; do not reset existing accounts
-STRATEGY_VERSION=3  # same setups, revised observed trade-flow coverage
+STRATEGY_VERSION=4  # same setups, broader liquidity eligibility
+MIN_TURNOVER_USDT=100_000
 STRATEGY_LABELS={'prepump':'Pre-pump','pump':'Tăng tốc','continuation':'Tiếp diễn','recovery':'Hồi phục'}
 START=100.0; FEE=.0005; SLIP=.0008; FUNDING_FLOOR_PER_HOUR=.00005
 STOP=.012; TARGET=.022; TRAIL=.009; ARM_TRAIL=.014
@@ -96,7 +97,7 @@ def evaluate_candidate(x):
     missing=[k for k in REQUIRED_FEATURES if v[k] is None]
     if missing:return None,None,'Thiếu: '+', '.join(missing)
     if not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):return None,None,'Dữ liệu xác nhận cũ/gián đoạn'
-    checks=[(v['turnover']>=500000,'GTGD 24h < 500.000 USDT'),(0<=v['spread']<=.20,'Spread > 0,20% hoặc không hợp lệ'),
+    checks=[(v['turnover']>=MIN_TURNOVER_USDT,'GTGD 24h < 100.000 USDT'),(0<=v['spread']<=.20,'Spread > 0,20% hoặc không hợp lệ'),
             (v['flow_seconds']>=180,'Chưa đủ 180 giây dòng lệnh'),(v['flow_trades']>=20,'Ít hơn 20 giao dịch quan sát'),
             (v['flow_usdt']>=1500,'GTGD dòng lệnh < 1.500 USDT'),(v['btc5']>=-.65,'BTC 5M giảm quá 0,65%'),
             (abs(v['funding'])<=.15,'Funding vượt +/-0,15%'),(v['wick']<.55,'Râu nến trên quá dài'),

@@ -2,7 +2,7 @@ import tempfile,unittest,sqlite3,json,concurrent.futures
 import httpx
 from pathlib import Path
 from unittest.mock import patch
-from paper_survival import step,read_snapshot,score_candidate,START,permission,calibration,connect,MAX_DD,MAX_PENDING,evaluate_candidate,STRATEGY_VERSION,save_forecast
+from paper_survival import step,read_snapshot,score_candidate,START,permission,calibration,connect,MAX_DD,MAX_PENDING,evaluate_candidate,STRATEGY_VERSION,save_forecast,MIN_TURNOVER_USDT
 from paper_market import FlowBuffer,parse_ticker,candle_features,MAX_FOCUS,PublicMarket,CandleUnavailable
 from paper_worker import select_focus,watch_decisions,CandleScheduler,FOCUS_DWELL
 from paper_backup import make_backup,restore
@@ -76,7 +76,7 @@ class TestPaper(unittest.TestCase):
     def test_legacy_calibration_not_reused(self):
         with connect(self.path) as db:
             for i in range(30):
-                save_forecast(db,{'id':str(i),'coin':'A','signal_ts':T-100-i,'status':'target','model':'survival-v1','strategy':'prepump','strategy_version':2,'score':100,'completed_at':T-10,'return_pct':2.2})
+                save_forecast(db,{'id':str(i),'coin':'A','signal_ts':T-100-i,'status':'target','model':'survival-v1','strategy':'prepump','strategy_version':3,'score':100,'completed_at':T-10,'return_pct':2.2})
             self.assertEqual(calibration(db,100,T,'pump')['n'],0)
             self.assertEqual(calibration(db,100,T,'prepump')['n'],0)
     def test_focus_includes_gainers_keeps_pinned_and_warmup(self):
@@ -90,7 +90,7 @@ class TestPaper(unittest.TestCase):
         self.assertEqual(set(again),set(focus))
         audit=watch_decisions(focus,markets,{}, {}, {}, [], T)
         self.assertTrue(any(x['coin']=='O' and 'dòng lệnh' in x['reason'] for x in audit))
-        self.assertTrue(any(x['coin']=='SMALL' and '500.000' in x['reason'] for x in audit))
+        self.assertTrue(any(x['coin']=='SMALL' and '100.000' in x['reason'] for x in audit))
     def test_idless_public_trade_is_accepted_without_double_count(self):
         b=FlowBuffer();b.reset(T)
         e={'p':100,'v':2,'T':1,'O':1,'M':2,'t':(T+181)*1000+1}
@@ -140,6 +140,25 @@ class TestPaper(unittest.TestCase):
         next_focus=select_focus(markets,[],T+FOCUS_DWELL,['C0'],old,since=dict.fromkeys(old,T))
         self.assertEqual(len(next_focus),MAX_FOCUS);self.assertIn('C0',next_focus)
         self.assertLessEqual(len(set(next_focus)-set(old)),3)
+    def test_turnover_100k_boundary_and_star_like_case(self):
+        self.assertEqual(MIN_TURNOVER_USDT,100000)
+        self.assertIsNone(score_candidate(features(turnover=99999))[0])
+        self.assertEqual(score_candidate(features(turnover=100000))[0],90)
+        markets={'STAR':{'price':.04018,'turnover24_usdt':132152,'change24_pct':25.76},
+                 'LOW':{'price':1,'turnover24_usdt':99999,'change24_pct':40}}
+        focus=select_focus(markets,[],T,[],[])
+        self.assertIn('STAR',focus);self.assertNotIn('LOW',focus)
+        watch=watch_decisions(focus,markets,{}, {}, {}, [], T)
+        self.assertTrue(any(x['coin']=='LOW' and '100.000' in x['reason'] for x in watch))
+        # Synthetic complete features test the new gate, not historical STAR performance.
+        feat=features(turnover=132152,change24=25.76,r3=.3,r5=.55,r15=1.1)
+        score,strategy,_=evaluate_candidate(feat)
+        self.assertEqual(strategy,'continuation');self.assertEqual(score,90)
+        a=step({'STAR':q(T)},{'STAR':feat},T,path=self.path)
+        self.assertFalse(a['positions'])
+        a=step({'STAR':q(T+2)},{'STAR':feat},T+2,path=self.path)
+        self.assertIn('STAR',a['positions'])
+        self.assertLessEqual(a['positions']['STAR']['notional'],25)
     def test_drawdown_lock_no_new(self):
         self.step(T);self.step(T+2);a=self.step(T+10,5);self.assertTrue(a['halt']);self.assertFalse(a['positions']);self.assertGreaterEqual(a['cash'],0)
 
