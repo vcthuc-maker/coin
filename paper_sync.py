@@ -31,13 +31,14 @@ def public_snapshot(data, now=None):
     account=fields(a,'initial account_id cash equity equity_complete peak daily_lock halt halt_reason fees funding realized last_reason heartbeat closed wins strategy_version')
     if not ID_RE.fullmatch(str(account.get('account_id',''))):
         raise ValueError('Account identity not initialized')
-    account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason strategy strategy_version') for c,p in a['positions'].items()}
+    account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason strategy strategy_version peak_net') for c,p in a['positions'].items()}
     for c,p in a['positions'].items():
-        if p.get('exit_policy'):account['positions'][c]['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold')
+        if p.get('exit_policy'):account['positions'][c]['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow')
+        if p.get('hold_state'):account['positions'][c]['hold_state']=fields(p['hold_state'],'state reason buy_usdt60 prev_buy_usdt60 sell_usdt60 buy_share60 buy_ratio60 window_ts weak_seconds profit_floor')
     account['candidates']=[]
     for c in a.get('candidates',[])[:12]:
         row=fields(c,'coin score reason strategy')
-        row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r1 r3 r5 r15 r60 atr_pct support_distance change24 dip_pct bounce_pct')
+        row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r1 r3 r5 r15 r60 buy_usdt60 prev_buy_usdt60 sell_usdt60 atr_pct support_distance change24 dip_pct bounce_pct')
         row['calibration']=fields(c.get('calibration',{}),'n hits rate lower mean')
         account['candidates'].append(row)
     account['decisions']=[fields(r,'coin status reason score strategy change24 turnover r3 r5') for r in a.get('decisions',[])[:38]]
@@ -45,8 +46,9 @@ def public_snapshot(data, now=None):
     f=a.get('feed',{})
     account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects')
     account['feed']['backup_failed']=bool(f.get('backup_error'))
-    trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version') for p in data.get('trades',[])[:100]]
+    trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version peak_net') for p in data.get('trades',[])[:100]]
     for row,p in zip(trades,data.get('trades',[])):
+        if p.get('exit_policy'):row['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow')
         post=p.get('post_exit')
         if post:
             row['post_exit']=fields(post,'samples high_pct low_pct max_gap last_ts')
@@ -75,6 +77,10 @@ def validate(d):
         if not all(number(p.get(k)) for k in ('opened','entry','qty','notional','fee_in','funding_usdt','mark','mark_ts','score')):raise ValueError('Invalid position')
         ep=p.get('exit_policy')
         if ep is not None and (not isinstance(ep,dict) or not all(number(ep.get(k)) for k in ('stop','base_hold','max_hold')) or not .012<=ep['stop']<=.020 or not 0<ep['base_hold']<=ep['max_hold']<=7200):raise ValueError('Invalid exit policy')
+        state=p.get('hold_state')
+        if state is not None:
+            if not isinstance(state,dict) or state.get('state') not in ('strong','weak','neutral','missing') or not isinstance(state.get('reason'),str):raise ValueError('Invalid holding state')
+            if any(v is not None and not number(v) for k,v in state.items() if k not in ('state','reason')):raise ValueError('Invalid holding metrics')
     for k in ('trades','forecasts','curve'):
         if not isinstance(d.get(k),list) or len(d[k])>200:raise ValueError('Invalid history')
     for p in d['trades']:
