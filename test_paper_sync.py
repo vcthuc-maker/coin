@@ -38,6 +38,13 @@ class TestSync(unittest.TestCase):
         self.assertNotIn('PRIVATE-HOST',body);self.assertNotIn('secret-path',body);self.assertNotIn('github_pat_',body)
         self.assertTrue(data['account']['feed']['backup_failed']);self.assertEqual(data['account']['initial'],100)
         self.assertEqual(data['trades'][0]['net_usdt'],self.snap['trades'][0]['net_usdt'])
+    def test_decisions_public_allowlist_and_version(self):
+        self.snap['account']['decisions']=[{'coin':'O','score':85,'strategy':'pump','status':'Chờ giá','reason':'Dữ liệu mới','host':'DO-NOT-SHARE'}]
+        d=public_snapshot(self.snap)
+        self.assertEqual(d['account']['strategy_version'],2)
+        self.assertEqual(d['account']['decisions'][0]['strategy'],'pump')
+        self.assertNotIn('DO-NOT-SHARE',encode(d))
+        self.assertEqual(decode({'tag_name':TAG,'prerelease':True,'draft':False,'body':encode(d)})['account']['decisions'][0]['coin'],'O')
     def test_reject_different_account_and_stale(self):
         with self.client() as c:
             publish('test',self.snap,client=c)
