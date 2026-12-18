@@ -1,5 +1,7 @@
 # Survival100 V9 · chiến lược mô phỏng đa nhóm
 
+**Bản cập nhật mới nhất:** [V9.1 và hướng dẫn cập nhật](SURVIVAL100_V91.md). Dùng updater V9.1, không dùng lại updater V9 cũ.
+
 Chỉ dữ liệu công khai, không đặt lệnh thật, không đòn bẩy. Giữ nguyên cơ sở dữ liệu SQLite, tài khoản 100 USD, lịch sử, khóa rủi ro, phí và trượt giá của bản trước.
 
 - Ticker toàn bộ hợp đồng hợp lệ; phân tích chuyên sâu tối đa 18 coin. Chọn lại mỗi phút, giữ ứng viên ít nhất 4 phút trừ khi cần ưu tiên vị thế/tín hiệu đang kiểm chứng. Dành suất cho top tăng 24h và gia tốc 3/5 phút, không loại mọi coin trên +15%/24h.
