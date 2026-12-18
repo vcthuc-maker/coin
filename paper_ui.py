@@ -68,7 +68,7 @@ def render():
         st.caption('Dữ liệu mô phỏng tóm tắt công khai; backup đầy đủ vẫn nằm trong tài khoản cloud riêng. Không có số dư/giao dịch giả được tạo ở website.')
         return
     a=data['account'];
-    st.caption('Chiến lược '+('V2 · Pre-pump / tăng tốc / tiếp diễn / hồi phục' if a.get('strategy_version')==2 else 'V1 · worker chưa gửi dữ liệu bản mới'))
+    st.caption('Chiến lược '+('V2.1 (V9.1) · Pre-pump / tăng tốc / tiếp diễn / hồi phục · Thu thập cải tiến' if a.get('strategy_version')==3 else 'V2 · Pre-pump / tăng tốc / tiếp diễn / hồi phục' if a.get('strategy_version')==2 else 'V1 · worker chưa gửi dữ liệu bản mới'))
     now=int(time.time());heartbeat=data.get('ts',0);age=now-heartbeat;fresh=0<=age<=(360 if remote else 45);feed=a.get('feed',{})
     if remote:
         st.caption('Dữ liệu mô phỏng công khai từ máy chạy · tự làm mới khoảng 1–2 phút, có thể trễ do đồng bộ cloud · bản online chỉ là tóm tắt, không phải sổ gốc.')
@@ -96,6 +96,16 @@ def render():
     cols[3].metric('Sụt vốn từ đỉnh',f"{max(0,1-a['equity']/max(a['peak'],.0001))*100:.2f}%")
     cols=st.columns(4);cols[0].metric('Vị thế đang mở',len(a['positions']));cols[1].metric('Lệnh đã đóng',a['closed']);cols[2].metric('Phí giả lập',f"${a['fees']:.3f}");cols[3].metric('Funding đã ghi',f"${a['funding']:.3f}")
     st.caption(f"WS: {'đang nhận' if feed.get('ws') else 'chưa ổn định'} · Hợp đồng: {feed.get('universe',0)} · Coin trọng tâm: {len(feed.get('focus_coins',[]))} · Có đặc trưng: {feed.get('complete_features',0)} · {a.get('last_reason','')}")
+    if feed.get('collector_revision')==2:
+        total=len(feed.get('focus_coins',[]))
+        cols=st.columns(4)
+        cols[0].metric('Nến mới',f"{feed.get('fresh_candles',0)}/{total}")
+        cols[1].metric('Dòng lệnh 3M mới',f"{feed.get('flow_ready',0)}/{total}")
+        cols[2].metric('Đủ các trường số liệu',f"{feed.get('full_features',0)}/{total}")
+        cols[3].metric('Lần kết nối lại WS',feed.get('ws_reconnects',0))
+        if not remote and feed.get('rest_error'):st.warning('REST đang thử lại; dữ liệu lỗi không được dùng để mở lệnh.')
+        if not remote and feed.get('ws_subscription_error'):st.warning('WS báo lỗi đăng ký kênh. Xem nhật ký worker.')
+        st.caption('Dòng lệnh quan sát có thể không đầy đủ; bản tin không ID được chống trùng theo thời gian/giá/khối lượng/hướng. Không dùng dữ liệu cũ để giao dịch.')
     if feed.get('backup_folder_configured'):
         st.caption('Backup cùng thư mục đồng bộ: '+stamp(feed.get('last_backup'))+' VN')
         if feed.get('backup_error') or feed.get('backup_failed'):st.warning('Backup gần nhất lỗi. Kiểm tra log trên máy Windows.')
@@ -128,9 +138,9 @@ def render():
         counts=data.get('forecast_counts',{});st.write('**Kết quả tích lũy:**',counts)
         stats=data.get('strategy_stats',[])
         if stats:
-            summary=[{'Chiến lược':strategy_name(r.get('strategy')),'Đạt mục tiêu':r.get('target',0),'Stop':r.get('stop',0),'Hết hạn':r.get('timeout',0),'Bỏ lỡ giá':r.get('missed_entry',0),'Thiếu chuỗi':r.get('missing_gap',0),'Đang kiểm chứng':r.get('open',0)+r.get('queued',0)} for r in stats]
+            summary=[{'Chiến lược':strategy_name(r.get('strategy')),'Phiên bản':r.get('strategy_version',1),'Đạt mục tiêu':r.get('target',0),'Stop':r.get('stop',0),'Hết hạn':r.get('timeout',0),'Bỏ lỡ giá':r.get('missed_entry',0),'Thiếu chuỗi':r.get('missing_gap',0),'Đang kiểm chứng':r.get('open',0)+r.get('queued',0)} for r in stats]
             st.dataframe(pd.DataFrame(summary),hide_index=True,use_container_width=True)
-        rows=[{'Coin':f['coin'],'Chiến lược':strategy_name(f.get('strategy')),'Quyết định vào':f.get('entry_decision'),'Báo VN':stamp(f['signal_ts']),'Điểm':f['score'],'Kết quả':f['status'],'PnL mô phỏng %':f.get('return_pct'),'Đã mở vị thế giả lập':f.get('paper_opened',False),'Số mẫu lúc báo':f.get('calibration',{}).get('n')} for f in data.get('forecasts',[])]
+        rows=[{'Coin':f['coin'],'Chiến lược':strategy_name(f.get('strategy')),'Phiên bản':f.get('strategy_version',1),'Quyết định vào':f.get('entry_decision'),'Báo VN':stamp(f['signal_ts']),'Điểm':f['score'],'Kết quả':f['status'],'PnL mô phỏng %':f.get('return_pct'),'Đã mở vị thế giả lập':f.get('paper_opened',False),'Số mẫu lúc báo':f.get('calibration',{}).get('n')} for f in data.get('forecasts',[])]
         if rows:st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
         if remote:st.caption('Website hiển thị tối đa 100 giao dịch và 100 dự báo gần nhất (có thể ít hơn do giới hạn kích thước); chỉ số tổng hợp vẫn tính toàn bộ sổ.')
         st.caption('Target +2,2% hoặc stop −1,2% ròng trong 30 phút, vào ở báo giá tiếp theo. Mất chuỗi quan sát >40 giây: missing_gap, không tính thắng/thua. Mô hình nghiên cứu, không bảo đảm dự đoán đúng hoặc sinh lời.')
