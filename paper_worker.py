@@ -48,7 +48,7 @@ def movers(markets,hist,now):
 
 def select_focus(markets,hist,now,pinned,old,*,since=None,priority=()):
     since=since or {}
-    pool=[c for c,m in markets.items() if tracker.crypto_candidate(c) and (m.get('turnover24_usdt') or 0)>=500000]
+    pool=[c for c,m in markets.items() if tracker.crypto_candidate(c) and (m.get('turnover24_usdt') or 0)>=paper.MIN_TURNOVER_USDT]
     velocity=movers({c:markets[c] for c in pool},hist,now)
     def score(c):
         r3,r5=velocity[c];return (max(0,r3 or 0)+max(0,r5 or 0),markets[c].get('turnover24_usdt') or 0,c)
@@ -112,7 +112,7 @@ def watch_decisions(focus,markets,quotes,flows,candles,hist,now,*,flow_detail=No
         m=markets[c];missing=[];r3,r5=vel.get(c,(None,None));status='Chờ xác nhận'
         if c not in focus:
             status='Ngoài trọng tâm'
-            missing.append('GTGD 24h < 500.000 USDT' if (m.get('turnover24_usdt') or 0)<500000 else 'Chưa có suất phân tích chuyên sâu trong vòng này')
+            missing.append('GTGD 24h < 100.000 USDT' if (m.get('turnover24_usdt') or 0)<paper.MIN_TURNOVER_USDT else 'Chưa có suất phân tích chuyên sâu trong vòng này')
         else:
             if not paper.quote(quotes.get(c),now):missing.append('bid/ask mới')
             if not candles.get(c) or not 0<=now-candles[c]['closed_ts']<=180:missing.append(candle_errors.get(c) or ('Nến cuối cũ '+str(now-candles[c]['closed_ts'])+' giây' if c in candles else '65 nến 1M: đang chờ tải'))
