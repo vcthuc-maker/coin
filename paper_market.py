@@ -106,7 +106,13 @@ def candle_features(raw,now,*,explain=False):
     # True range on the last 14 CLOSED one-minute bars; no intrabar hindsight.
     atr=sum(max(row[2]-row[3],abs(row[2]-prev[4]),abs(row[3]-prev[4]))
             for prev,row in zip(rows[-15:-1],rows[-14:]))/14
-    return {**d,'atr_pct':atr/c[4]*100,'closed_ts':c[0]+60,'base_width':(high/low-1)*100,'distance':(c[4]/high-1)*100,'rvol':vol/baseline,'volume5m':vol,'held':sum(r[4]>=high for r in rows[-3:]),'wick':(c[2]-max(c[1],c[4]))/max(c[2]-c[3],c[4]*1e-9),'close_price':c[4],'base_high':high,'base_low':low,'recent_high':max(r[2] for r in rows[-15:]),'recent_low':min(r[3] for r in rows[-5:]),'ema_expanding':False}
+    # EMA on completed bars only; 65 bars warm EMA5/10/30. EMA60 is
+    # intentionally represented by the 60-minute return, not a short-history EMA.
+    def ema(period):
+        value=rows[0][4];alpha=2/(period+1)
+        for row in rows[1:]:value+=alpha*(row[4]-value)
+        return value
+    return {**d,'ema5':ema(5),'ema10':ema(10),'ema30':ema(30),'atr_pct':atr/c[4]*100,'closed_ts':c[0]+60,'base_width':(high/low-1)*100,'distance':(c[4]/high-1)*100,'rvol':vol/baseline,'volume5m':vol,'held':sum(r[4]>=high for r in rows[-3:]),'wick':(c[2]-max(c[1],c[4]))/max(c[2]-c[3],c[4]*1e-9),'close_price':c[4],'base_high':high,'base_low':low,'recent_high':max(r[2] for r in rows[-15:]),'recent_low':min(r[3] for r in rows[-5:]),'ema_expanding':False}
 
 
 class FlowBuffer:
@@ -144,7 +150,15 @@ class FlowBuffer:
         # Bounded observed stream, not exchange-wide CVD.
         rows=[b for k,b in self.buckets.items() if now-180<=k<=now];buy=sum(x[0] for x in rows);sell=sum(x[1] for x in rows);total=buy+sell
         if total<=0:return None
-        return {'buy_share':buy/total,'cvd_ratio':(buy-sell)/total,'cvd_usdt':buy-sell,'flow_usdt':total,'flow_seconds':min(180,now-self.since),'flow_trades':sum(x[2] for x in rows),'flow_idless':sum(x[3] for x in rows)}
+        # Compare equal, non-overlapping completed 60-second windows in
+        # received (not exchange-wide) aggressive buy/sell USDT. Leave one
+        # 5s bucket of lag to avoid the currently forming bucket.
+        end=now//5*5-5
+        recent=[b for k,b in self.buckets.items() if end-60<=k<end]
+        previous=[b for k,b in self.buckets.items() if end-120<=k<end-60]
+        windows={'flow_window_ts':end,'buy_usdt60':sum(b[0] for b in recent),'sell_usdt60':sum(b[1] for b in recent),
+                 'prev_buy_usdt60':sum(b[0] for b in previous),'flow_trades60':sum(b[2] for b in recent),'prev_flow_trades60':sum(b[2] for b in previous)}
+        return {**windows,'buy_share':buy/total,'cvd_ratio':(buy-sell)/total,'cvd_usdt':buy-sell,'flow_usdt':total,'flow_seconds':min(180,now-self.since),'flow_trades':sum(x[2] for x in rows),'flow_idless':sum(x[3] for x in rows)}
 
 
 class StreamFeed:
