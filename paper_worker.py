@@ -39,17 +39,37 @@ def history_metric(history,coin,now,minutes,field='price'):
     return min(choices,key=lambda x:x[0])[1] if choices else None
 
 
-def select_focus(markets,hist,now,pinned,old):
-    pool=[c for c,m in markets.items() if tracker.crypto_candidate(c) and (m.get('turnover24_usdt') or 0)>=500000 and -8<=(m.get('change24_pct') or 0)<=15]
+def movers(markets,hist,now):
+    # Cheap observed ticker history for the entire eligible universe.
+    return {c:(paper.ret(m['price'],history_metric(hist,c,now,3)),paper.ret(m['price'],history_metric(hist,c,now,5))) for c,m in markets.items()}
+
+def select_focus(markets,hist,now,pinned,old,*,since=None,priority=()):
+    since=since or {}
+    pool=[c for c,m in markets.items() if tracker.crypto_candidate(c) and (m.get('turnover24_usdt') or 0)>=500000]
+    velocity=movers({c:markets[c] for c in pool},hist,now)
     def score(c):
-        row=markets[c];p=row['price'];r=paper.ret(p,history_metric(hist,c,now,3));r5=paper.ret(p,history_metric(hist,c,now,5));return (max(0,r or 0)+max(0,r5 or 0),row.get('turnover24_usdt') or 0,c)
+        r3,r5=velocity[c];return (max(0,r3 or 0)+max(0,r5 or 0),markets[c].get('turnover24_usdt') or 0,c)
     ranked=sorted(pool,key=score,reverse=True)
-    # Pin open positions/forward observations; rotate exploration after 5m only.
-    result=list(dict.fromkeys(c for c in pinned+old[:2] if c in markets))[:MAX_FOCUS]
-    core=max(0,MAX_FOCUS-2-len(result));result+= [c for c in ranked if c not in result][:core]
+    gainers=sorted((c for c in pool if (markets[c].get('change24_pct') or 0)>=5),key=lambda c:(markets[c]['change24_pct'],score(c)),reverse=True)
+    early=[c for c in ranked if -8<=(markets[c].get('change24_pct') or 0)<=15]
+    # Positions and active forecasts never rotate out. Keep others at least 4 min
+    # for 3 min of observed trade flow; review cheap ticker ranks each minute.
+    keep=[c for c in old if c in markets and 0<=now-since.get(c,0)<240]
+    result=list(dict.fromkeys(c for c in list(pinned)+keep if c in markets))[:MAX_FOCUS]
+    def add(coins,count):
+        for c in coins:
+            if count<=0 or len(result)>=MAX_FOCUS:break
+            if c in pool and c not in result:result.append(c);count-=1
+    # Dedicated high-gainer slots avoid the former +15% exclusion.
+    add(gainers,max(0,5-sum(c in gainers[:8] for c in result)))
+    add(ranked[:12],max(0,6-sum(c in ranked[:12] for c in result)))
+    add(priority,max(0,min(2,MAX_FOCUS-len(result)-2)))
+    add(early,max(0,min(3,MAX_FOCUS-len(result)-2)))
     remaining=sorted(c for c in pool if c not in result)
     if remaining:
-        offset=(now//300*2)%len(remaining);result+=(remaining[offset:]+remaining[:offset])[:MAX_FOCUS-len(result)]
+        offset=(now//240*2)%len(remaining)
+        add(remaining[offset:]+remaining[:offset],min(2,MAX_FOCUS-len(result)))
+    add(ranked,MAX_FOCUS-len(result))
     return result
 
 
@@ -60,9 +80,30 @@ def build_candidates(focus,markets,quotes,flows,candles,hist,now):
         if not m or not q or not bar or not flow:continue
         oi5=paper.ret(m.get('oi_contracts'),history_metric(hist,c,now,5,'oi_contracts'))
         funding=q.get('funding');p=m['price']
-        out[c]={**flow,'r3':paper.ret(p,history_metric(hist,c,now,3)),'r5':paper.ret(p,history_metric(hist,c,now,5)),'r15':bar.get('15m'),'rvol':bar.get('rvol'),'volume5':bar.get('volume5m'),'base_width':bar.get('base_width'),'distance':paper.ret(p,bar.get('base_high')),'wick':bar.get('wick'),'oi5':oi5,'funding':funding*100 if funding is not None else None,'btc5':btc5,'change24':m.get('change24_pct'),'turnover':m.get('turnover24_usdt'),'spread':q['spread'],'candle_fresh':0<=now-bar['closed_ts']<=180,'flow_fresh':True,'quote_fresh':True}
+        out[c]={**flow,'r3':paper.ret(p,history_metric(hist,c,now,3)),'r5':paper.ret(p,history_metric(hist,c,now,5)),'r15':bar.get('15m'),'dip_pct':paper.ret(p,bar.get('recent_high')),'bounce_pct':paper.ret(p,bar.get('recent_low')),'rvol':bar.get('rvol'),'volume5':bar.get('volume5m'),'base_width':bar.get('base_width'),'distance':paper.ret(p,bar.get('base_high')),'wick':bar.get('wick'),'oi5':oi5,'funding':funding*100 if funding is not None else None,'btc5':btc5,'change24':m.get('change24_pct'),'turnover':m.get('turnover24_usdt'),'spread':q['spread'],'candle_fresh':0<=now-bar['closed_ts']<=180,'flow_fresh':True,'quote_fresh':True}
     return out
 
+
+
+def watch_decisions(focus,markets,quotes,flows,candles,hist,now):
+    gainers=sorted(markets,key=lambda c:markets[c].get('change24_pct') or 0,reverse=True)[:12]
+    vel=movers(markets,hist,now)
+    accelerators=sorted(vel,key=lambda c:((vel[c][0] or 0)+(vel[c][1] or 0),c),reverse=True)[:8]
+    out=[]
+    # Focus, top gainers and fastest prices; diagnostics are not a trading signal.
+    for c in dict.fromkeys(list(focus)+gainers+accelerators):
+        if c not in markets:continue
+        m=markets[c];missing=[];r3,r5=vel.get(c,(None,None));status='Chờ xác nhận'
+        if c not in focus:
+            status='Ngoài trọng tâm'
+            missing.append('GTGD 24h < 500.000 USDT' if (m.get('turnover24_usdt') or 0)<500000 else 'Chưa có suất phân tích chuyên sâu trong vòng này')
+        else:
+            if not paper.quote(quotes.get(c),now):missing.append('bid/ask mới')
+            if not candles.get(c) or not 0<=now-candles[c]['closed_ts']<=180:missing.append('65 nến 1M liên tục/mới')
+            if not flows.get(c):missing.append('dòng lệnh 3M')
+            if r3 is None or r5 is None:missing.append('lịch sử ticker 3/5M')
+        out.append({'coin':c,'status':status,'reason':'; '.join(missing) or 'Đang tính điều kiện','change24':m.get('change24_pct'),'turnover':m.get('turnover24_usdt'),'r3':r3,'r5':r5})
+    return out
 
 def run(once=False):
     stop=threading.Event()
@@ -85,7 +126,7 @@ def run(once=False):
             warning=check_resume(sync_token,paper.read_snapshot())
             if warning:LOG.warning(warning)
         market=PublicMarket();candclient=PublicMarket();stream=StreamFeed();stream.start()
-        hist=collections.deque(maxlen=100);candles={};focus=[];rest_due=0;focus_due=0;detail_due=0;last_hist=0;last_view=0;last_backup=0;backup_due=0;last_track=0;rest_task=None;bar_task=None;bar_key=None;bar_queue=[];err=None;last_backup_error=None;sync_due=0;sync_task=None;last_sync=0;sync_error=None
+        hist=collections.deque(maxlen=100);candles={};focus=[];focus_since={};watch=[];watch_due=0;rest_due=0;focus_due=0;detail_due=0;last_hist=0;last_view=0;last_backup=0;backup_due=0;last_track=0;rest_task=None;bar_task=None;bar_key=None;bar_queue=[];err=None;last_backup_error=None;sync_due=0;sync_task=None;last_sync=0;sync_error=None
         try:
             with concurrent.futures.ThreadPoolExecutor(max_workers=2) as pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as sync_pool:
                 while not stop.is_set():
@@ -112,9 +153,9 @@ def run(once=False):
                     if markets and (now>=focus_due or not focus):
                         try:extra=tracker.priority_coins(now,limit=3)
                         except Exception:extra=[]
-                        focus=select_focus(markets,hist,now,pinned+extra,focus);focus_due=now+300
+                        focus=select_focus(markets,hist,now,pinned,focus,since=focus_since,priority=extra);focus_since={c:focus_since.get(c,now) for c in focus};focus_due=now+60
                     elif markets:
-                        focus=list(dict.fromkeys([c for c in pinned if c in markets]+focus))[:MAX_FOCUS]
+                        focus=list(dict.fromkeys([c for c in pinned if c in markets]+focus))[:MAX_FOCUS];focus_since={c:focus_since.get(c,now) for c in focus}
                     stream.set_focus(focus,market.meta)
                     if bar_task and bar_task.done():
                         try:
@@ -122,8 +163,8 @@ def run(once=False):
                             if bar:candles[bar_key]=bar
                         except Exception as exc:LOG.warning('Candle %s: %s',bar_key,str(exc)[:100])
                         bar_task=None
-                    if now>=detail_due and focus:
-                        bar_queue=list(focus);detail_due=now+60
+                    if now>=detail_due and focus and not bar_queue and bar_task is None:
+                        bar_queue=list(focus);detail_due=now+75
                     if bar_queue and bar_task is None:
                         bar_key=bar_queue.pop(0);candclient.meta=dict(market.meta)
                         if bar_key in candclient.meta:bar_task=pool.submit(candclient.candle,bar_key,now)
@@ -131,6 +172,8 @@ def run(once=False):
                         try:tracker.ingest_candles(markets,{('FUTURES',markets[c]['pair']):bar for c,bar in candles.items() if c in markets},now,source='worker')
                         except Exception as exc:LOG.warning('V5 candle journal: %s',exc)
                     candidates=build_candidates(focus,markets,quotes,flows,candles,hist,now)
+                    if now>=watch_due:
+                        watch=watch_decisions(focus,markets,quotes,flows,candles,hist,now);watch_due=now+15
                     # If trades stream disconnected or no full snapshot, no new positions.
                     healthy=bool(markets and health['ws'] and len(hist)>=2 and market.meta_ts and now-market.meta_ts<7200)
                     if sync_task is not None and sync_task.done():
@@ -139,7 +182,7 @@ def run(once=False):
                         except Exception:sync_error='Lỗi đồng bộ không xác định';sync_due=max(sync_due,now+300);LOG.warning('Web sync failed')
                         sync_task=None
                     telemetry={**health,'rest_age':now-market.rest_ts if market.rest_ts else None,'rest_error':err,'universe':len(markets),'focus_coins':focus,'complete_features':len(candidates),'backup_folder_configured':bool(folder),'last_backup':last_backup or None,'backup_error':last_backup_error,'host':os.environ.get('COMPUTERNAME','local'),'web_sync_enabled':bool(sync_token or cloud_file),'web_sync_method':'cloudfile' if cloud_file else 'github' if sync_token else None,'web_sync_last':last_sync or None,'web_sync_error':sync_error}
-                    a=paper.step(quotes,candidates,now,feed=telemetry,allow_new=healthy)
+                    a=paper.step(quotes,candidates,now,feed=telemetry,allow_new=healthy,watch=watch)
                     if now-last_view>=15:
                         paper.write_snapshot(now=now);last_view=now;LOG.info('equity %.4f cash %.4f positions %s market %s flow %s',a['equity'],a['cash'],len(a['positions']),len(markets),len(flows))
                     if folder and now>=backup_due:
