@@ -28,24 +28,25 @@ def number(v):
 def public_snapshot(data, now=None):
     """Allowlist only fields the remote UI needs. No arbitrary logs or host paths."""
     a=data['account']
-    account=fields(a,'initial account_id cash equity equity_complete peak daily_lock halt halt_reason fees funding realized last_reason heartbeat closed wins')
+    account=fields(a,'initial account_id cash equity equity_complete peak daily_lock halt halt_reason fees funding realized last_reason heartbeat closed wins strategy_version')
     if not ID_RE.fullmatch(str(account.get('account_id',''))):
         raise ValueError('Account identity not initialized')
-    account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason') for c,p in a['positions'].items()}
+    account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason strategy strategy_version') for c,p in a['positions'].items()}
     account['candidates']=[]
     for c in a.get('candidates',[])[:12]:
-        row=fields(c,'coin score reason')
-        row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r3 r5 r15')
+        row=fields(c,'coin score reason strategy')
+        row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r3 r5 r15 change24 dip_pct bounce_pct')
         row['calibration']=fields(c.get('calibration',{}),'n hits rate lower mean')
         account['candidates'].append(row)
+    account['decisions']=[fields(r,'coin status reason score strategy change24 turnover r3 r5') for r in a.get('decisions',[])[:38]]
     # Errors can contain system-specific paths and must not be uploaded.
     f=a.get('feed',{})
     account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age')
     account['feed']['backup_failed']=bool(f.get('backup_error'))
-    trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason') for p in data.get('trades',[])[:100]]
+    trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version') for p in data.get('trades',[])[:100]]
     forecasts=[]
     for f in data.get('forecasts',[])[:100]:
-        row=fields(f,'coin signal_ts score status return_pct paper_opened')
+        row=fields(f,'coin signal_ts score status return_pct paper_opened strategy strategy_version entry_decision')
         row['calibration']=fields(f.get('calibration',{}),'n')
         forecasts.append(row)
     # Preserve chronological range but bound publication. Always include final point.
@@ -54,7 +55,7 @@ def public_snapshot(data, now=None):
     points=curve[::stride]
     if curve and points[-1]!=curve[-1]:points.append(curve[-1])
     points=[{'ts':p['ts'],'equity':round(p['equity'],6),'cash':round(p['cash'],6),'complete':p['complete']} for p in points]
-    return {'model':MODEL,'schema':1,'ts':data['ts'],'synced_at':int(time.time() if now is None else now),'account':account,'trades':trades,'forecasts':forecasts,'forecast_counts':data.get('forecast_counts',{}),'curve':points,'public_view':True}
+    return {'model':MODEL,'schema':1,'ts':data['ts'],'synced_at':int(time.time() if now is None else now),'account':account,'trades':trades,'forecasts':forecasts,'forecast_counts':data.get('forecast_counts',{}),'strategy_stats':data.get('strategy_stats',[]),'curve':points,'public_view':True}
 
 def validate(d):
     if not isinstance(d,dict) or d.get('schema')!=1 or d.get('model')!=MODEL or not d.get('public_view'):raise ValueError('Invalid snapshot schema')
@@ -73,6 +74,8 @@ def validate(d):
         if not isinstance(f.get('coin'),str) or not isinstance(f.get('status'),str) or not all(number(f.get(k)) for k in ('signal_ts','score')):raise ValueError('Invalid forecast')
     for p in d['curve']:
         if not all(number(p.get(k)) for k in ('ts','equity','cash')):raise ValueError('Invalid curve')
+    if not isinstance(a.get('decisions',[]),list) or len(a.get('decisions',[]))>48:raise ValueError('Invalid decision list')
+    if not isinstance(d.get('strategy_stats',[]),list) or len(d.get('strategy_stats',[]))>10:raise ValueError('Invalid strategy summary')
     if not isinstance(a.get('candidates'),list) or not isinstance(a.get('feed'),dict) or not isinstance(d.get('forecast_counts'),dict):raise ValueError('Missing telemetry')
     return d
 

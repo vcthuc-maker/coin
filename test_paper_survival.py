@@ -1,8 +1,9 @@
 import tempfile,unittest,sqlite3,json
 from pathlib import Path
 from unittest.mock import patch
-from paper_survival import step,read_snapshot,score_candidate,START,permission,calibration,connect,MAX_DD,MAX_PENDING
-from paper_market import FlowBuffer,parse_ticker,candle_features
+from paper_survival import step,read_snapshot,score_candidate,START,permission,calibration,connect,MAX_DD,MAX_PENDING,evaluate_candidate,STRATEGY_VERSION,save_forecast
+from paper_market import FlowBuffer,parse_ticker,candle_features,MAX_FOCUS
+from paper_worker import select_focus,watch_decisions
 from paper_backup import make_backup,restore
 T=1800000000
 
@@ -54,6 +55,41 @@ class TestPaper(unittest.TestCase):
     def test_quote_without_real_bidask_and_timestamp_not_fill(self):
         meta={'A':{'symbol':'A_USDT','size':.1,'step':1,'minimum':1}};r={'symbol':'A_USDT','lastPrice':100,'amount24':1000000,'riseFallRate':.03,'bid1':99,'ask1':100}
         self.assertIsNone(parse_ticker(r,meta,T)[2]);self.assertIsNotNone(parse_ticker({**r,'timestamp':T*1000,'holdVol':100},meta,T)[2]);self.assertIsNone(parse_ticker({**r,'timestamp':(T-100)*1000},meta,T))
+    def test_four_setups_and_no_24h_cap(self):
+        self.assertEqual(evaluate_candidate(features())[1],'prepump')
+        self.assertEqual(evaluate_candidate(features(change24=60.64,r3=1.2,r5=2.9,r15=5))[1],'pump')
+        self.assertEqual(evaluate_candidate(features(change24=55.33,r3=.3,r5=.55,r15=1.1))[1],'continuation')
+        self.assertEqual(evaluate_candidate(features(change24=19,r3=.5,r5=.05,r15=.9,dip_pct=-1.3,bounce_pct=.9,distance=-.4))[1],'recovery')
+        self.assertIsNone(evaluate_candidate(features(change24=60,r3=5,r5=9))[0])
+        self.assertIsNone(evaluate_candidate(features(change24=60,flow_seconds=90))[0])
+        self.assertEqual(permission(85,{'n':0}),'Tập thử rủi ro thấp')
+    def test_high_gainer_paper_ledger_and_diagnostics(self):
+        feat=features(change24=60.64,r3=1.2,r5=2.9,r15=5)
+        watch=[{'coin':'A','change24':60.64,'status':'Chờ','reason':'Kiểm tra'},{'coin':'B','status':'Ngoài trọng tâm','reason':'Chưa có suất'}]
+        a=step({'A':q(T)},{'A':feat},T,path=self.path,watch=watch)
+        self.assertEqual(a['strategy_version'],STRATEGY_VERSION);self.assertEqual(a['candidates'][0]['strategy'],'pump')
+        self.assertFalse(a['positions']);self.assertEqual(a['decisions'][1]['coin'],'B')
+        a=step({'A':q(T+2)},{'A':feat},T+2,path=self.path,watch=watch)
+        self.assertEqual(a['positions']['A']['strategy'],'pump');self.assertLessEqual(a['positions']['A']['notional'],25)
+        v=read_snapshot(self.path,T+2);self.assertEqual(v['forecasts'][0]['entry_decision'],'Đã mở giả lập');self.assertTrue(v['decision_log']);self.assertEqual(v['strategy_stats'][0]['strategy'],'pump')
+    def test_legacy_calibration_not_reused(self):
+        with connect(self.path) as db:
+            for i in range(30):
+                save_forecast(db,{'id':str(i),'coin':'A','signal_ts':T-100-i,'status':'target','model':'survival-v1','score':100,'completed_at':T-10,'return_pct':2.2})
+            self.assertEqual(calibration(db,100,T,'pump')['n'],0)
+            self.assertEqual(calibration(db,100,T,'prepump')['n'],0)
+    def test_focus_includes_gainers_keeps_pinned_and_warmup(self):
+        markets={f'COIN{i}':{'price':100,'turnover24_usdt':2000000,'change24_pct':i/3} for i in range(40)}
+        markets['O']={'price':100,'turnover24_usdt':10000000,'change24_pct':60.64}
+        markets['BLESS']={'price':100,'turnover24_usdt':20000000,'change24_pct':55.33}
+        markets['SMALL']={'price':100,'turnover24_usdt':10000,'change24_pct':100}
+        focus=select_focus(markets,[],T,['COIN0'],[])
+        self.assertEqual(len(focus),MAX_FOCUS);self.assertIn('COIN0',focus);self.assertIn('O',focus);self.assertIn('BLESS',focus);self.assertNotIn('SMALL',focus)
+        again=select_focus(markets,[],T+60,['COIN0'],focus,since=dict.fromkeys(focus,T))
+        self.assertEqual(set(again),set(focus))
+        audit=watch_decisions(focus,markets,{}, {}, {}, [], T)
+        self.assertTrue(any(x['coin']=='O' and 'dòng lệnh' in x['reason'] for x in audit))
+        self.assertTrue(any(x['coin']=='SMALL' and '500.000' in x['reason'] for x in audit))
     def test_drawdown_lock_no_new(self):
         self.step(T);self.step(T+2);a=self.step(T+10,5);self.assertTrue(a['halt']);self.assertFalse(a['positions']);self.assertGreaterEqual(a['cash'],0)
 
