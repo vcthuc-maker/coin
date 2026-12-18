@@ -41,7 +41,7 @@ class TestSync(unittest.TestCase):
     def test_decisions_public_allowlist_and_version(self):
         self.snap['account']['decisions']=[{'coin':'O','score':85,'strategy':'pump','status':'Chờ giá','reason':'Dữ liệu mới','host':'DO-NOT-SHARE'}]
         d=public_snapshot(self.snap)
-        self.assertEqual(d['account']['strategy_version'],3)
+        self.assertEqual(d['account']['strategy_version'],4)
         self.assertEqual(d['account']['decisions'][0]['strategy'],'pump')
         self.assertNotIn('DO-NOT-SHARE',encode(d))
         self.assertEqual(decode({'tag_name':TAG,'prerelease':True,'draft':False,'body':encode(d)})['account']['decisions'][0]['coin'],'O')
