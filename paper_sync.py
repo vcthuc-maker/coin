@@ -41,7 +41,7 @@ def public_snapshot(data, now=None):
     account['decisions']=[fields(r,'coin status reason score strategy change24 turnover r3 r5') for r in a.get('decisions',[])[:38]]
     # Errors can contain system-specific paths and must not be uploaded.
     f=a.get('feed',{})
-    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age')
+    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects')
     account['feed']['backup_failed']=bool(f.get('backup_error'))
     trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version') for p in data.get('trades',[])[:100]]
     forecasts=[]
@@ -75,7 +75,7 @@ def validate(d):
     for p in d['curve']:
         if not all(number(p.get(k)) for k in ('ts','equity','cash')):raise ValueError('Invalid curve')
     if not isinstance(a.get('decisions',[]),list) or len(a.get('decisions',[]))>48:raise ValueError('Invalid decision list')
-    if not isinstance(d.get('strategy_stats',[]),list) or len(d.get('strategy_stats',[]))>10:raise ValueError('Invalid strategy summary')
+    if not isinstance(d.get('strategy_stats',[]),list) or len(d.get('strategy_stats',[]))>20:raise ValueError('Invalid strategy summary')
     if not isinstance(a.get('candidates'),list) or not isinstance(a.get('feed'),dict) or not isinstance(d.get('forecast_counts'),dict):raise ValueError('Missing telemetry')
     return d
 
