@@ -1,9 +1,10 @@
-import tempfile,unittest,sqlite3,json
+import tempfile,unittest,sqlite3,json,concurrent.futures
+import httpx
 from pathlib import Path
 from unittest.mock import patch
 from paper_survival import step,read_snapshot,score_candidate,START,permission,calibration,connect,MAX_DD,MAX_PENDING,evaluate_candidate,STRATEGY_VERSION,save_forecast
-from paper_market import FlowBuffer,parse_ticker,candle_features,MAX_FOCUS
-from paper_worker import select_focus,watch_decisions
+from paper_market import FlowBuffer,parse_ticker,candle_features,MAX_FOCUS,PublicMarket,CandleUnavailable
+from paper_worker import select_focus,watch_decisions,CandleScheduler,FOCUS_DWELL
 from paper_backup import make_backup,restore
 T=1800000000
 
@@ -75,7 +76,7 @@ class TestPaper(unittest.TestCase):
     def test_legacy_calibration_not_reused(self):
         with connect(self.path) as db:
             for i in range(30):
-                save_forecast(db,{'id':str(i),'coin':'A','signal_ts':T-100-i,'status':'target','model':'survival-v1','score':100,'completed_at':T-10,'return_pct':2.2})
+                save_forecast(db,{'id':str(i),'coin':'A','signal_ts':T-100-i,'status':'target','model':'survival-v1','strategy':'prepump','strategy_version':2,'score':100,'completed_at':T-10,'return_pct':2.2})
             self.assertEqual(calibration(db,100,T,'pump')['n'],0)
             self.assertEqual(calibration(db,100,T,'prepump')['n'],0)
     def test_focus_includes_gainers_keeps_pinned_and_warmup(self):
@@ -90,6 +91,55 @@ class TestPaper(unittest.TestCase):
         audit=watch_decisions(focus,markets,{}, {}, {}, [], T)
         self.assertTrue(any(x['coin']=='O' and 'dòng lệnh' in x['reason'] for x in audit))
         self.assertTrue(any(x['coin']=='SMALL' and '500.000' in x['reason'] for x in audit))
+    def test_idless_public_trade_is_accepted_without_double_count(self):
+        b=FlowBuffer();b.reset(T)
+        e={'p':100,'v':2,'T':1,'O':1,'M':2,'t':(T+181)*1000+1}
+        b.add(e,.1,T+181);b.add(e,.1,T+181)
+        b.add({**e,'t':e['t']+1,'T':2},.1,T+181)
+        b.add({**e,'t':e['t']+2,'M':1},.1,T+181)
+        m=b.metrics(T+181)
+        self.assertEqual(m['flow_trades'],2);self.assertEqual(m['flow_idless'],2)
+        self.assertEqual(m['flow_usdt'],40);self.assertEqual(m['cvd_ratio'],0)
+        self.assertEqual(b.status(T+181)['duplicates'],1)
+        self.assertEqual(b.status(T+181)['rejected'],1)
+        self.assertIn('giây trước',b.status(T+202)['reason'])
+        self.assertIsNone(b.metrics(T+202))
+    def test_candle_rejection_is_explicit(self):
+        with self.assertRaisesRegex(CandleUnavailable,'thiếu trường'):candle_features({},T,explain=True)
+        raw={k:[] for k in ('time','open','high','low','close','amount')}
+        with self.assertRaisesRegex(CandleUnavailable,'0/65'):candle_features(raw,T,explain=True)
+        self.assertIsNone(candle_features(raw,T))
+    def test_public_rest_retries_timeout_without_ssl_bypass(self):
+        market=object.__new__(PublicMarket);calls=[]
+        def respond(req):
+            calls.append(req)
+            if len(calls)==1:raise httpx.ConnectTimeout('simulated handshake timeout',request=req)
+            return httpx.Response(200,json={'success':True,'data':{'ok':1}})
+        market.http=httpx.Client(base_url='https://api.mexc.com',transport=httpx.MockTransport(respond))
+        try:
+            with patch('paper_market.reserve_request'),patch('paper_market.time.sleep'):
+                self.assertEqual(market.get('/api/v1/contract/ticker'),{'ok':1})
+            self.assertEqual(len(calls),2)
+        finally:market.close()
+    def test_candle_two_lanes_slow_request_does_not_block_other(self):
+        class Client:
+            def candle(self,c,t):raise AssertionError('fake pool does not execute')
+        class Pool:
+            def __init__(self):self.jobs={}
+            def submit(self,fun,c,t):
+                fut=concurrent.futures.Future();self.jobs[c]=fut;return fut
+        pool=Pool();s=CandleScheduler([Client(),Client()]);meta={c:{} for c in 'ABC'}
+        s.poll(['A','B','C'],meta,T,pool);self.assertEqual(set(pool.jobs),{'A','B'})
+        pool.jobs['B'].set_result({'closed_ts':T})
+        s.poll(['A','B','C'],meta,T+2,pool);self.assertIn('C',pool.jobs);self.assertIn('B',s.candles)
+        pool.jobs['C'].set_exception(CandleUnavailable('Nến: 40/65'))
+        s.poll(['A','B','C'],meta,T+4,pool);self.assertIn('40/65',s.errors['C']);self.assertNotIn('A',s.errors)
+    def test_focus_rotation_staggered_after_dwell(self):
+        markets={f'C{i}':{'price':100,'turnover24_usdt':2000000,'change24_pct':float(i)} for i in range(40)}
+        old=list(markets)[:MAX_FOCUS]
+        next_focus=select_focus(markets,[],T+FOCUS_DWELL,['C0'],old,since=dict.fromkeys(old,T))
+        self.assertEqual(len(next_focus),MAX_FOCUS);self.assertIn('C0',next_focus)
+        self.assertLessEqual(len(set(next_focus)-set(old)),3)
     def test_drawdown_lock_no_new(self):
         self.step(T);self.step(T+2);a=self.step(T+10,5);self.assertTrue(a['halt']);self.assertFalse(a['positions']);self.assertGreaterEqual(a['cash'],0)
 
