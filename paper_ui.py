@@ -68,7 +68,7 @@ def render():
         st.caption('Dữ liệu mô phỏng tóm tắt công khai; backup đầy đủ vẫn nằm trong tài khoản cloud riêng. Không có số dư/giao dịch giả được tạo ở website.')
         return
     a=data['account'];
-    st.caption('Chiến lược '+('V2.1 (V9.1) · Pre-pump / tăng tốc / tiếp diễn / hồi phục · Thu thập cải tiến' if a.get('strategy_version')==3 else 'V2 · Pre-pump / tăng tốc / tiếp diễn / hồi phục' if a.get('strategy_version')==2 else 'V1 · worker chưa gửi dữ liệu bản mới'))
+    st.caption('Chiến lược '+('V9.2 · GTGD 24h từ 100.000 USDT · Pre-pump / tăng tốc / tiếp diễn / hồi phục' if a.get('strategy_version')==4 else 'V2.1 (V9.1) · Pre-pump / tăng tốc / tiếp diễn / hồi phục · Thu thập cải tiến' if a.get('strategy_version')==3 else 'V2 · Pre-pump / tăng tốc / tiếp diễn / hồi phục' if a.get('strategy_version')==2 else 'V1 · worker chưa gửi dữ liệu bản mới'))
     now=int(time.time());heartbeat=data.get('ts',0);age=now-heartbeat;fresh=0<=age<=(360 if remote else 45);feed=a.get('feed',{})
     if remote:
         st.caption('Dữ liệu mô phỏng công khai từ máy chạy · tự làm mới khoảng 1–2 phút, có thể trễ do đồng bộ cloud · bản online chỉ là tóm tắt, không phải sổ gốc.')
