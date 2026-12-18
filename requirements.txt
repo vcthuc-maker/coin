@@ -1,3 +1,5 @@
+# Survival100 V9.5 release — LONG/SHORT and Dump Scanner.
+# Refresh the Streamlit Cloud build without changing dependency constraints.
 streamlit>=1.38,<2
 pandas>=2.2,<3
 numpy>=1.26,<3
