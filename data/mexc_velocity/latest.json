@@ -1,17 +1,27 @@
 {
-  "collected_at_utc": "2026-12-17T23:34:40+00:00",
-  "universe_size": 1074,
+  "collected_at_utc": "2026-12-18T02:42:30+00:00",
+  "universe_size": 1076,
   "history_intervals": 1,
   "rows": [
     {
       "coin": "O/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 1.1784,
+      "giá": 1.2037,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 63.39,
-      "turnover 24H USDT": 9806703
+      "24H %": 66.9,
+      "turnover 24H USDT": 10316276
+    },
+    {
+      "coin": "BLESS/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.011186,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 50.67,
+      "turnover 24H USDT": 19826401
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
