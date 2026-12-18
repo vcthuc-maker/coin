@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parent
 DB=Path(os.environ.get('PAPER_DB',str(ROOT/'data'/'paper_survival'/'account.sqlite3')))
 SNAPSHOT=Path(os.environ.get('PAPER_SNAPSHOT',str(DB.parent/'latest.json')))
 MODEL='survival-v1'  # persistence/export schema; do not reset existing accounts
-STRATEGY_VERSION=2
+STRATEGY_VERSION=3  # same setups, revised observed trade-flow coverage
 STRATEGY_LABELS={'prepump':'Pre-pump','pump':'Tăng tốc','continuation':'Tiếp diễn','recovery':'Hồi phục'}
 START=100.0; FEE=.0005; SLIP=.0008; FUNDING_FLOOR_PER_HOUR=.00005
 STOP=.012; TARGET=.022; TRAIL=.009; ARM_TRAIL=.014
@@ -85,12 +85,15 @@ def load_account(db):
 def save_account(db,a):db.execute('INSERT OR REPLACE INTO account VALUES (1,?)',(dumps(a),))
 def save_forecast(db,f):db.execute('INSERT OR REPLACE INTO forecasts VALUES (?,?,?,?,?)',(f['id'],f['coin'],f['signal_ts'],f['status'],dumps(f)))
 
+REQUIRED_FEATURES=('r3','r5','r15','rvol','volume5','base_width','distance','wick','buy_share','cvd_ratio','flow_usdt','flow_seconds','flow_trades','oi5','funding','btc5','change24','turnover','spread')
+def complete_numeric(x):
+    return all(n(x.get(k)) is not None for k in REQUIRED_FEATURES)
+
 def evaluate_candidate(x):
     """Four independently evaluated setups, one best setup per coin. Rules are
     hypotheses for paper research, not calibrated probabilities."""
-    required=('r3','r5','r15','rvol','volume5','base_width','distance','wick','buy_share','cvd_ratio','flow_usdt','flow_seconds','flow_trades','oi5','funding','btc5','change24','turnover','spread')
-    v={k:n(x.get(k)) for k in required}
-    missing=[k for k in required if v[k] is None]
+    v={k:n(x.get(k)) for k in REQUIRED_FEATURES}
+    missing=[k for k in REQUIRED_FEATURES if v[k] is None]
     if missing:return None,None,'Thiếu: '+', '.join(missing)
     if not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):return None,None,'Dữ liệu xác nhận cũ/gián đoạn'
     checks=[(v['turnover']>=500000,'GTGD 24h < 500.000 USDT'),(0<=v['spread']<=.20,'Spread > 0,20% hoặc không hợp lệ'),
@@ -302,8 +305,8 @@ def read_snapshot(path=None,now=None):
         curve=[{'ts':t,'equity':v,'cash':c,'complete':bool(ok)} for t,v,c,ok in db.execute('SELECT ts,value,cash,complete FROM equity WHERE ts>=? ORDER BY ts',(now-7*86400,))]
         # Versioned strategy counts keep old experiments separate from new ones.
         strategy_stats={}
-        for key,status,count in db.execute("SELECT COALESCE(json_extract(payload,'$.strategy'),'legacy'),status,COUNT(*) FROM forecasts GROUP BY 1,2"):
-            row=strategy_stats.setdefault(key,{'strategy':key});row[status]=count
+        for key,version,status,count in db.execute("SELECT COALESCE(json_extract(payload,'$.strategy'),'legacy'),COALESCE(json_extract(payload,'$.strategy_version'),1),status,COUNT(*) FROM forecasts GROUP BY 1,2,3"):
+            row=strategy_stats.setdefault((key,version),{'strategy':key,'strategy_version':version});row[status]=count
         audit=[{'ts':t,**json.loads(raw)} for t,raw in db.execute('SELECT ts,payload FROM decision_log ORDER BY ts DESC,rowid DESC LIMIT 150')]
         return {'model':MODEL,'ts':a['heartbeat'],'account':a,'trades':trades,'forecasts':forecasts,'forecast_counts':metrics,'curve':curve,'decision_log':audit,'strategy_stats':list(strategy_stats.values())}
 
