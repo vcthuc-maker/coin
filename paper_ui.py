@@ -11,6 +11,8 @@ VN=ZoneInfo('Asia/Ho_Chi_Minh')
 DOWNLOAD='https://github.com/vcthuc-maker/coin/archive/refs/heads/main.zip'
 README='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_ONEDRIVE.md'
 
+def strategy_name(key):return paper.STRATEGY_LABELS.get(key,'V1 / chưa phân nhóm')
+
 def stamp(t):return datetime.fromtimestamp(t,VN).strftime('%d/%m %H:%M:%S') if t else '—'
 
 def local_active():
@@ -65,7 +67,9 @@ def render():
             st.link_button('Tạo token đồng bộ GitHub',TOKEN_URL)
         st.caption('Dữ liệu mô phỏng tóm tắt công khai; backup đầy đủ vẫn nằm trong tài khoản cloud riêng. Không có số dư/giao dịch giả được tạo ở website.')
         return
-    a=data['account'];now=int(time.time());heartbeat=data.get('ts',0);age=now-heartbeat;fresh=0<=age<=(360 if remote else 45);feed=a.get('feed',{})
+    a=data['account'];
+    st.caption('Chiến lược '+('V2 · Pre-pump / tăng tốc / tiếp diễn / hồi phục' if a.get('strategy_version')==2 else 'V1 · worker chưa gửi dữ liệu bản mới'))
+    now=int(time.time());heartbeat=data.get('ts',0);age=now-heartbeat;fresh=0<=age<=(360 if remote else 45);feed=a.get('feed',{})
     if remote:
         st.caption('Dữ liệu mô phỏng công khai từ máy chạy · tự làm mới khoảng 1–2 phút, có thể trễ do đồng bộ cloud · bản online chỉ là tóm tắt, không phải sổ gốc.')
         if data.get('synced_at'):st.caption('Đồng bộ lần cuối: '+stamp(data['synced_at'])+' VN')
@@ -99,12 +103,12 @@ def render():
     curve=[x for x in data.get('curve',[]) if x.get('complete')]
     if curve:
         df=pd.DataFrame(curve);df['Giờ VN']=pd.to_datetime(df['ts'],unit='s',utc=True).dt.tz_convert(VN);st.line_chart(df.set_index('Giờ VN')[['equity','cash']])
-    tabs=st.tabs(['Ứng viên / Dự báo','Vị thế giả lập','Giao dịch đã đóng','Kiểm chứng dự báo'])
+    tabs=st.tabs(['Ứng viên / Dự báo','Vị thế giả lập','Giao dịch đã đóng','Kiểm chứng dự báo','Nhật ký quyết định'])
     with tabs[0]:
         rows=[]
         for c in a.get('candidates',[]):
             f=c.get('features') or {};cal=c.get('calibration') or {}
-            rows.append({'Coin':c['coin'],'Điểm /100':c['score'],'Mua chủ động %':round(100*f['buy_share'],2) if f.get('buy_share') is not None else None,'CVD 3M USDT':f.get('cvd_usdt'),'RVOL 5M':f.get('rvol'),'OI 5M %':f.get('oi5'),'Spread %':f.get('spread'),'Mẫu kiểm chứng':cal.get('n'),'Tần suất mục tiêu %':cal.get('rate'),'Lý do':c['reason']})
+            rows.append({'Coin':c['coin'],'Chiến lược':strategy_name(c.get('strategy')),'Điểm /100':c['score'],'Mua chủ động %':round(100*f['buy_share'],2) if f.get('buy_share') is not None else None,'CVD 3M USDT':f.get('cvd_usdt'),'RVOL 5M':f.get('rvol'),'OI 5M %':f.get('oi5'),'Spread %':f.get('spread'),'Mẫu kiểm chứng':cal.get('n'),'Tần suất mục tiêu %':cal.get('rate'),'Lý do':c['reason']})
         if rows:st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
         else:st.info('Chưa có ứng viên có đủ dữ liệu mới và điểm >=70. Không ép tạo lệnh.')
         st.caption('Tần suất có điều kiện chỉ hiện sau ít nhất 25 mẫu đã đo cùng nhóm điểm. Chưa phải xác suất đã hiệu chỉnh ngoài mẫu; dữ liệu WS CVD là phần giao dịch thu được, không cam kết đầy đủ toàn sàn.')
@@ -112,18 +116,34 @@ def render():
         rows=[]
         for c,p in a['positions'].items():
             est=p['qty']*p['mark']*(1-paper.FEE)-p['notional']-p['fee_in']-p['funding_usdt']
-            rows.append({'Coin':c,'Mở VN':stamp(p['opened']),'Giá vào':p['entry'],'Giá thoát quan sát':p['mark'],'Vốn USDT':p['notional'],'PnL ước tính USDT':est,'Giờ mark VN':stamp(p['mark_ts']),'Chế độ':p['mode'],'Điểm':p['score']})
+            rows.append({'Coin':c,'Chiến lược':strategy_name(p.get('strategy')),'Mở VN':stamp(p['opened']),'Giá vào':p['entry'],'Giá thoát quan sát':p['mark'],'Vốn USDT':p['notional'],'PnL ước tính USDT':est,'Giờ mark VN':stamp(p['mark_ts']),'Chế độ':p['mode'],'Điểm':p['score']})
         if rows:st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
         else:st.info('Không có vị thế mở.')
     with tabs[2]:
-        rows=[{'Coin':p['coin'],'Mở VN':stamp(p['opened']),'Đóng VN':stamp(p['closed_at']),'Điểm':p['score'],'Giá vào':p['entry'],'Giá ra':p['exit'],'Vốn':p['notional'],'PnL ròng USD':p['net_usdt'],'PnL %':p['net_pct'],'Phí':p['fee_in']+p['fee_out'],'Funding mô hình':p['funding_usdt'],'Lý do đóng':p['exit_reason']} for p in data.get('trades',[])]
+        rows=[{'Coin':p['coin'],'Chiến lược':strategy_name(p.get('strategy')),'Mở VN':stamp(p['opened']),'Đóng VN':stamp(p['closed_at']),'Điểm':p['score'],'Giá vào':p['entry'],'Giá ra':p['exit'],'Vốn':p['notional'],'PnL ròng USD':p['net_usdt'],'PnL %':p['net_pct'],'Phí':p['fee_in']+p['fee_out'],'Funding mô hình':p['funding_usdt'],'Lý do đóng':p['exit_reason']} for p in data.get('trades',[])]
         if rows:
             df=pd.DataFrame(rows);st.dataframe(df,hide_index=True,use_container_width=True);st.download_button('Xuất giao dịch giả lập (CSV)',df.to_csv(index=False).encode('utf-8-sig'),'survival100_trades.csv','text/csv',key='survival_export')
         else:st.info('Chưa có lệnh đóng; không tạo số liệu thành tích giả.')
     with tabs[3]:
         counts=data.get('forecast_counts',{});st.write('**Kết quả tích lũy:**',counts)
-        rows=[{'Coin':f['coin'],'Báo VN':stamp(f['signal_ts']),'Điểm':f['score'],'Kết quả':f['status'],'PnL mô phỏng %':f.get('return_pct'),'Đã mở vị thế giả lập':f.get('paper_opened',False),'Số mẫu lúc báo':f.get('calibration',{}).get('n')} for f in data.get('forecasts',[])]
+        stats=data.get('strategy_stats',[])
+        if stats:
+            summary=[{'Chiến lược':strategy_name(r.get('strategy')),'Đạt mục tiêu':r.get('target',0),'Stop':r.get('stop',0),'Hết hạn':r.get('timeout',0),'Bỏ lỡ giá':r.get('missed_entry',0),'Thiếu chuỗi':r.get('missing_gap',0),'Đang kiểm chứng':r.get('open',0)+r.get('queued',0)} for r in stats]
+            st.dataframe(pd.DataFrame(summary),hide_index=True,use_container_width=True)
+        rows=[{'Coin':f['coin'],'Chiến lược':strategy_name(f.get('strategy')),'Quyết định vào':f.get('entry_decision'),'Báo VN':stamp(f['signal_ts']),'Điểm':f['score'],'Kết quả':f['status'],'PnL mô phỏng %':f.get('return_pct'),'Đã mở vị thế giả lập':f.get('paper_opened',False),'Số mẫu lúc báo':f.get('calibration',{}).get('n')} for f in data.get('forecasts',[])]
         if rows:st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
         if remote:st.caption('Website hiển thị tối đa 100 giao dịch và 100 dự báo gần nhất (có thể ít hơn do giới hạn kích thước); chỉ số tổng hợp vẫn tính toàn bộ sổ.')
         st.caption('Target +2,2% hoặc stop −1,2% ròng trong 30 phút, vào ở báo giá tiếp theo. Mất chuỗi quan sát >40 giây: missing_gap, không tính thắng/thua. Mô hình nghiên cứu, không bảo đảm dự đoán đúng hoặc sinh lời.')
+    with tabs[4]:
+        def display_decisions(records):
+            return pd.DataFrame([{'Giờ VN':stamp(r.get('ts') or heartbeat),'Coin':r.get('coin'),'24h %':r.get('change24'),'3M %':r.get('r3'),'5M %':r.get('r5'),'GTGD 24h USDT':r.get('turnover'),'Nhóm':strategy_name(r.get('strategy')) if r.get('strategy') else '—','Điểm':r.get('score'),'Trạng thái':r.get('status'),'Lý do':r.get('reason')} for r in records])
+        decisions=a.get('decisions',[])
+        if decisions:
+            st.caption('Coin trọng tâm, top tăng 24h và tăng tốc gần đây. Ngoài trọng tâm không có nghĩa là đã kiểm tra đủ điều kiện vào lệnh.')
+            st.dataframe(display_decisions(decisions),hide_index=True,use_container_width=True)
+        else:st.info('Chưa nhận nhật ký quyết định V2 từ worker.')
+        if not remote and data.get('decision_log'):
+            with st.expander('Lịch sử quyết định (mẫu mỗi 5 phút)'):
+                st.dataframe(display_decisions(data['decision_log']),hide_index=True,use_container_width=True)
+        st.caption('Điểm thử nghiệm ≥85 khi chưa đủ 25 mẫu cùng nhóm/điểm; rủi ro mỗi lệnh thử không đổi. Các tín hiệu ≥70 được kiểm chứng nếu còn suất. Không ép giao dịch.')
     st.caption('Mô hình: phí 0,05% mỗi chiều, bid/ask quan sát, trượt giá thêm 0,08% mỗi chiều, funding dự phòng mô hình (không khẳng định phí khớp/settlement thật). Giới hạn 2 vị thế, tổng phơi nhiễm 40%, khóa ngày 2,5%, khóa bảo toàn khi drawdown >=10%. Giá nhảy gap vẫn có thể lỗ vượt ngưỡng.')
