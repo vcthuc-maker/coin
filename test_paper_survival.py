@@ -9,7 +9,7 @@ from paper_backup import make_backup,restore
 T=1800000000
 
 def q(t,p=100,spread=.0005):return {'bid':p,'ask':p*(1+spread),'ts':t,'funding':.0001,'size':.01,'step':1.,'minimum':1.}
-def features(**kw):return {'r3':.6,'r5':1.1,'r15':1.2,'rvol':3.,'volume5':9000,'base_width':2.,'distance':.2,'wick':.15,'buy_share':.65,'cvd_ratio':.3,'flow_usdt':10000,'flow_seconds':180,'flow_trades':50,'oi5':1.,'funding':.01,'btc5':.3,'change24':3.,'turnover':2000000,'spread':.05,'candle_fresh':True,'flow_fresh':True,'quote_fresh':True,**kw}
+def features(**kw):return {'r1':.25,'r3':.6,'r5':1.1,'r15':1.2,'r60':1.5,'atr_pct':.25,'support_distance':.4,'rvol':3.,'volume5':9000,'base_width':2.,'distance':.2,'wick':.15,'buy_share':.65,'cvd_ratio':.3,'flow_usdt':10000,'flow_seconds':180,'flow_trades':50,'oi5':1.,'funding':.01,'btc5':.3,'change24':3.,'turnover':2000000,'spread':.05,'candle_fresh':True,'flow_fresh':True,'quote_fresh':True,**kw}
 
 class TestPaper(unittest.TestCase):
     def setUp(self):self.tmp=tempfile.TemporaryDirectory();self.dir=Path(self.tmp.name);self.path=self.dir/'paper.sqlite3'
@@ -159,6 +159,79 @@ class TestPaper(unittest.TestCase):
         a=step({'STAR':q(T+2)},{'STAR':feat},T+2,path=self.path)
         self.assertIn('STAR',a['positions'])
         self.assertLessEqual(a['positions']['STAR']['notional'],25)
+    def test_atr_stop_and_smaller_budget(self):
+        from paper_survival import exit_policy,size_position,initial,quote,EXPLORE_RISK
+        low=exit_policy(features(atr_pct=.1),'prepump')
+        high=exit_policy(features(atr_pct=2),'prepump')
+        self.assertEqual(low['stop'],.012);self.assertEqual(high['stop'],.020)
+        a=initial();qq=quote(q(T),T)
+        low_size=size_position(a,qq,'Tập thử rủi ro thấp',low['stop'])[1]
+        high_size=size_position(a,qq,'Tập thử rủi ro thấp',high['stop'])[1]
+        self.assertLess(high_size,low_size)
+        self.assertLessEqual(high_size*high['stop'],100*EXPLORE_RISK)
+        self.step(T,feat=features(atr_pct=1));a=self.step(T+2,feat=features(atr_pct=1))
+        self.assertEqual(a['positions']['A']['exit_policy']['stop'],.02)
+        a=self.step(T+10,98.8,features(atr_pct=.1))
+        self.assertIn('A',a['positions']);self.assertEqual(a['positions']['A']['exit_policy']['stop'],.02)
+        a=self.step(T+20,97.9,features(atr_pct=2));self.assertFalse(a['positions'])
+    def test_longer_hold_requires_fresh_trend_and_has_hard_limit(self):
+        from paper_survival import HOLD_POLICY
+        self.step(T);self.step(T+2)
+        # Flat observed price, synthetic intact indicators; exercise engine, not performance.
+        a=self.step(T+45*60);self.assertIn('A',a['positions'])
+        a=self.step(T+2+HOLD_POLICY['prepump'][0]);self.assertIn('A',a['positions'])
+        a=self.step(T+2+HOLD_POLICY['prepump'][1]);self.assertFalse(a['positions'])
+        self.assertIn('Hết thời gian',read_snapshot(self.path)['trades'][0]['exit_reason'])
+    def test_extension_refused_without_fresh_flow(self):
+        self.step(T);self.step(T+2)
+        a=self.step(T+3602,feat=features(flow_fresh=False))
+        self.assertFalse(a['positions'])
+        self.assertIn('chưa xác nhận',read_snapshot(self.path)['trades'][0]['exit_reason'])
+    def test_recovery_one_retry_wait_and_new_confirmation(self):
+        self.step(T);self.step(T+2);self.step(T+10,98)
+        a=self.step(T+100,99);self.assertFalse(a['positions'])
+        self.assertEqual(len(read_snapshot(self.path)['forecasts']),1)
+        a=self.step(T+310,99,features(r1=.01));self.assertFalse(a['positions'])
+        self.assertEqual(len(read_snapshot(self.path)['forecasts']),1)
+        self.step(T+320,99);a=self.step(T+322,99)
+        self.assertIn('A',a['positions']);self.assertTrue(a['positions']['A']['reentry_of'])
+        a=self.step(T+330,97);self.assertFalse(a['positions'])
+        self.step(T+640,99);a=self.step(T+642,99)
+        self.assertFalse(a['positions']);self.assertEqual(len(read_snapshot(self.path)['forecasts']),2)
+    def test_no_entry_if_confirmation_fades_next_quote(self):
+        self.step(T);a=self.step(T+2,feat=features(r1=-.6))
+        self.assertFalse(a['positions']);self.assertEqual(read_snapshot(self.path)['forecasts'][0]['status'],'missed_entry')
+    def test_post_exit_observation_no_backfill_no_change_ledger(self):
+        self.step(T);self.step(T+2);a=self.step(T+10,98)
+        before=a['realized'];t=T+10
+        step({'A':q(t+900,105)},{},t+900,path=self.path)
+        step({'A':q(t+1800+61,106)},{},t+1800+61,path=self.path)
+        step({'A':q(t+3600,102)},{},t+3600,path=self.path)
+        snap=read_snapshot(self.path,t+3600);post=snap['trades'][0]['post_exit']
+        self.assertIn('15',post['points']);self.assertNotIn('30',post['points']);self.assertIn('60',post['points'])
+        self.assertGreater(post['points']['15']['exit_pct'],0);self.assertGreater(post['max_gap'],40)
+        self.assertEqual(snap['account']['realized'],before);self.assertEqual(snap['account']['closed'],1)
+    def test_multitimeframe_gate(self):
+        self.assertIsNone(score_candidate(features(r1=-.4))[0])
+        self.assertIsNone(score_candidate(features(r60=-1.1))[0])
+        self.assertIsNone(score_candidate(features(atr_pct=None))[0])
+        self.assertIsNone(score_candidate(features(support_distance=-.3))[0])
+    def test_reentry_not_counted_as_independent_calibration(self):
+        with connect(self.path) as db:
+            f={'id':'a','coin':'A','signal_ts':T-500,'status':'target','model':'survival-v1','strategy':'prepump','strategy_version':STRATEGY_VERSION,'score':100,'completed_at':T-50,'return_pct':2.3}
+            save_forecast(db,f);save_forecast(db,{**f,'id':'b','reentry_of':'a'})
+            self.assertEqual(calibration(db,100,T,'prepump')['n'],1)
+    def test_legacy_position_keeps_old_stop(self):
+        from paper_survival import load_account,save_account
+        self.step(T);self.step(T+2,feat=features(atr_pct=2))
+        with connect(self.path) as db:
+            a=load_account(db);a['positions']['A'].pop('exit_policy');a['positions']['A']['strategy_version']=4;save_account(db,a)
+        a=self.step(T+10,98.7);self.assertFalse(a['positions'])
+    def test_atr_closed_bars_no_lookahead(self):
+        raw={'time':[T-65*60+i*60 for i in range(66)],'open':[100]*66,'high':[101]*66,'low':[99]*66,'close':[100]*66,'amount':[1000]*66}
+        raw['high'][-1]=10000
+        result=candle_features(raw,T);self.assertAlmostEqual(result['atr_pct'],2.)
+        self.assertEqual(result['closed_ts'],T)
     def test_drawdown_lock_no_new(self):
         self.step(T);self.step(T+2);a=self.step(T+10,5);self.assertTrue(a['halt']);self.assertFalse(a['positions']);self.assertGreaterEqual(a['cash'],0)
 
