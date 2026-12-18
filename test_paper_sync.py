@@ -7,11 +7,13 @@ from paper_sync import publish,public_snapshot,decode,encode,PublicReader,SyncEr
 
 class TestSync(unittest.TestCase):
     def setUp(self):
-        self.tmp=tempfile.TemporaryDirectory();self.path=Path(self.tmp.name)/'test.db';self.now=int(time.time())-30
+        self.tmp=tempfile.TemporaryDirectory();self.path=Path(self.tmp.name)/'test.db';self.now=int(time.time())-60
         self.release=None;self.calls=[]
-        step({'A':q(self.now)},{'A':features()},self.now,path=self.path,feed={'host':'PRIVATE-HOST','backup_error':'C:/secret-path','ws':True,'universe':500})
-        step({'A':q(self.now+2)},{'A':features()},self.now+2,path=self.path)
-        step({'A':q(self.now+10,104)},{'A':features()},self.now+10,path=self.path,feed={'host':'PRIVATE-HOST','backup_error':'C:/secret-path','ws':True,'universe':500})
+        step({'A':q(self.now)},{'A':features(flow_window_ts=self.now)},self.now,path=self.path,feed={'host':'PRIVATE-HOST','backup_error':'C:/secret-path','ws':True,'universe':500})
+        step({'A':q(self.now+2)},{'A':features(flow_window_ts=self.now)},self.now+2,path=self.path)
+        for dt in (5,10,15,20):
+            t=self.now+dt
+            step({'A':q(t,104)},{'A':features(flow_window_ts=t,buy_usdt60=50,sell_usdt60=800)},t,path=self.path,feed={'host':'PRIVATE-HOST','backup_error':'C:/secret-path','ws':True,'universe':500})
         self.snap=read_snapshot(self.path)
     def tearDown(self):self.tmp.cleanup()
     def handler(self,r):
@@ -27,7 +29,7 @@ class TestSync(unittest.TestCase):
     def test_create_update_public_reader(self):
         with self.client() as c:
             publish('test',self.snap,client=c)
-            step({}, {}, self.now+12,path=self.path)
+            step({}, {}, self.now+22,path=self.path)
             snap=read_snapshot(self.path);publish('test',snap,client=c)
             data,err=PublicReader().read(c,now=0)
         self.assertIsNone(err);self.assertEqual(data['ts'],snap['ts']);self.assertEqual(data['account']['closed'],1)
@@ -41,7 +43,7 @@ class TestSync(unittest.TestCase):
     def test_decisions_public_allowlist_and_version(self):
         self.snap['account']['decisions']=[{'coin':'O','score':85,'strategy':'pump','status':'Chờ giá','reason':'Dữ liệu mới','host':'DO-NOT-SHARE'}]
         d=public_snapshot(self.snap)
-        self.assertEqual(d['account']['strategy_version'],5)
+        self.assertEqual(d['account']['strategy_version'],6)
         self.assertEqual(d['account']['decisions'][0]['strategy'],'pump')
         self.assertNotIn('DO-NOT-SHARE',encode(d))
         self.assertEqual(decode({'tag_name':TAG,'prerelease':True,'draft':False,'body':encode(d)})['account']['decisions'][0]['coin'],'O')
