@@ -1,59 +1,8 @@
 {
-  "collected_at_utc": "2026-12-19T14:33:30+00:00",
-  "universe_size": 1084,
+  "collected_at_utc": "2026-12-19T18:46:47+00:00",
+  "universe_size": 1088,
   "history_intervals": 1,
-  "rows": [
-    {
-      "coin": "INIT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.31876,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 25.96,
-      "turnover 24H USDT": 12274491
-    },
-    {
-      "coin": "MMT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.2149,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 51.23,
-      "turnover 24H USDT": 13706957
-    },
-    {
-      "coin": "SKYAI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0699,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 32.43,
-      "turnover 24H USDT": 4503804
-    },
-    {
-      "coin": "CLAWDE/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.004151,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 28.67,
-      "turnover 24H USDT": 200335
-    },
-    {
-      "coin": "AGENC/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00395,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 30.4,
-      "turnover 24H USDT": 134227
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
