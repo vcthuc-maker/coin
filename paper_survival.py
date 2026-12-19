@@ -11,14 +11,14 @@ ROOT=Path(__file__).resolve().parent
 DB=Path(os.environ.get('PAPER_DB',str(ROOT/'data'/'paper_survival'/'account.sqlite3')))
 SNAPSHOT=Path(os.environ.get('PAPER_SNAPSHOT',str(DB.parent/'latest.json')))
 MODEL='survival-v1'  # persistence/export schema; do not reset existing accounts
-STRATEGY_VERSION=8  # V9.6: cost-aware entry, loss pause and profit protection
+STRATEGY_VERSION=9  # V9.7: separate post-pump reversal research
 MIN_TURNOVER_USDT=100_000
-STRATEGY_LABELS={'prepump':'Pre-pump','pump':'Tăng tốc','continuation':'Tiếp diễn','recovery':'Hồi phục','predump':'Pre-dump','breakdown':'Breakdown','downtrend':'Tiếp diễn giảm'}
+STRATEGY_LABELS={'prepump':'Pre-pump','pump':'Tăng tốc','continuation':'Tiếp diễn','recovery':'Hồi phục','postpump':'SHORT sau pump','predump':'Pre-dump','breakdown':'Breakdown','downtrend':'Tiếp diễn giảm'}
 START=100.0; FEE=.0005; SLIP=.0008; FUNDING_FLOOR_PER_HOUR=.00005
 STOP=.012; TARGET=.022; TRAIL=.009; ARM_TRAIL=.014
 HORIZON=1800; MAX_HOLD=2700; GAP_LIMIT=40; QUOTE_MAX_AGE=20
 # Base/hard maximum holding seconds. Extension requires current trend and flow.
-HOLD_POLICY={'prepump':(3600,7200),'pump':(1500,2700),'continuation':(2700,5400),'recovery':(1800,3600),'predump':(1800,3600),'breakdown':(1500,2700),'downtrend':(1800,3600)}
+HOLD_POLICY={'prepump':(3600,7200),'pump':(1500,2700),'continuation':(2700,5400),'recovery':(1800,3600),'postpump':(1500,2700),'predump':(1800,3600),'breakdown':(1500,2700),'downtrend':(1800,3600)}
 STOP_CAP=.020;
 # Research thresholds: allow a minor retracement with confirmed demand; no automatic
 # fixed take-profit or 0.9pp trail on V9.4. Preserve independent capital safeguards.
@@ -55,7 +55,7 @@ def quote(q,now):
             'funding':n(q.get('funding')),'size':pos(q.get('size')),'step':pos(q.get('step')),'minimum':pos(q.get('minimum'))}
 
 
-SHORT_STRATEGIES={'predump','breakdown','downtrend'}
+SHORT_STRATEGIES={'postpump','predump','breakdown','downtrend'}
 
 def direction(record):
     return 'SHORT' if record.get('side')=='SHORT' or record.get('strategy') in SHORT_STRATEGIES else 'LONG'
@@ -185,9 +185,44 @@ def panic_sell(x):
     if any(v is None for v in vals.values()):return False
     return vals['r1']<=-2 or vals['r3']<=-3.2 or vals['r5']<=-5 or vals['r15']<=-10 or vals['r60']<=-15
 
+def postpump_watch(x):
+    rise,day=n(x.get('pump_rise_pct')),n(x.get('change24'))
+    return (rise is not None and rise>=8) or (day is not None and day>=15)
+
+def evaluate_postpump(x):
+    # Hypothesis: an observed pump followed by support loss and sustained
+    # aggressive selling, not a contrarian bet against a price that is rising.
+    keys=('pump_rise_pct','pump_peak','pump_age_min','pump_break_level','close_price','ask',
+          'r1','r3','r5','r15','r60','ema5','ema10','ema30','lower_wick','atr_pct',
+          'resistance_distance','rvol','volume5','buy_share','cvd_ratio','oi5','funding',
+          'flow_seconds','flow_trades','flow_usdt','turnover','btc5','spread')
+    v={k:n(x.get(k)) for k in keys}
+    if not postpump_watch(x):return None,None,'SHORT sau pump: chưa có nhịp tăng đủ mạnh'
+    if panic_sell(x):return None,None,'PANIC SELL — cảnh báo bán tháo, không SHORT đuổi'
+    if not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):return None,None,'SHORT sau pump: dữ liệu cũ/gián đoạn'
+    if any(v[k] is None for k in keys):return None,None,'SHORT sau pump: thiếu đỉnh hoặc chưa có hỗ trợ bị phá trên nến đóng'
+    cost=spread_reason(x,'SHORT')
+    if cost:return None,None,cost
+    if not (v['turnover']>=MIN_TURNOVER_USDT and v['flow_seconds']>=180 and v['flow_trades']>=20 and v['flow_usdt']>=1500 and abs(v['funding'])<=.15 and v['btc5']<=.65 and v['atr_pct']>=0 and v['rvol']>=1.5 and v['volume5']>=2000):
+        return None,None,'SHORT sau pump: chưa đủ thanh khoản, RVOL hoặc thị trường không thuận'
+    if not (0<v['ask']<v['pump_peak'] and 0<v['pump_break_level'] and 0<v['close_price']<v['pump_break_level'] and v['ask']<v['pump_break_level'] and 2<=v['pump_age_min']<=24):
+        return None,None,'SHORT sau pump: chưa xác nhận phá hỗ trợ hoặc đỉnh đã cũ'
+    drawdown=(1-v['ask']/v['pump_peak'])*100
+    if not (.8<=drawdown<=4 and 0<v['ema5']<v['ema10'] and v['ask']<v['ema10'] and 0<=v['lower_wick']<.55 and v['resistance_distance']>=-.25 and v['r1']<=.25 and -.25>=v['r3']>=-2.5 and -.5>=v['r5']>=-4):
+        return None,None,'SHORT sau pump: chưa gãy xu hướng ngắn hạn, có dấu hiệu hồi hoặc đã giảm quá xa'
+    if not (0<=v['buy_share']<=.40 and -1<=v['cvd_ratio']<=-.12):
+        return None,None,'SHORT sau pump: lực bán/CVD chưa xác nhận'
+    score=85  # structure 25, flow 25, volume 20, momentum 15
+    if v['rvol']>=2:score+=5
+    if v['btc5']<=0:score+=5
+    if v['spread']<=.10 and v['turnover']>=1000000:score+=5
+    return score,'postpump',f'Tăng trước đỉnh {v["pump_rise_pct"]:.2f}% / 24H {n(x.get("change24")) or 0:.2f}% · giảm từ đỉnh {drawdown:.2f}% · gãy hỗ trợ · bán/CVD/RVOL'
+
 def evaluate_short(x):
     # Independent rules: distribution/weakness, fresh observed sell flow,
     # distance from support and room to avoid chasing a panic or rebound.
+    reversal=evaluate_postpump(x)
+    if reversal[0] is not None:return reversal
     keys=('r1','r3','r5','r15','r60','atr_pct','resistance_distance','base_low_distance','lower_wick','rvol','volume5','base_width','buy_share','cvd_ratio','flow_usdt','flow_seconds','flow_trades','oi5','funding','btc5','change24','turnover','spread','ema5','ema10','ema30','ask')
     v={k:n(x.get(k)) for k in keys}
     missing=[k for k in keys if v[k] is None]
@@ -220,7 +255,7 @@ def evaluate_candidate(x):
     if long[0] is not None and short[0] is not None:return None,None,'Tín hiệu mâu thuẫn; không giao dịch'
     if short[0] is not None:return short
     if long[0] is not None:return long
-    return short if (n(x.get('buy_share')) is not None and n(x.get('buy_share'))<.5) else long
+    return (evaluate_postpump(x) if postpump_watch(x) else short) if (n(x.get('buy_share')) is not None and n(x.get('buy_share'))<.5) else long
 
 def score_candidate(x):
     score,_,reason=evaluate_candidate(x)
@@ -232,7 +267,10 @@ def calibration(db,score,now,strategy='prepump'):
     outcomes=[]
     for (raw,) in db.execute("SELECT payload FROM forecasts WHERE status IN ('target','stop','timeout','trail','flow_exit','protect','data_exit') AND ts>=? ORDER BY ts DESC LIMIT 1500",(now-30*86400,)):
         f=json.loads(raw)
-        if not f.get('reentry_of') and f.get('model')==MODEL and f.get('strategy_version')==STRATEGY_VERSION and f.get('strategy')==strategy and f.get('completed_at',now)<now and band(f['score'])==band(score) and n(f.get('return_pct')) is not None:outcomes.append(f)
+        # Identical legacy setup rules preserve V9.6 calibration; the new
+        # strategy has no inherited evidence. Reports remain version-separated.
+        versions=(STRATEGY_VERSION,) if strategy=='postpump' else (8,STRATEGY_VERSION)
+        if not f.get('reentry_of') and f.get('model')==MODEL and f.get('strategy_version') in versions and f.get('strategy')==strategy and f.get('completed_at',now)<now and band(f['score'])==band(score) and n(f.get('return_pct')) is not None:outcomes.append(f)
     count=len(outcomes);wins=sum(f['return_pct']>=TARGET*100-1e-9 for f in outcomes);mean=sum(f['return_pct'] for f in outcomes)/count if count else None
     if count:
         p=wins/count;z=1.96;d=1+z*z/count;lower=(p+z*z/(2*count)-z*math.sqrt(p*(1-p)/count+z*z/(4*count*count)))/d
@@ -297,11 +335,11 @@ def trend_intact(x,value):
     return (value>=-.004 and v['r1']>=-.2 and v['r5']>=0 and v['r15']>=0 and v['r60']>=0
             and v['buy_share']>=.54 and v['cvd_ratio']>=.08 and 0<=v['spread']<=.20 and v['btc5']>=-.65)
 
-def flow_trend(x,now,side='LONG'):
+def flow_trend(x,now,side='LONG',strategy=None):
     """Assess *observed* order flow; missing data never means zero demand."""
     if not x or not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):
         return 'missing','Thiếu dữ liệu nến/dòng lệnh/bid-ask mới',{}
-    if side=='SHORT':return short_flow_trend(x,now)
+    if side=='SHORT':return short_flow_trend(x,now,strategy)
     keys=('flow_window_ts','buy_usdt60','sell_usdt60','prev_buy_usdt60','flow_trades60','prev_flow_trades60',
           'buy_share','cvd_ratio','r3','r5','r15','r60','ema5','ema10','ema30','bid')
     v={k:n(x.get(k)) for k in keys}
@@ -330,7 +368,7 @@ def flow_trend(x,now,side='LONG'):
         return 'strong','Xu hướng tăng, lực mua duy trì/tăng',details
     return 'neutral','Chưa có xác nhận mạnh hoặc yếu',details
 
-def short_flow_trend(x,now):
+def short_flow_trend(x,now,strategy=None):
     keys=('flow_window_ts','buy_usdt60','sell_usdt60','prev_sell_usdt60','flow_trades60','prev_flow_trades60','buy_share','cvd_ratio','r3','r5','r15','r60','ema5','ema10','ema30','ask')
     v={k:n(x.get(k)) for k in keys}
     if any(a is None for a in v.values()) or not 0<=now-v['flow_window_ts']<=FLOW_WINDOW_MAX_AGE:return 'missing','Thiếu cửa sổ bán 60 giây mới',{}
@@ -340,14 +378,18 @@ def short_flow_trend(x,now):
     detail={'buy_usdt60':buy,'sell_usdt60':sell,'prev_sell_usdt60':prior,'sell_share60':share,'sell_ratio60':ratio,'window_ts':int(v['flow_window_ts'])}
     if v['flow_trades60']<3 or share is None:return 'missing','Quá ít giao dịch quan sát trong 60 giây',detail
     if share<=.45 and buy>=BUY_MIN and (v['cvd_ratio']>=0 or v['r3']>0 or (ratio is not None and ratio<.8)):return 'weak','Mua chủ động áp đảo',detail
-    if v['ask']>v['ema30'] and v['ema5']>v['ema10'] and v['r3']>0 and v['r5']>0:return 'weak','Hồi phục phá cấu trúc giảm',detail
+    if v['ask']>v['ema10' if strategy=='postpump' else 'ema30'] and v['ema5']>v['ema10'] and v['r3']>0 and v['r5']>0:return 'weak','Hồi phục phá cấu trúc giảm',detail
     if v['prev_flow_trades60']>=3 and ((prior>=BUY_MIN and sell<=prior*BUY_DROP) or sell<BUY_MIN/2):return 'weak','GTGD bán 60 giây suy giảm',detail
-    trend=v['ema5']<=v['ema10']<=v['ema30'] and v['ask']<=v['ema30'] and v['r5']<=0 and v['r15']<=0 and v['r60']<=0
+    if strategy=='postpump':
+        # After a pump the hourly return can remain positive for a long time.
+        # Monitor the short-term reversal rather than requiring a negative hour.
+        trend=v['ema5']<v['ema10'] and v['ask']<v['ema10'] and v['r5']<=0
+    else:trend=v['ema5']<=v['ema10']<=v['ema30'] and v['ask']<=v['ema30'] and v['r5']<=0 and v['r15']<=0 and v['r60']<=0
     if trend and v['r3']<=.25 and v['buy_share']<=.46 and v['cvd_ratio']<=-.08 and share>=.55 and sell>=BUY_MIN and ((ratio is not None and ratio>=.8) or prior==0):return 'strong','Xu hướng giảm, lực bán duy trì/tăng',detail
     return 'neutral','Chưa xác nhận mạnh hoặc yếu',detail
 
-def entry_flow_trend(x,now,side='LONG'):
-    state,reason,details=flow_trend(x,now,side)
+def entry_flow_trend(x,now,side='LONG',strategy=None):
+    state,reason,details=flow_trend(x,now,side,strategy)
     if state!='strong':return state,reason,details
     buy,sell,count=(n(x.get(k)) for k in ('prev_buy_usdt60','prev_sell_usdt60','prev_flow_trades60'))
     if any(v is None for v in (buy,sell,count)) or min(buy,sell,count)<0 or count<3 or buy+sell<=0:
@@ -355,12 +397,14 @@ def entry_flow_trend(x,now,side='LONG'):
     dominant=buy if side=='LONG' else sell
     if dominant<BUY_MIN or dominant/(buy+sell)<.55:
         return 'neutral','Dòng tiền mới mạnh nhưng cửa sổ trước chưa đồng thuận',details
+    if strategy=='postpump' and (dominant/(buy+sell)<.60 or details['sell_share60']<.60 or details['sell_usdt60']<dominant):
+        return 'neutral','SHORT sau pump: cần bán ≥60% cả hai cửa sổ và GTGD bán không giảm',details
     return state,reason+'; đồng thuận hai cửa sổ 60 giây',details
 
 def follow_exit(record,value,elapsed,x,now):
     """V9.4: confirm weakening over distinct windows; hard guards remain separate."""
     policy=record['exit_policy'];peak=record.get('peak_net',-1)
-    state,reason,detail=flow_trend(x,now,direction(record))
+    state,reason,detail=flow_trend(x,now,direction(record),record.get('strategy'))
     record['hold_state']={'state':state,'reason':reason,**detail}
     # Persist confirmation across restarts; never count the same window twice.
     if state=='weak':
@@ -445,7 +489,7 @@ def update_post_exit(db,quotes,now):
 
 def open_pos(a,f,q,now):
     if not f.get('mode') or not can_open(a,f['coin'],now):return False
-    if f.get('strategy_version')==STRATEGY_VERSION and (q['spread']>f.get('spread_limit_pct',0) or q['spread']<0):return False
+    if f.get('strategy_version',1)>=8 and (q['spread']>f.get('spread_limit_pct',0) or q['spread']<0):return False
     side=direction(f);made=size_position(a,q,f['mode'],(f.get('exit_policy') or {}).get('stop',STOP),side)
     if not made:return False
     qty,value,fee,contracts=made;a['cash']-=value+fee;a['fees']+=fee
@@ -504,12 +548,13 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                     f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Không có báo giá tiếp theo trong 20 giây'
                 elif q and q['ts']>f['signal_quote_ts']:
                     fresh_x=dict(candidates.get(f['coin'],{}),spread=q['spread'])
+                    if f['strategy']=='postpump':fresh_x.update(ask=q['ask'],bid=q['bid'])
                     fresh_limit=spread_limit(fresh_x,direction(f),(f.get('exit_policy') or {}).get('stop'))
                     entry_limit=min(f.get('spread_limit_pct',SPREAD_BASE_PCT),fresh_limit if fresh_limit is not None else 0.)
                     if q['spread']>entry_limit or abs(ret(price_in(q,direction(f)),f['signal_price']) or 0)>.45:
                         f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Spread/giá lệch vượt giới hạn vào lệnh'
                     else:
-                        fresh_state,_,_=entry_flow_trend(fresh_x,now,direction(f))
+                        fresh_state,_,_=entry_flow_trend(fresh_x,now,direction(f),f['strategy'])
                         fresh_score,fresh_strategy,_=evaluate_candidate(fresh_x)
                         if fresh_state!='strong' or fresh_score is None or fresh_score<70 or fresh_strategy!=f['strategy']:
                             f.update(status='missed_entry',completed_at=now,entry_decision='Tín hiệu không còn xác nhận ở báo giá mới')
@@ -545,15 +590,21 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         for coin,x in candidates.items():
             q=quote(quotes.get(coin),now)
             x=dict(x,spread=q['spread']) if q else x
+            if q and postpump_watch(x):x=dict(x,ask=q['ask'])
             score,strategy,why=evaluate_candidate(x) if q else (None,None,'Thiếu báo giá bid/ask mới')
-            d=decisions.setdefault(coin,{'coin':coin});d.update(spread=x.get('spread'),spread_limit_pct=spread_limit(x,strategy_side(strategy) if strategy else ('SHORT' if (n(x.get('buy_share')) or 0)<.5 else 'LONG')),score=score,strategy=strategy,side=strategy_side(strategy) if strategy else None,reason=why,status='PANIC SELL — KHÔNG VÀO' if why.startswith('PANIC SELL') else 'Không đạt' if score is None or score<70 else 'Có tín hiệu')
+            d=decisions.setdefault(coin,{'coin':coin});d.update(pump_rise_pct=x.get('pump_rise_pct'),pump_drawdown_pct=x.get('pump_drawdown_pct'),spread=x.get('spread'),spread_limit_pct=spread_limit(x,strategy_side(strategy) if strategy else ('SHORT' if (n(x.get('buy_share')) or 0)<.5 else 'LONG')),score=score,strategy=strategy,side=strategy_side(strategy) if strategy else None,reason=why,status='PANIC SELL — KHÔNG VÀO' if why.startswith('PANIC SELL') else 'Không đạt' if score is None or score<70 else 'Có tín hiệu')
+            if postpump_watch(x) and (n(x.get('r3')) or 0)<0 and (n(x.get('r5')) or 0)<0:d['alert']='SAU PUMP — CHỜ SHORT'
             if score is not None and score>=70 and q and q['spread']<=spread_limit(x,strategy_side(strategy)):ranked.append((score,coin,why,q,x,strategy))
         ranked.sort(key=lambda r:(-r[0],r[1]))
+        # Prioritize post-pump among SHORT slots, while keeping the positions
+        # of LONG candidates in the original score-ordered queue.
+        shorts=iter(sorted((r for r in ranked if strategy_side(r[5])=='SHORT'),key=lambda r:(r[5]!='postpump',-r[0],r[1])))
+        ranked=[next(shorts) if strategy_side(r[5])=='SHORT' else r for r in ranked]
         a['candidates']=[]
         for score,coin,why,q,x,strategy in ranked:
             cal=calibration(db,score,now,strategy);mode=permission(score,cal)
             if len(a['candidates'])<12:a['candidates'].append({'coin':coin,'score':score,'strategy':strategy,'side':strategy_side(strategy),'reason':why,'features':{k:n(v) for k,v in x.items() if isinstance(v,(float,int)) and not isinstance(v,bool)},'calibration':cal})
-            d=decisions[coin];side=strategy_side(strategy);ready,reentry_of=cooldown_check(db,coin,x,score,q,now,side);state,state_reason,_=entry_flow_trend(x,now,side)
+            d=decisions[coin];side=strategy_side(strategy);ready,reentry_of=cooldown_check(db,coin,x,score,q,now,side);state,state_reason,_=entry_flow_trend(x,now,side,strategy)
             if coin in a['positions']:d.update(status='Đang giữ vị thế')
             elif not allow_new:d.update(status='Khóa dữ liệu')
             elif state!='strong':d.update(status='Chờ dòng bán xác nhận' if side=='SHORT' else 'Chờ dòng mua xác nhận',reason=state_reason)

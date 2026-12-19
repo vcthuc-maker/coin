@@ -29,7 +29,7 @@ from validation_v3 import (
 
 st.set_page_config(page_title="Pre-Pump & Dump Scanner | 4 Exchanges", layout="wide")
 st.title("🔎 Pre-Pump & Dump Scanner — 4 sàn")
-st.caption("Binance • Bybit • OKX • MEXC | V9.6: Survival100 LONG/SHORT · spread động · radar độc lập, bám xu hướng và dòng mua/bán, theo dõi sau đóng, GTGD mô phỏng tối thiểu 100.000 USDT/24h; đồng bộ OneDrive/Google Drive hoặc GitHub. Không đặt lệnh thật.")
+st.caption("Binance • Bybit • OKX • MEXC | V9.7: Survival100 LONG/SHORT · ưu tiên SHORT sau pump · spread động · radar độc lập, bám xu hướng và dòng mua/bán, theo dõi sau đóng, GTGD mô phỏng tối thiểu 100.000 USDT/24h; đồng bộ OneDrive/Google Drive hoặc GitHub. Không đặt lệnh thật.")
 _okx_lock = threading.Lock()
 _okx_last_request = [0.0]
 

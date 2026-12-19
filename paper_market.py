@@ -112,7 +112,18 @@ def candle_features(raw,now,*,explain=False):
         value=rows[0][4];alpha=2/(period+1)
         for row in rows[1:]:value+=alpha*(row[4]-value)
         return value
-    return {**d,'ema5':ema(5),'ema10':ema(10),'ema30':ema(30),'atr_pct':atr/c[4]*100,'closed_ts':c[0]+60,'base_width':(high/low-1)*100,'distance':(c[4]/high-1)*100,'rvol':vol/baseline,'volume5m':vol,'held':sum(r[4]>=high for r in rows[-3:]),'wick':(c[2]-max(c[1],c[4]))/max(c[2]-c[3],c[4]*1e-9),'lower_wick':(min(c[1],c[4])-c[3])/max(c[2]-c[3],c[4]*1e-9),'close_price':c[4],'base_high':high,'base_low':low,'recent_high':max(r[2] for r in rows[-15:]),'recent_low':min(r[3] for r in rows[-5:]),'ema_expanding':False}
+    # V9.7: identify an already observed recent closing-price peak, then
+    # measure the rise from a preceding close, never from a later low.
+    peak_i=max(range(len(rows)-21,len(rows)-2),key=lambda i:(rows[i][4],i))
+    peak=rows[peak_i][4]
+    trough=min(r[4] for r in rows[max(0,peak_i-60):peak_i])
+    # Any breakdown in the last three CLOSED bars must remain below the
+    # preceding five-bar support; reject recovered breaks.
+    broken=None
+    for i in range(max(peak_i+1,len(rows)-3),len(rows)):
+        pivot=min(r[3] for r in rows[i-5:i])
+        if rows[i][4]<pivot and c[4]<pivot:broken=pivot
+    return {**d,'ema5':ema(5),'ema10':ema(10),'ema30':ema(30),'atr_pct':atr/c[4]*100,'closed_ts':c[0]+60,'base_width':(high/low-1)*100,'distance':(c[4]/high-1)*100,'rvol':vol/baseline,'volume5m':vol,'held':sum(r[4]>=high for r in rows[-3:]),'wick':(c[2]-max(c[1],c[4]))/max(c[2]-c[3],c[4]*1e-9),'lower_wick':(min(c[1],c[4])-c[3])/max(c[2]-c[3],c[4]*1e-9),'close_price':c[4],'base_high':high,'base_low':low,'recent_high':max(r[2] for r in rows[-15:]),'recent_low':min(r[3] for r in rows[-5:]),'ema_expanding':False,'pump_peak':peak,'pump_peak_ts':rows[peak_i][0]+60,'pump_rise_pct':(peak/trough-1)*100,'pump_break_level':broken}
 
 
 class FlowBuffer:

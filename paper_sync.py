@@ -38,10 +38,10 @@ def public_snapshot(data, now=None):
     account['candidates']=[]
     for c in a.get('candidates',[])[:12]:
         row=fields(c,'coin score reason strategy side')
-        row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r1 r3 r5 r15 r60 buy_usdt60 prev_buy_usdt60 sell_usdt60 prev_sell_usdt60 atr_pct support_distance change24 dip_pct bounce_pct')
+        row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r1 r3 r5 r15 r60 buy_usdt60 prev_buy_usdt60 sell_usdt60 prev_sell_usdt60 atr_pct support_distance change24 dip_pct bounce_pct pump_rise_pct pump_drawdown_pct pump_age_min pump_break_level')
         row['calibration']=fields(c.get('calibration',{}),'n hits rate lower mean')
         account['candidates'].append(row)
-    account['decisions']=[fields(r,'coin status reason score strategy side change24 turnover r3 r5 alert observed_ts spread spread_limit_pct') for r in a.get('decisions',[])[:48]]
+    account['decisions']=[fields(r,'coin status reason score strategy side change24 turnover r3 r5 alert observed_ts spread spread_limit_pct pump_rise_pct pump_drawdown_pct') for r in a.get('decisions',[])[:48]]
     # Errors can contain system-specific paths and must not be uploaded.
     f=a.get('feed',{})
     account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth')

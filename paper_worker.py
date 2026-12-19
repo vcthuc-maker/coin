@@ -15,7 +15,7 @@ from paper_cloudfile import local_file,publish_latest_file,check_file_resume,INT
 LOG=logging.getLogger('survival100')
 CANDLE_WORKERS=2
 FOCUS_DWELL=420
-COLLECTOR_REVISION=4
+COLLECTOR_REVISION=5
 
 @contextlib.contextmanager
 def single_worker(path):
@@ -48,6 +48,8 @@ def movers(markets,hist,now):
 
 def radar_alert(r3,r5,change):
     # Independent ticker alerts, even when an entry is not eligible.
+    if change is not None and change>=15 and ((r3 is not None and r3<=-.5) or (r5 is not None and r5<=-1)):
+        return 'SAU PUMP — CHỜ SHORT'
     if (r3 is not None and r3>=1.) or (r5 is not None and r5>=2.):return 'TĂNG TỐC MỚI'
     if (r3 is not None and r3<=-1.) or (r5 is not None and r5<=-2.):return 'GIẢM TỐC MẠNH'
     if change is not None and change>=15:return 'TĂNG MẠNH 24H'
@@ -73,8 +75,9 @@ def select_focus(markets,hist,now,pinned,old,*,since=None,priority=()):
     result=list(dict.fromkeys(c for c in list(pinned)+keep if c in markets))[:MAX_FOCUS]
     # Reallocate at most two warmed, non-pinned slots to new accelerators.
     # Do not rotate existing positions or forecasts, or reset recently warmed-up feeds.
-    fast=sorted((c for c in pool if radar_alert(*velocity[c],None)),
-                key=lambda c:(max(abs(v or 0) for v in velocity[c]),markets[c].get('turnover24_usdt') or 0,c),reverse=True)
+    def reversal_watch(c):return radar_alert(*velocity[c],markets[c].get('change24_pct'))=='SAU PUMP — CHỜ SHORT'
+    fast=sorted((c for c in pool if radar_alert(*velocity[c],None) or reversal_watch(c)),
+                key=lambda c:(reversal_watch(c),max(abs(v or 0) for v in velocity[c]),markets[c].get('turnover24_usdt') or 0,c),reverse=True)
     fast_set=set(fast);new_fast=[c for c in fast if c not in result][:2]
     for c in new_fast:
         if len(result)>=MAX_FOCUS:
@@ -88,8 +91,9 @@ def select_focus(markets,hist,now,pinned,old,*,since=None,priority=()):
             if c in pool and c not in result:result.append(c);count-=1
     # Dedicated high-gainer slots avoid the former +15% exclusion.
     # Alternate priority of new downward/upward symbols at each dwell period.
-    groups=[(gainers,4),(losers,4),(ranked[:12],3),(decelerators[:12],3)]
-    if (now//FOCUS_DWELL)%2:groups=[groups[1],groups[0],groups[3],groups[2]]
+    reversals=[c for c in fast if reversal_watch(c)]
+    groups=[(gainers,4),(reversals,2),(losers,2 if reversals else 4),(ranked[:12],3),(decelerators[:12],3)]
+    if (now//FOCUS_DWELL)%2:groups=[groups[1],groups[2],groups[0],groups[4],groups[3]]
     for group,quota in groups:add(group,max(0,quota-sum(c in group[:8] for c in result)))
     add(priority,max(0,min(2,MAX_FOCUS-len(result)-2)))
     add(early,max(0,min(3,MAX_FOCUS-len(result)-2)))
@@ -120,7 +124,9 @@ def build_candidates(focus,markets,quotes,flows,candles,hist,now):
         if not m or not q or not bar or not flow or not 0<=now-bar['closed_ts']<=180:continue
         oi5=paper.ret(m.get('oi_contracts'),history_metric(hist,c,now,5,'oi_contracts'))
         funding=q.get('funding');p=m['price']
-        out[c]={**flow,'r3':paper.ret(p,history_metric(hist,c,now,3)),'r5':paper.ret(p,history_metric(hist,c,now,5)),'r15':bar.get('15m'),'r1':bar.get('1m'),'r60':bar.get('60m'),'ema5':bar.get('ema5'),'ema10':bar.get('ema10'),'ema30':bar.get('ema30'),'bid':q['bid'],'ask':q['ask'],'base_low_distance':paper.ret(p,bar.get('base_low')),'resistance_distance':paper.ret(bar.get('recent_high'),p),'lower_wick':bar.get('lower_wick'),'atr_pct':bar.get('atr_pct'),'support_distance':paper.ret(p,bar.get('recent_low')),'dip_pct':paper.ret(p,bar.get('recent_high')),'bounce_pct':paper.ret(p,bar.get('recent_low')),'rvol':bar.get('rvol'),'volume5':bar.get('volume5m'),'base_width':bar.get('base_width'),'distance':paper.ret(p,bar.get('base_high')),'wick':bar.get('wick'),'oi5':oi5,'funding':funding*100 if funding is not None else None,'btc5':btc5,'change24':m.get('change24_pct'),'turnover':m.get('turnover24_usdt'),'spread':q['spread'],'candle_fresh':0<=now-bar['closed_ts']<=180,'flow_fresh':True,'quote_fresh':True}
+        out[c]={**flow,'r3':paper.ret(p,history_metric(hist,c,now,3)),'r5':paper.ret(p,history_metric(hist,c,now,5)),'r15':bar.get('15m'),'r1':bar.get('1m'),'r60':bar.get('60m'),'ema5':bar.get('ema5'),'ema10':bar.get('ema10'),'ema30':bar.get('ema30'),'bid':q['bid'],'ask':q['ask'],'base_low_distance':paper.ret(p,bar.get('base_low')),'resistance_distance':paper.ret(bar.get('recent_high'),p),'lower_wick':bar.get('lower_wick'),'atr_pct':bar.get('atr_pct'),'support_distance':paper.ret(p,bar.get('recent_low')),'dip_pct':paper.ret(p,bar.get('recent_high')),'bounce_pct':paper.ret(p,bar.get('recent_low')),'rvol':bar.get('rvol'),'volume5':bar.get('volume5m'),'base_width':bar.get('base_width'),'distance':paper.ret(p,bar.get('base_high')),'wick':bar.get('wick'),'oi5':oi5,'funding':funding*100 if funding is not None else None,'btc5':btc5,'change24':m.get('change24_pct'),'turnover':m.get('turnover24_usdt'),'spread':q['spread'],'candle_fresh':0<=now-bar['closed_ts']<=180,'flow_fresh':True,'quote_fresh':True,'pump_rise_pct':bar.get('pump_rise_pct'),'pump_peak':bar.get('pump_peak'),'pump_age_min':(now-bar['pump_peak_ts'])/60 if bar.get('pump_peak_ts') else None,'pump_break_level':bar.get('pump_break_level'),'close_price':bar.get('close_price')}
+        peak=paper.pos(bar.get('pump_peak'))
+        out[c]['pump_drawdown_pct']=(1-q['ask']/peak)*100 if peak else None
     return out
 
 
@@ -132,9 +138,10 @@ def watch_decisions(focus,markets,quotes,flows,candles,hist,now,*,flow_detail=No
     accelerators=sorted(vel,key=lambda c:((vel[c][0] or 0)+(vel[c][1] or 0),c),reverse=True)[:8]
     losers=sorted(markets,key=lambda c:markets[c].get('change24_pct') or 0)[:8]
     decliners=sorted(vel,key=lambda c:((vel[c][0] or 0)+(vel[c][1] or 0),c))[:8]
+    reversals=sorted((c for c in vel if radar_alert(*vel[c],markets[c].get('change24_pct'))=='SAU PUMP — CHỜ SHORT'),key=lambda c:((vel[c][0] or 0)+(vel[c][1] or 0),c))[:8]
     out=[]
     # Focus plus both directions; keep within the bounded decision export.
-    for c in dict.fromkeys(list(focus)+gainers[:8]+losers+accelerators[:6]+decliners[:6]):
+    for c in dict.fromkeys(list(focus)+reversals+gainers[:8]+losers+accelerators[:6]+decliners[:6]):
         if c not in markets:continue
         m=markets[c];missing=[];r3,r5=vel.get(c,(None,None));status='Chờ xác nhận'
         if c not in focus:
