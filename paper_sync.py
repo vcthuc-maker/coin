@@ -28,12 +28,12 @@ def number(v):
 def public_snapshot(data, now=None):
     """Allowlist only fields the remote UI needs. No arbitrary logs or host paths."""
     a=data['account']
-    account=fields(a,'initial account_id cash equity equity_complete peak daily_lock halt halt_reason fees funding realized last_reason heartbeat closed wins strategy_version')
+    account=fields(a,'initial account_id cash equity equity_complete peak daily_lock halt halt_reason fees funding realized last_reason heartbeat closed wins strategy_version loss_pause_seconds')
     if not ID_RE.fullmatch(str(account.get('account_id',''))):
         raise ValueError('Account identity not initialized')
-    account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason strategy strategy_version peak_net side') for c,p in a['positions'].items()}
+    account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason strategy strategy_version peak_net side entry_spread_pct spread_limit_pct worst_net') for c,p in a['positions'].items()}
     for c,p in a['positions'].items():
-        if p.get('exit_policy'):account['positions'][c]['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow')
+        if p.get('exit_policy'):account['positions'][c]['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow profit_guard_v96')
         if p.get('hold_state'):account['positions'][c]['hold_state']=fields(p['hold_state'],'state reason buy_usdt60 prev_buy_usdt60 sell_usdt60 buy_share60 buy_ratio60 window_ts weak_seconds profit_floor prev_sell_usdt60 sell_share60 sell_ratio60')
     account['candidates']=[]
     for c in a.get('candidates',[])[:12]:
@@ -41,14 +41,14 @@ def public_snapshot(data, now=None):
         row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r1 r3 r5 r15 r60 buy_usdt60 prev_buy_usdt60 sell_usdt60 prev_sell_usdt60 atr_pct support_distance change24 dip_pct bounce_pct')
         row['calibration']=fields(c.get('calibration',{}),'n hits rate lower mean')
         account['candidates'].append(row)
-    account['decisions']=[fields(r,'coin status reason score strategy side change24 turnover r3 r5') for r in a.get('decisions',[])[:48]]
+    account['decisions']=[fields(r,'coin status reason score strategy side change24 turnover r3 r5 alert observed_ts spread spread_limit_pct') for r in a.get('decisions',[])[:48]]
     # Errors can contain system-specific paths and must not be uploaded.
     f=a.get('feed',{})
     account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth')
     account['feed']['backup_failed']=bool(f.get('backup_error'))
-    trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version peak_net side') for p in data.get('trades',[])[:100]]
+    trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version peak_net side entry_spread_pct spread_limit_pct worst_net exit_spread_pct') for p in data.get('trades',[])[:100]]
     for row,p in zip(trades,data.get('trades',[])):
-        if p.get('exit_policy'):row['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow')
+        if p.get('exit_policy'):row['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow profit_guard_v96')
         post=p.get('post_exit')
         if post:
             row['post_exit']=fields(post,'samples high_pct low_pct max_gap last_ts')
@@ -64,7 +64,7 @@ def public_snapshot(data, now=None):
     points=curve[::stride]
     if curve and points[-1]!=curve[-1]:points.append(curve[-1])
     points=[{'ts':p['ts'],'equity':round(p['equity'],6),'cash':round(p['cash'],6),'complete':p['complete']} for p in points]
-    return {'model':MODEL,'schema':1,'ts':data['ts'],'synced_at':int(time.time() if now is None else now),'account':account,'trades':trades,'forecasts':forecasts,'forecast_counts':data.get('forecast_counts',{}),'strategy_stats':sorted(data.get('strategy_stats',[]),key=lambda r:r.get('strategy_version',1),reverse=True)[:20],'curve':points,'side_stats':{side:fields(row,'closed wins net_usdt') for side,row in data.get('side_stats',{}).items() if side in ('LONG','SHORT')},'public_view':True}
+    return {'model':MODEL,'schema':1,'ts':data['ts'],'synced_at':int(time.time() if now is None else now),'account':account,'trades':trades,'forecasts':forecasts,'forecast_counts':data.get('forecast_counts',{}),'strategy_stats':sorted(data.get('strategy_stats',[]),key=lambda r:r.get('strategy_version',1),reverse=True)[:20],'curve':points,'side_stats':{side:fields(row,'closed wins net_usdt') for side,row in data.get('side_stats',{}).items() if side in ('LONG','SHORT')},'trade_report':[fields(row,'strategy_version side strategy reason closed wins net_usdt gross_wins gross_losses fees funding peak_sum_pct peak_samples giveback_sum_pct') for row in data.get('trade_report',[])[:30]],'public_view':True}
 
 def validate(d):
     if not isinstance(d,dict) or d.get('schema')!=1 or d.get('model')!=MODEL or not d.get('public_view'):raise ValueError('Invalid snapshot schema')
@@ -98,6 +98,10 @@ def validate(d):
     if not isinstance(a.get('decisions',[]),list) or len(a.get('decisions',[]))>48:raise ValueError('Invalid decision list')
     sides=d.get('side_stats',{})
     if not isinstance(sides,dict) or any(k not in ('LONG','SHORT') or not isinstance(v,dict) or not all(number(v.get(f)) for f in ('closed','wins','net_usdt')) or not 0<=v['wins']<=v['closed'] for k,v in sides.items()):raise ValueError('Invalid side stats')
+    report=d.get('trade_report',[])
+    if not isinstance(report,list) or len(report)>30:raise ValueError('Invalid trade report')
+    for row in report:
+        if not isinstance(row,dict) or row.get('side') not in ('LONG','SHORT') or not all(isinstance(row.get(k),str) for k in ('strategy','reason')) or not all(number(row.get(k)) for k in ('strategy_version','closed','wins','net_usdt','fees','funding','peak_samples','giveback_sum_pct','peak_sum_pct')):raise ValueError('Invalid trade report row')
     if not isinstance(d.get('strategy_stats',[]),list) or len(d.get('strategy_stats',[]))>20:raise ValueError('Invalid strategy summary')
     if not isinstance(a.get('candidates'),list) or not isinstance(a.get('feed'),dict) or not isinstance(d.get('forecast_counts'),dict):raise ValueError('Missing telemetry')
     return d
@@ -107,7 +111,7 @@ def encode(data):
     for i in range(5):
         body=PREFIX+json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False)
         if len(body.encode('utf-8'))<=MAX_BODY:return body
-        data={**data,'trades':data['trades'][:max(10,len(data['trades'])//2)],'forecasts':data['forecasts'][:max(10,len(data['forecasts'])//2)],'curve':data['curve'][::2]}
+        data={**data,'trades':data['trades'][:max(10,len(data['trades'])//2)],'forecasts':data['forecasts'][:max(10,len(data['forecasts'])//2)],'curve':data['curve'][::2],'trade_report':data.get('trade_report',[])[:max(5,len(data.get('trade_report',[]))//2)]}
     raise ValueError('Snapshot exceeds publication cap')
 
 def decode(release):

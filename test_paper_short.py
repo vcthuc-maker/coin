@@ -9,7 +9,7 @@ from paper_sync import public_snapshot,encode,decode,TAG
 from test_paper_survival import q,features,T
 
 def bearish(**kw):
-    base=features(r1=-.20,r3=-.6,r5=-1.1,r15=-1.2,r60=-1.5,ema5=100.2,ema10=100.5,ema30=101.,ask=100.05,base_low_distance=-.5,resistance_distance=.6,lower_wick=.15,change24=-6,buy_share=.35,cvd_ratio=-.3,buy_usdt60=250,sell_usdt60=800,prev_sell_usdt60=650,btc5=-.3)
+    base=features(r1=-.20,r3=-.6,r5=-1.1,r15=-1.2,r60=-1.5,ema5=100.2,ema10=100.5,ema30=101.,ask=100.05,base_low_distance=-.5,resistance_distance=.6,lower_wick=.15,change24=-6,buy_share=.35,cvd_ratio=-.3,buy_usdt60=250,sell_usdt60=800,prev_sell_usdt60=650,prev_buy_usdt60=250,btc5=-.3)
     base.update(kw)
     return base
 

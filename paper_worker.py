@@ -15,7 +15,7 @@ from paper_cloudfile import local_file,publish_latest_file,check_file_resume,INT
 LOG=logging.getLogger('survival100')
 CANDLE_WORKERS=2
 FOCUS_DWELL=420
-COLLECTOR_REVISION=3
+COLLECTOR_REVISION=4
 
 @contextlib.contextmanager
 def single_worker(path):
@@ -46,6 +46,14 @@ def movers(markets,hist,now):
     # Cheap observed ticker history for the entire eligible universe.
     return {c:(paper.ret(m['price'],history_metric(hist,c,now,3)),paper.ret(m['price'],history_metric(hist,c,now,5))) for c,m in markets.items()}
 
+def radar_alert(r3,r5,change):
+    # Independent ticker alerts, even when an entry is not eligible.
+    if (r3 is not None and r3>=1.) or (r5 is not None and r5>=2.):return 'TĂNG TỐC MỚI'
+    if (r3 is not None and r3<=-1.) or (r5 is not None and r5<=-2.):return 'GIẢM TỐC MẠNH'
+    if change is not None and change>=15:return 'TĂNG MẠNH 24H'
+    if change is not None and change<=-10:return 'GIẢM MẠNH 24H'
+    return None
+
 def select_focus(markets,hist,now,pinned,old,*,since=None,priority=()):
     since=since or {}
     pool=[c for c,m in markets.items() if tracker.crypto_candidate(c) and (m.get('turnover24_usdt') or 0)>=paper.MIN_TURNOVER_USDT]
@@ -63,6 +71,17 @@ def select_focus(markets,hist,now,pinned,old,*,since=None,priority=()):
     # to allow several verified 3-minute flow windows, not merely warmup.
     keep=[c for c in old if c in markets and 0<=now-since.get(c,0)<FOCUS_DWELL]
     result=list(dict.fromkeys(c for c in list(pinned)+keep if c in markets))[:MAX_FOCUS]
+    # Reallocate at most two warmed, non-pinned slots to new accelerators.
+    # Do not rotate existing positions or forecasts, or reset recently warmed-up feeds.
+    fast=sorted((c for c in pool if radar_alert(*velocity[c],None)),
+                key=lambda c:(max(abs(v or 0) for v in velocity[c]),markets[c].get('turnover24_usdt') or 0,c),reverse=True)
+    fast_set=set(fast);new_fast=[c for c in fast if c not in result][:2]
+    for c in new_fast:
+        if len(result)>=MAX_FOCUS:
+            spare=next((v for v in reversed(result) if v not in pinned and v not in fast_set and now-since.get(v,now)>=180),None)
+            if spare is None:continue
+            result.remove(spare)
+        result.append(c)
     def add(coins,count):
         for c in coins:
             if count<=0 or len(result)>=MAX_FOCUS:break
@@ -126,7 +145,8 @@ def watch_decisions(focus,markets,quotes,flows,candles,hist,now,*,flow_detail=No
             if not candles.get(c) or not 0<=now-candles[c]['closed_ts']<=180:missing.append(candle_errors.get(c) or ('Nến cuối cũ '+str(now-candles[c]['closed_ts'])+' giây' if c in candles else '65 nến 1M: đang chờ tải'))
             if not flows.get(c):missing.append(flow_detail.get(c,{}).get('reason','dòng lệnh 3M'))
             if r3 is None or r5 is None:missing.append('lịch sử ticker 3/5M')
-        out.append({'coin':c,'status':status,'reason':'; '.join(missing) or 'Đang tính điều kiện','change24':m.get('change24_pct'),'turnover':m.get('turnover24_usdt'),'r3':r3,'r5':r5})
+        q=paper.quote(quotes.get(c),now)
+        out.append({'coin':c,'status':status,'reason':'; '.join(missing) or 'Đang tính điều kiện','change24':m.get('change24_pct'),'turnover':m.get('turnover24_usdt'),'r3':r3,'r5':r5,'alert':radar_alert(r3,r5,m.get('change24_pct')),'observed_ts':now,'spread':q['spread'] if q else None})
     return out
 
 

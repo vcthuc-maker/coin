@@ -11,7 +11,7 @@ ROOT=Path(__file__).resolve().parent
 DB=Path(os.environ.get('PAPER_DB',str(ROOT/'data'/'paper_survival'/'account.sqlite3')))
 SNAPSHOT=Path(os.environ.get('PAPER_SNAPSHOT',str(DB.parent/'latest.json')))
 MODEL='survival-v1'  # persistence/export schema; do not reset existing accounts
-STRATEGY_VERSION=7  # V9.5: independent downside research; old positions keep their policies
+STRATEGY_VERSION=8  # V9.6: cost-aware entry, loss pause and profit protection
 MIN_TURNOVER_USDT=100_000
 STRATEGY_LABELS={'prepump':'Pre-pump','pump':'Tăng tốc','continuation':'Tiếp diễn','recovery':'Hồi phục','predump':'Pre-dump','breakdown':'Breakdown','downtrend':'Tiếp diễn giảm'}
 START=100.0; FEE=.0005; SLIP=.0008; FUNDING_FLOOR_PER_HOUR=.00005
@@ -24,6 +24,9 @@ STOP_CAP=.020;
 # fixed take-profit or 0.9pp trail on V9.4. Preserve independent capital safeguards.
 FLOW_CONFIRM=15; FLOW_WINDOW_MAX_AGE=15; FLOW_MISSING_LIMIT=30
 BUY_MIN=200.; BUY_DROP=.60; PROFIT_GIVEBACK=.030; PROFIT_FLOOR=.001
+SPREAD_BASE_PCT=.20; SPREAD_MAX_PCT=.50; COST_STOP_FRACTION=.45
+LOSS_STREAK=3; LOSS_PAUSE=1800
+PROFIT_ARM_V96=.015; PROFIT_GIVEBACK_V96=.015; PROFIT_FLOOR_V96=.0015
 REENTRY_WAIT=300; POST_MINUTES=(15,30,60,120); POST_TOLERANCE=60
 MAX_POS=2; MAX_EXPOSURE=.40; MAX_TRADE=.25; RISK=.005; EXPLORE_RISK=.0025
 DAILY_DD=.025; MAX_DD=.10; MIN_NOTIONAL=5.; MIN_CAL=25; MAX_PENDING=8
@@ -116,6 +119,27 @@ REQUIRED_FEATURES=('r1','r3','r5','r15','r60','atr_pct','support_distance','rvol
 def complete_numeric(x):
     return all(n(x.get(k)) is not None for k in REQUIRED_FEATURES)
 
+def risk_stop(x,side):
+    atr=max(0.,n(x.get('atr_pct')) or 0.)/100
+    support=max(0.,n(x.get('resistance_distance' if side=='SHORT' else 'support_distance')) or 0.)/100
+    return min(STOP_CAP,max(STOP,2.5*atr,support+2*FEE+2*SLIP+.001))
+
+def spread_limit(x,side='LONG',stop=None):
+    """Percentage points; spread + modeled roundtrip friction limited by stop budget.
+    This is a conservative paper-research hypothesis, not a liquidity guarantee."""
+    atr=n(x.get('atr_pct'))
+    if atr is None or atr<0:return None
+    risk=risk_stop(x,side) if stop is None else stop
+    vol_cap=max(SPREAD_BASE_PCT,.75*atr)
+    cost_cap=(COST_STOP_FRACTION*risk-2*FEE-2*SLIP)*100
+    return max(0.,min(SPREAD_MAX_PCT,vol_cap,cost_cap))
+
+def spread_reason(x,side='LONG',stop=None):
+    spread=n(x.get('spread'));limit=spread_limit(x,side,stop)
+    if spread is None or limit is None or not 0<=spread<=limit:
+        return 'Spread vượt giới hạn động' if spread is None or limit is None else f'Spread {spread:.3f}% > giới hạn động {limit:.3f}%'
+    return None
+
 def evaluate_long(x):
     """Four independently evaluated setups, one best setup per coin. Rules are
     hypotheses for paper research, not calibrated probabilities."""
@@ -123,7 +147,7 @@ def evaluate_long(x):
     missing=[k for k in REQUIRED_FEATURES if v[k] is None]
     if missing:return None,None,'Thiếu: '+', '.join(missing)
     if not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):return None,None,'Dữ liệu xác nhận cũ/gián đoạn'
-    checks=[(v['turnover']>=MIN_TURNOVER_USDT,'GTGD 24h < 100.000 USDT'),(0<=v['spread']<=.20,'Spread > 0,20% hoặc không hợp lệ'),
+    checks=[(v['turnover']>=MIN_TURNOVER_USDT,'GTGD 24h < 100.000 USDT'),(spread_reason(x) is None,spread_reason(x) or 'Spread hợp lệ'),
             (v['flow_seconds']>=180,'Chưa đủ 180 giây dòng lệnh'),(v['flow_trades']>=20,'Ít hơn 20 giao dịch quan sát'),
             (v['flow_usdt']>=1500,'GTGD dòng lệnh < 1.500 USDT'),(v['btc5']>=-.65,'BTC 5M giảm quá 0,65%'),
             (abs(v['funding'])<=.15,'Funding vượt +/-0,15%'),(v['wick']<.55,'Râu nến trên quá dài'),
@@ -170,7 +194,8 @@ def evaluate_short(x):
     if missing:return None,None,'Thiếu dữ liệu SHORT: '+', '.join(missing)
     if not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):return None,None,'Dữ liệu xác nhận cũ/gián đoạn'
     if panic_sell(x):return None,None,'PANIC SELL — cảnh báo bán tháo, không SHORT đuổi'
-    if not (v['turnover']>=MIN_TURNOVER_USDT and 0<=v['spread']<=.20 and v['flow_seconds']>=180 and v['flow_trades']>=20 and v['flow_usdt']>=1500 and abs(v['funding'])<=.15 and v['oi5']>=-.5 and v['rvol']>=1.3 and v['atr_pct']>=0 and v['resistance_distance']>=-.25):
+    if spread_reason(x,'SHORT'):return None,None,spread_reason(x,'SHORT')
+    if not (v['turnover']>=MIN_TURNOVER_USDT and v['flow_seconds']>=180 and v['flow_trades']>=20 and v['flow_usdt']>=1500 and abs(v['funding'])<=.15 and v['oi5']>=-.5 and v['rvol']>=1.3 and v['atr_pct']>=0 and v['resistance_distance']>=-.25):
         return None,None,'SHORT chưa đủ thanh khoản, dòng lệnh, OI hoặc dữ liệu hợp lệ'
     if not (0<=v['buy_share']<=.46 and -1<=v['cvd_ratio']<=-.08 and v['btc5']<=.65 and v['r1']<=.25 and v['r60']<=.5 and 0<=v['lower_wick']<.55 and v['ask']>0 and 0<v['ema5']<=v['ema10']<=v['ema30'] and v['ask']<=v['ema30']):
         return None,None,'SHORT chưa xác nhận áp lực bán, xu hướng hoặc có dấu hiệu hồi'
@@ -261,11 +286,9 @@ def size_position(a,q,mode,stop=STOP,side='LONG'):
 
 def exit_policy(x,strategy):
     # Freeze the initial risk at signal time; never widen a live stop.
-    atr=max(0.,n(x.get('atr_pct')) or 0.)/100
-    support=max(0.,n(x.get('resistance_distance' if strategy_side(strategy)=='SHORT' else 'support_distance')) or 0.)/100
-    stop=min(STOP_CAP,max(STOP,2.5*atr,support+2*FEE+2*SLIP+.001))
+    stop=risk_stop(x,strategy_side(strategy))
     base,limit=HOLD_POLICY[strategy]
-    return {'stop':stop,'base_hold':base,'max_hold':limit,'trend_follow':True}
+    return {'stop':stop,'base_hold':base,'max_hold':limit,'trend_follow':True,'profit_guard_v96':True}
 
 def trend_intact(x,value):
     if not x or not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):return False
@@ -323,6 +346,17 @@ def short_flow_trend(x,now):
     if trend and v['r3']<=.25 and v['buy_share']<=.46 and v['cvd_ratio']<=-.08 and share>=.55 and sell>=BUY_MIN and ((ratio is not None and ratio>=.8) or prior==0):return 'strong','Xu hướng giảm, lực bán duy trì/tăng',detail
     return 'neutral','Chưa xác nhận mạnh hoặc yếu',detail
 
+def entry_flow_trend(x,now,side='LONG'):
+    state,reason,details=flow_trend(x,now,side)
+    if state!='strong':return state,reason,details
+    buy,sell,count=(n(x.get(k)) for k in ('prev_buy_usdt60','prev_sell_usdt60','prev_flow_trades60'))
+    if any(v is None for v in (buy,sell,count)) or min(buy,sell,count)<0 or count<3 or buy+sell<=0:
+        return 'missing','Thiếu cửa sổ dòng lệnh 60 giây liền trước',details
+    dominant=buy if side=='LONG' else sell
+    if dominant<BUY_MIN or dominant/(buy+sell)<.55:
+        return 'neutral','Dòng tiền mới mạnh nhưng cửa sổ trước chưa đồng thuận',details
+    return state,reason+'; đồng thuận hai cửa sổ 60 giây',details
+
 def follow_exit(record,value,elapsed,x,now):
     """V9.4: confirm weakening over distinct windows; hard guards remain separate."""
     policy=record['exit_policy'];peak=record.get('peak_net',-1)
@@ -342,8 +376,9 @@ def follow_exit(record,value,elapsed,x,now):
         record.pop('weak_since',None);record.pop('weak_last',None);record.pop('weak_count',None)
     # Independent profit giveback guard: only armed after previously observed
     # >=2.2% net; no automatic close at 2.2% or fixed 0.9pp trail.
-    if peak>=TARGET:
-        floor=max(PROFIT_FLOOR,peak-PROFIT_GIVEBACK)
+    modern=policy.get('profit_guard_v96',False)
+    if peak>=(PROFIT_ARM_V96 if modern else TARGET):
+        floor=max(PROFIT_FLOOR_V96,peak-PROFIT_GIVEBACK_V96,peak*.35 if peak>=TARGET else 0.) if modern else max(PROFIT_FLOOR,peak-PROFIT_GIVEBACK)
         record['hold_state']['profit_floor']=floor
         if value<=floor:return 'protect','Bảo vệ lợi nhuận: giảm mạnh từ đỉnh'
     if state=='strong':
@@ -410,10 +445,12 @@ def update_post_exit(db,quotes,now):
 
 def open_pos(a,f,q,now):
     if not f.get('mode') or not can_open(a,f['coin'],now):return False
+    if f.get('strategy_version')==STRATEGY_VERSION and (q['spread']>f.get('spread_limit_pct',0) or q['spread']<0):return False
     side=direction(f);made=size_position(a,q,f['mode'],(f.get('exit_policy') or {}).get('stop',STOP),side)
     if not made:return False
     qty,value,fee,contracts=made;a['cash']-=value+fee;a['fees']+=fee
-    a['positions'][f['coin']]={'id':f['id'],'coin':f['coin'],'opened':now,'entry':price_in(q,side),'side':side,'qty':qty,'notional':value,'fee_in':fee,'contracts':contracts,'funding_usdt':0.,'fund_rate':debit_rate(q,side),'last_ts':q['ts'],'mark':price_out(q,side),'mark_ts':q['ts'],'peak_net':-1.,'mode':f['mode'],'score':f['score'],'reason':f['reason'],'strategy':f.get('strategy','legacy'),'strategy_version':f.get('strategy_version',1),'gap':0,'exit_policy':f.get('exit_policy'),'reentry_of':f.get('reentry_of')}
+    a['positions'][f['coin']]={'id':f['id'],'coin':f['coin'],'opened':now,'entry':price_in(q,side),'side':side,'qty':qty,'notional':value,'fee_in':fee,'contracts':contracts,'funding_usdt':0.,'fund_rate':debit_rate(q,side),'last_ts':q['ts'],'mark':price_out(q,side),'mark_ts':q['ts'],'peak_net':-1.,'mode':f['mode'],'score':f['score'],'reason':f['reason'],'strategy':f.get('strategy','legacy'),'strategy_version':f.get('strategy_version',1),'gap':0,'exit_policy':f.get('exit_policy'),'reentry_of':f.get('reentry_of'),'entry_spread_pct':q['spread'],'spread_limit_pct':f.get('spread_limit_pct'),'worst_net':0.}
+    p=a['positions'][f['coin']];p['worst_net']=net_return(p,q);p['peak_net']=p['worst_net']
     a['last_reason']='Mở vị thế giả lập '+f['coin'];return True
 
 
@@ -422,10 +459,16 @@ def close_pos(db,a,coin,p,q,now,reason):
     returned=position_value(p,px)
     # Fully collateralized paper positions cannot create a negative cash balance.
     net=returned-p['notional']-p['fee_in'];a['cash']+=returned;a['fees']+=fee;a['funding']+=p['funding_usdt'];a['realized']+=net;a['closed']+=1;a['wins']+=int(net>0)
-    record={**p,'closed_at':now,'exit':px,'fee_out':fee,'net_usdt':net,'net_pct':net/(p['notional']+p['fee_in'])*100,'exit_reason':reason,'post_exit':{'last_ts':now,'samples':0,'max_gap':0,'high_pct':0.,'low_pct':0.,'points':{}}}
+    record={**p,'closed_at':now,'exit':px,'exit_spread_pct':q['spread'],'fee_out':fee,'net_usdt':net,'net_pct':net/(p['notional']+p['fee_in'])*100,'exit_reason':reason,'post_exit':{'last_ts':now,'samples':0,'max_gap':0,'high_pct':0.,'low_pct':0.,'points':{}}}
     db.execute('INSERT OR REPLACE INTO trades VALUES (?,?,?)',(record['id'],now,dumps(record)))
     del a['positions'][coin];a['last_reason']=f'Đóng giả lập {coin}: {reason}'
 
+
+def loss_pause(db,now):
+    rows=[(ts,json.loads(raw)) for ts,raw in db.execute('SELECT ts,payload FROM trades ORDER BY ts DESC,rowid DESC LIMIT ?', (LOSS_STREAK,))]
+    if len(rows)==LOSS_STREAK and all(n(t.get('net_usdt')) is not None and t['net_usdt']<0 for _,t in rows):
+        return max(0,rows[0][0]+LOSS_PAUSE-now)
+    return 0
 
 def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=None):
     now=int(time.time() if now is None else now)
@@ -445,10 +488,12 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                 continue
             if q['ts']<=p['last_ts']:continue
             p['gap']=max(p['gap'],q['ts']-p['last_ts']);charge_funding(p,q);p['last_ts']=q['ts'];value=net_return(p,q);p['peak_net']=max(value,p['peak_net']);reason=None
+            if p.get('worst_net') is not None:p['worst_net']=min(value,p['worst_net'])
             _,reason=exit_decision(p,value,now-p['opened'],candidates.get(coin),a['halt'] or a['daily_lock'],now=now)
             if reason:close_pos(db,a,coin,p,q,now,reason)
         update_post_exit(db,quotes,now)
         mark(a,quotes,now)
+        a['loss_pause_seconds']=loss_pause(db,now)
         pending=[json.loads(x[0]) for x in db.execute("SELECT payload FROM forecasts WHERE status IN ('queued','open') ORDER BY ts")]
         for f in pending:
             q=quote(quotes.get(f['coin']),now)
@@ -458,13 +503,15 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                 elif now-f['signal_ts']>QUOTE_MAX_AGE:
                     f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Không có báo giá tiếp theo trong 20 giây'
                 elif q and q['ts']>f['signal_quote_ts']:
-                    if q['spread']>.20 or abs(ret(price_in(q,direction(f)),f['signal_price']) or 0)>.45:
+                    fresh_x=dict(candidates.get(f['coin'],{}),spread=q['spread'])
+                    fresh_limit=spread_limit(fresh_x,direction(f),(f.get('exit_policy') or {}).get('stop'))
+                    entry_limit=min(f.get('spread_limit_pct',SPREAD_BASE_PCT),fresh_limit if fresh_limit is not None else 0.)
+                    if q['spread']>entry_limit or abs(ret(price_in(q,direction(f)),f['signal_price']) or 0)>.45:
                         f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Spread/giá lệch vượt giới hạn vào lệnh'
                     else:
-                        fresh_x=candidates.get(f['coin'],{})
-                        fresh_state,_,_=flow_trend(fresh_x,now,direction(f))
+                        fresh_state,_,_=entry_flow_trend(fresh_x,now,direction(f))
                         fresh_score,fresh_strategy,_=evaluate_candidate(fresh_x)
-                        if fresh_state in ('weak','missing') or (direction(f)=='SHORT' and fresh_state!='strong') or fresh_score is None or fresh_score<70 or fresh_strategy!=f['strategy']:
+                        if fresh_state!='strong' or fresh_score is None or fresh_score<70 or fresh_strategy!=f['strategy']:
                             f.update(status='missed_entry',completed_at=now,entry_decision='Tín hiệu không còn xác nhận ở báo giá mới')
                             save_forecast(db,f);continue
                         if f.get('reentry_of'):
@@ -476,8 +523,9 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                         fresh_mode=permission(fresh_score,calibration(db,fresh_score,now,fresh_strategy)) if fresh_score is not None else None
                         confirmed=bool(fresh_mode and fresh_strategy==f['strategy'])
                         if fresh_mode=='Tập thử rủi ro thấp':f['mode']=fresh_mode if f.get('mode') else None
-                        f['paper_opened']=bool(allow_new and confirmed and open_pos(a,f,q,now))
-                        f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Tín hiệu không còn xác nhận ở báo giá mới' if not confirmed else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
+                        f['spread_limit_pct']=entry_limit;f['entry_spread_pct']=q['spread']
+                        f['paper_opened']=bool(allow_new and not a['loss_pause_seconds'] and confirmed and open_pos(a,f,q,now))
+                        f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else 'Tín hiệu không còn xác nhận ở báo giá mới' if not confirmed else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
                         mark(a,quotes,now)
                 save_forecast(db,f);continue
             if not q or q['ts']<=f['last_ts']:
@@ -496,25 +544,26 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         decisions={x['coin']:dict(x) for x in (watch or []) if isinstance(x.get('coin'),str)}
         for coin,x in candidates.items():
             q=quote(quotes.get(coin),now)
+            x=dict(x,spread=q['spread']) if q else x
             score,strategy,why=evaluate_candidate(x) if q else (None,None,'Thiếu báo giá bid/ask mới')
-            d=decisions.setdefault(coin,{'coin':coin});d.update(score=score,strategy=strategy,side=strategy_side(strategy) if strategy else None,reason=why,status='PANIC SELL — KHÔNG VÀO' if why.startswith('PANIC SELL') else 'Không đạt' if score is None or score<70 else 'Có tín hiệu')
-            if score is not None and score>=70 and q:ranked.append((score,coin,why,q,x,strategy))
+            d=decisions.setdefault(coin,{'coin':coin});d.update(spread=x.get('spread'),spread_limit_pct=spread_limit(x,strategy_side(strategy) if strategy else ('SHORT' if (n(x.get('buy_share')) or 0)<.5 else 'LONG')),score=score,strategy=strategy,side=strategy_side(strategy) if strategy else None,reason=why,status='PANIC SELL — KHÔNG VÀO' if why.startswith('PANIC SELL') else 'Không đạt' if score is None or score<70 else 'Có tín hiệu')
+            if score is not None and score>=70 and q and q['spread']<=spread_limit(x,strategy_side(strategy)):ranked.append((score,coin,why,q,x,strategy))
         ranked.sort(key=lambda r:(-r[0],r[1]))
         a['candidates']=[]
         for score,coin,why,q,x,strategy in ranked:
             cal=calibration(db,score,now,strategy);mode=permission(score,cal)
             if len(a['candidates'])<12:a['candidates'].append({'coin':coin,'score':score,'strategy':strategy,'side':strategy_side(strategy),'reason':why,'features':{k:n(v) for k,v in x.items() if isinstance(v,(float,int)) and not isinstance(v,bool)},'calibration':cal})
-            d=decisions[coin];side=strategy_side(strategy);ready,reentry_of=cooldown_check(db,coin,x,score,q,now,side);state,state_reason,_=flow_trend(x,now,side)
+            d=decisions[coin];side=strategy_side(strategy);ready,reentry_of=cooldown_check(db,coin,x,score,q,now,side);state,state_reason,_=entry_flow_trend(x,now,side)
             if coin in a['positions']:d.update(status='Đang giữ vị thế')
             elif not allow_new:d.update(status='Khóa dữ liệu')
-            elif state in ('weak','missing') or (side=='SHORT' and state!='strong'):d.update(status='Chờ dòng bán xác nhận' if side=='SHORT' else 'Chờ dòng mua xác nhận',reason=state_reason)
+            elif state!='strong':d.update(status='Chờ dòng bán xác nhận' if side=='SHORT' else 'Chờ dòng mua xác nhận',reason=state_reason)
             elif not ready:d.update(status='Đang kiểm chứng / chờ xác nhận hồi phục')
             elif db.execute("SELECT 1 FROM forecasts WHERE coin=? AND status IN ('open','queued') LIMIT 1",(coin,)).fetchone():d.update(status='Đang kiểm chứng')
             elif available<=0:d.update(status='Đủ số tín hiệu đang kiểm chứng')
             else:
-                f={'id':f'{coin}:{now}','model':MODEL,'strategy':strategy,'side':side,'strategy_version':STRATEGY_VERSION,'signal_ts':now,'coin':coin,'signal_quote_ts':q['ts'],'signal_price':price_in(q,side),'score':score,'reason':why,'calibration':cal,'mode':mode,'status':'queued','paper_opened':False,'entry_decision':'Chờ báo giá mới','exit_policy':exit_policy(x,strategy),'reentry_of':reentry_of}
+                f={'id':f'{coin}:{now}','model':MODEL,'strategy':strategy,'side':side,'strategy_version':STRATEGY_VERSION,'signal_ts':now,'coin':coin,'signal_quote_ts':q['ts'],'signal_price':price_in(q,side),'score':score,'reason':why,'calibration':cal,'mode':mode,'status':'queued','paper_opened':False,'entry_decision':'Chờ báo giá mới','exit_policy':exit_policy(x,strategy),'spread_limit_pct':spread_limit(x,side),'reentry_of':reentry_of}
                 save_forecast(db,f);available-=1
-                d.update(status=('Chờ giá để thử lại sau hồi phục' if reentry_of else 'Chờ giá để thử lệnh') if mode and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+(' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
+                d.update(status=('Chờ giá để thử lại sau hồi phục' if reentry_of else 'Chờ giá để thử lệnh') if mode and not a['loss_pause_seconds'] and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+(' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
         for coin,p in a['positions'].items():
             if p.get('hold_state'):
                 d=decisions.setdefault(coin,{'coin':coin})
@@ -531,10 +580,30 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
             db.execute('INSERT OR REPLACE INTO equity VALUES (?,?,?,?)',(now,a['equity'],a['cash'],int(a['equity_complete'])));a['last_equity']=now
         if a['halt']:a['last_reason']=a['halt_reason']
         elif a['daily_lock']:a['last_reason']='Tạm ngừng vào lệnh cho đến ngày UTC tiếp theo'
+        elif a['loss_pause_seconds']:a['last_reason']='Tạm nghỉ mở lệnh sau 3 lệnh lỗ liên tiếp; vẫn kiểm chứng và quản lý vị thế'
         elif not allow_new:a['last_reason']='Thiếu dữ liệu mới: khóa mở lệnh, chỉ quản lý vị thế có giá quan sát'
         elif not ranked and not a['positions']:a['last_reason']='Giữ tiền mặt: chưa có tín hiệu đồng thuận đủ điều kiện'
         save_account(db,a);return a
 
+
+def closed_trade_report(trades):
+    """Summary of closed paper trades; old entries have unknown spread/MAE."""
+    by={}
+    for t in trades:
+        version=t.get('strategy_version',1);side=direction(t);strategy=t.get('strategy') or 'legacy'
+        reason=t.get('exit_reason') or 'Không rõ'
+        # Collapse dynamic decorated exit reasons rather than creating endless categories.
+        key=(version,side,strategy,reason.split(' (')[0])
+        row=by.setdefault(key,{'strategy_version':version,'side':side,'strategy':strategy,'reason':key[3],'closed':0,'wins':0,'net_usdt':0.,'gross_wins':0.,'gross_losses':0.,'fees':0.,'funding':0.,'peak_sum_pct':0.,'peak_samples':0,'giveback_sum_pct':0.})
+        pnl=n(t.get('net_usdt'))
+        if pnl is None:continue
+        row['closed']+=1;row['wins']+=int(pnl>0);row['net_usdt']+=pnl
+        row['gross_wins']+=max(0.,pnl);row['gross_losses']+=max(0.,-pnl)
+        row['fees']+=(n(t.get('fee_in')) or 0)+(n(t.get('fee_out')) or 0);row['funding']+=n(t.get('funding_usdt')) or 0
+        peak=n(t.get('peak_net'));net=n(t.get('net_pct'))
+        if peak is not None and peak>-1 and net is not None:
+            row['peak_sum_pct']+=peak*100;row['giveback_sum_pct']+=max(0.,peak*100-net);row['peak_samples']+=1
+    return sorted(by.values(),key=lambda row:(row['strategy_version'],row['side'],row['strategy'],row['reason']),reverse=True)
 
 def read_snapshot(path=None,now=None):
     """A missing DB is not an active $100 account. Dashboard never initializes one."""
@@ -557,8 +626,9 @@ def read_snapshot(path=None,now=None):
         side_stats={}
         for side,count,wins,pnl in db.execute("SELECT COALESCE(json_extract(payload,'$.side'),'LONG'),COUNT(*),SUM(CASE WHEN json_extract(payload,'$.net_usdt')>0 THEN 1 ELSE 0 END),SUM(json_extract(payload,'$.net_usdt')) FROM trades GROUP BY 1"):
             side_stats[side]={'closed':count,'wins':wins,'net_usdt':pnl}
+        trade_report=closed_trade_report(json.loads(raw) for (raw,) in db.execute('SELECT payload FROM trades'))
         audit=[{'ts':t,**json.loads(raw)} for t,raw in db.execute('SELECT ts,payload FROM decision_log ORDER BY ts DESC,rowid DESC LIMIT 150')]
-        return {'model':MODEL,'ts':a['heartbeat'],'account':a,'trades':trades,'forecasts':forecasts,'forecast_counts':metrics,'curve':curve,'decision_log':audit,'strategy_stats':list(strategy_stats.values()),'side_stats':side_stats}
+        return {'model':MODEL,'ts':a['heartbeat'],'account':a,'trades':trades,'forecasts':forecasts,'forecast_counts':metrics,'curve':curve,'decision_log':audit,'strategy_stats':list(strategy_stats.values()),'side_stats':side_stats,'trade_report':trade_report}
 
 
 def pending_coins(path=None):
