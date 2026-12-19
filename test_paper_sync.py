@@ -1,9 +1,12 @@
 import copy,json,tempfile,time,unittest
 from pathlib import Path
 import httpx
-from paper_survival import step,read_snapshot,STRATEGY_VERSION
+from paper_survival import step as _production_step,read_snapshot,STRATEGY_VERSION
 from test_paper_survival import q,features
 from paper_sync import publish,public_snapshot,decode,encode,PublicReader,SyncError,TAG,PREFIX,check_resume
+
+def step(*args,**kwargs):
+    return _production_step(*args,adaptive=False,**kwargs)
 
 class TestSync(unittest.TestCase):
     def setUp(self):

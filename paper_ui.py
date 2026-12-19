@@ -10,7 +10,7 @@ from paper_cloudfile import CloudReader, source_url
 VN=ZoneInfo('Asia/Ho_Chi_Minh')
 DOWNLOAD='https://github.com/vcthuc-maker/coin/archive/refs/heads/main.zip'
 README='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_ONEDRIVE.md'
-UPDATE='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_V97.md'
+UPDATE='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_V10.md'
 
 def strategy_name(key):return paper.STRATEGY_LABELS.get(key,'V1 / chưa phân nhóm')
 
@@ -52,7 +52,7 @@ def render():
     col1,col2=st.columns(2)
     col1.link_button('Tải bộ phần mềm Windows',DOWNLOAD,use_container_width=True)
     col2.link_button('Hướng dẫn cài / đồng bộ web / chuyển máy',README,use_container_width=True)
-    st.link_button('Cập nhật Windows V9.7 (giữ nguyên sổ)',UPDATE)
+    st.link_button('Cập nhật Windows V10 Adaptive (giữ nguyên sổ)',UPDATE)
     try:data=paper.read_snapshot()
     except Exception as e:st.warning('Không đọc được nhật ký cục bộ: '+str(e)[:120]);data=None
     origin='Worker cục bộ';remote=False;sync_message=None
@@ -70,8 +70,8 @@ def render():
         st.caption('Dữ liệu mô phỏng tóm tắt công khai; backup đầy đủ vẫn nằm trong tài khoản cloud riêng. Không có số dư/giao dịch giả được tạo ở website.')
         return
     a=data['account'];
-    st.caption('Chiến lược '+('V9.7 · LONG giữ nguyên · ưu tiên SHORT sau pump' if a.get('strategy_version')==9 else 'V9.6 · spread động · xác nhận 2 cửa sổ dòng tiền' if a.get('strategy_version')==8 else 'V9.5 · Long/Short · lực mua/bán 60 giây · GTGD từ 100.000 USDT' if a.get('strategy_version')==7 else 'V9.4 · Bám xu hướng + lực mua 60 giây · GTGD từ 100.000 USDT' if a.get('strategy_version')==6 else 'V9.3 · ATR / xác nhận hồi phục / theo dõi sau đóng · GTGD từ 100.000 USDT' if a.get('strategy_version')==5 else 'V9.2 · GTGD 24h từ 100.000 USDT · Pre-pump / tăng tốc / tiếp diễn / hồi phục' if a.get('strategy_version')==4 else 'V2.1 (V9.1) · Pre-pump / tăng tốc / tiếp diễn / hồi phục · Thu thập cải tiến' if a.get('strategy_version')==3 else 'V2 · Pre-pump / tăng tốc / tiếp diễn / hồi phục' if a.get('strategy_version')==2 else 'V1 · worker chưa gửi dữ liệu bản mới'))
-    if a.get('strategy_version')!=paper.STRATEGY_VERSION:st.warning('Worker chưa gửi bản ghi V9.7. Hãy cập nhật và khởi động lại worker; số dư và lịch sử được giữ nguyên.')
+    st.caption('Chiến lược '+('V10 Adaptive · tự chọn và kiểm chứng trước khi vào lệnh' if a.get('strategy_version')==10 else 'V9.7 · LONG giữ nguyên · ưu tiên SHORT sau pump' if a.get('strategy_version')==9 else 'V9.6 · spread động · xác nhận 2 cửa sổ dòng tiền' if a.get('strategy_version')==8 else 'V9.5 · Long/Short · lực mua/bán 60 giây · GTGD từ 100.000 USDT' if a.get('strategy_version')==7 else 'V9.4 · Bám xu hướng + lực mua 60 giây · GTGD từ 100.000 USDT' if a.get('strategy_version')==6 else 'V9.3 · ATR / xác nhận hồi phục / theo dõi sau đóng · GTGD từ 100.000 USDT' if a.get('strategy_version')==5 else 'V9.2 · GTGD 24h từ 100.000 USDT · Pre-pump / tăng tốc / tiếp diễn / hồi phục' if a.get('strategy_version')==4 else 'V2.1 (V9.1) · Pre-pump / tăng tốc / tiếp diễn / hồi phục · Thu thập cải tiến' if a.get('strategy_version')==3 else 'V2 · Pre-pump / tăng tốc / tiếp diễn / hồi phục' if a.get('strategy_version')==2 else 'V1 · worker chưa gửi dữ liệu bản mới'))
+    if a.get('strategy_version')!=paper.STRATEGY_VERSION:st.warning('Worker chưa gửi bản ghi V10. Hãy cập nhật và khởi động lại worker; số dư và lịch sử được giữ nguyên.')
     now=int(time.time());heartbeat=data.get('ts',0);age=now-heartbeat;fresh=0<=age<=(360 if remote else 45);feed=a.get('feed',{})
     if remote:
         st.caption('Dữ liệu mô phỏng công khai từ máy chạy · tự làm mới khoảng 1–2 phút, có thể trễ do đồng bộ cloud · bản online chỉ là tóm tắt, không phải sổ gốc.')
@@ -122,6 +122,37 @@ def render():
     if data.get('side_stats'):
         st.markdown('**Hiệu quả đã đóng theo chiều**')
         st.dataframe(pd.DataFrame([{'Chiều':side,'Lệnh đóng':r['closed'],'Tỷ lệ PnL dương %':round(r['wins']/r['closed']*100,2) if r['closed'] else None,'PnL ròng USDT':round(r['net_usdt'],4)} for side,r in data['side_stats'].items()]),hide_index=True,use_container_width=True)
+    adaptive=a.get('adaptive_summary')
+    if adaptive:
+        st.markdown('**V10 Adaptive — kiểm chứng trước khi phân bổ vốn**')
+        groups=adaptive.get('groups',[])
+        counts={k:sum(r['stage']==k for r in groups) for k in ('collect','validate','active')}
+        c=st.columns(4)
+        c[0].metric('Mục tiêu PnL dương','75%')
+        c[1].metric('Đang thu mẫu',counts['collect'])
+        c[2].metric('Kiểm chứng tương lai',counts['validate'])
+        c[3].metric('Đạt cổng vào lệnh',counts['active'])
+        if adaptive.get('frozen'):st.info('Đã khóa thay đổi cấu hình; tự ngừng nhóm suy giảm vẫn hoạt động.')
+        if not counts['active']:st.warning('Chỉ chạy dự báo kiểm chứng, giữ tiền mặt; chưa nhóm nào đủ bằng chứng để phân bổ vốn.')
+        st.caption('Từng chiến lược × trạng thái thị trường: tối thiểu 40 mẫu học và 40 mẫu tương lai, mỗi tập ≥5 ngày, ≥8 coin, tỷ lệ lời ≥75%, giới hạn tin cậy dưới ≥60%, PnL ròng TB ≥0,10% và profit factor ≥1,3. Không phải xác suất thắng được bảo đảm.')
+        def percent(v):return round(v*100,1) if isinstance(v,(int,float)) else None
+        rows=[]
+        for g in groups:
+            strategy,_,regime=g['group'].partition('|')
+            training=(g.get('training') if g['stage']!='collect' else None) or max(g.get('training_profiles',{}).values(),key=lambda m:m.get('n',0),default={})
+            validation=g.get('validation') or {}
+            monitor=g.get('monitor') or {}
+            actual=g.get('actual') or {}
+            rows.append({'Chiến lược':strategy_name(strategy),'Thị trường':regime,'Trạng thái':{'collect':'Thu mẫu','validate':'Kiểm chứng mới','active':'Đã đạt'}[g['stage']],
+                         'Bộ lọc':{'standard':'Chọn lọc 85+','selective':'Chặt 90+','strict':'Rất chặt 95+'}.get(g.get('profile')),'Mẫu học':training.get('n',0),'Mẫu tương lai':validation.get('n',0),'Lời tương lai %':percent(validation.get('win_rate')),
+                         'Cận dưới %':percent(validation.get('lower')),'PnL TB tương lai %':validation.get('mean'),'PF tương lai':validation.get('pf'),
+                         'Lời theo dõi %':percent(monitor.get('win_rate')),'Lệnh sổ gần nhất (≤10)':actual.get('n',0),'PnL các lệnh đó USD':actual.get('net_usdt'),'Lý do':g.get('reason')})
+        if rows:st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
+        else:st.info('Đang chờ tín hiệu có đủ dữ liệu để bắt đầu thu mẫu; chưa tạo thành tích giả.')
+        if adaptive.get('events'):
+            with st.expander('Nhật ký tự điều chỉnh V10'):
+                st.dataframe(pd.DataFrame([{'Giờ VN':stamp(e['ts']),'Nhóm':e['group'],'Quyết định':{'select':'Chọn để kiểm chứng','activate':'Cho phép vốn thấp','disable':'Ngừng nhóm','renew':'Tái xác nhận'}.get(e['action'],e['action']),'Lý do':e['reason']} for e in reversed(adaptive['events'])]),hide_index=True,use_container_width=True)
+        st.caption('Kiểm tra gần nhất: '+stamp(adaptive.get('reviewed_at'))+' VN. Báo cáo sổ bên dưới không gộp dự báo kiểm chứng vào số dư.')
     alerts=[r for r in a.get('decisions',[]) if r.get('alert') and 0<=heartbeat-(r.get('observed_ts') or 0)<=60]
     if alerts:
         st.markdown('**Radar tăng/giảm độc lập — không phải lệnh vào**')
@@ -168,7 +199,7 @@ def render():
                 rr=pd.DataFrame([{'Phiên bản mã':r['strategy_version'],'Chiều':r['side'],'Chiến lược':strategy_name(r['strategy']),'Lý do đóng':r['reason'],'Lệnh':r['closed'],'Lời':r['wins'],'PnL ròng USDT':round(r['net_usdt'],4),'Phí':round(r['fees'],4),'Funding':round(r['funding'],6),'Trả lại từ đỉnh TB (điểm %)':round(r['giveback_sum_pct']/r['peak_samples'],3) if r['peak_samples'] else None} for r in report])
                 st.dataframe(rr,hide_index=True,use_container_width=True)
                 if remote:st.caption('Tóm tắt web tối đa 30 nhóm; bảng trên máy tính bao gồm toàn bộ nhóm đã lưu.')
-        rows=[{'Coin':p['coin'],'Chiều':paper.direction(p),'Chiến lược':strategy_name(p.get('strategy')),'Mở VN':stamp(p['opened']),'Đóng VN':stamp(p['closed_at']),'Điểm':p['score'],'Giá vào':p['entry'],'Giá ra':p['exit'],'Vốn':p['notional'],'PnL ròng USD':p['net_usdt'],'PnL %':p['net_pct'],'Phí':p['fee_in']+p['fee_out'],'Funding mô hình':p['funding_usdt'],'Stop ròng %':round((p.get('exit_policy') or {}).get('stop',paper.STOP)*100,3),'Đỉnh PnL %':round(p['peak_net']*100,3) if p.get('peak_net',-1)>-1 else None,'Spread vào %':p.get('entry_spread_pct'),'Giới hạn spread %':p.get('spread_limit_pct'),'Spread ra %':p.get('exit_spread_pct'),'PnL thấp nhất %':round(p['worst_net']*100,3) if p.get('worst_net') is not None else None,'Phiên bản':p.get('strategy_version',1),'Lý do đóng':p['exit_reason']} for p in data.get('trades',[])]
+        rows=[{'Coin':p['coin'],'Chiều':paper.direction(p),'Chiến lược':strategy_name(p.get('strategy')),'Mở VN':stamp(p['opened']),'Đóng VN':stamp(p['closed_at']),'Điểm':p['score'],'Giá vào':p['entry'],'Giá ra':p['exit'],'Vốn':p['notional'],'PnL ròng USD':p['net_usdt'],'PnL %':p['net_pct'],'Phí':p['fee_in']+p['fee_out'],'Funding mô hình':p['funding_usdt'],'Stop ròng %':round((p.get('exit_policy') or {}).get('stop',paper.STOP)*100,3),'Đỉnh PnL %':round(p['peak_net']*100,3) if p.get('peak_net',-1)>-1 else None,'Spread vào %':p.get('entry_spread_pct'),'Giới hạn spread %':p.get('spread_limit_pct'),'Spread ra %':p.get('exit_spread_pct'),'PnL thấp nhất %':round(p['worst_net']*100,3) if p.get('worst_net') is not None else None,'Phiên bản':p.get('strategy_version',1),'Hồ sơ V10':p.get('adaptive_profile'),'Nhóm V10':p.get('adaptive_group'),'Lý do đóng':p['exit_reason']} for p in data.get('trades',[])]
         if rows:
             df=pd.DataFrame(rows);st.dataframe(df,hide_index=True,use_container_width=True,column_config={k:st.column_config.NumberColumn(format='%.8f') for k in ('Giá vào','Giá ra')});st.download_button('Xuất giao dịch giả lập (CSV)',df.to_csv(index=False).encode('utf-8-sig'),'survival100_trades.csv','text/csv',key='survival_export')
         else:st.info('Chưa có lệnh đóng; không tạo số liệu thành tích giả.')
@@ -178,10 +209,10 @@ def render():
         if stats:
             summary=[{'Chiều':paper.direction(r),'Chiến lược':strategy_name(r.get('strategy')),'Phiên bản':r.get('strategy_version',1),'Kết quả ≥2,2%':r.get('target_net',r.get('target',0)),'Stop':r.get('stop',0),'Trailing cũ':r.get('trail',0),'Thoát dòng tiền':r.get('flow_exit',0),'Bảo vệ lợi nhuận':r.get('protect',0),'Thiếu dữ liệu quản lý':r.get('data_exit',0),'Hết hạn':r.get('timeout',0),'Bỏ lỡ giá':r.get('missed_entry',0),'Thiếu chuỗi':r.get('missing_gap',0),'Đang kiểm chứng':r.get('open',0)+r.get('queued',0)} for r in stats]
             st.dataframe(pd.DataFrame(summary),hide_index=True,use_container_width=True)
-        rows=[{'Coin':f['coin'],'Chiều':paper.direction(f),'Chiến lược':strategy_name(f.get('strategy')),'Phiên bản':f.get('strategy_version',1),'Quyết định vào':f.get('entry_decision'),'Báo VN':stamp(f['signal_ts']),'Điểm':f['score'],'Kết quả':f['status'],'PnL mô phỏng %':f.get('return_pct'),'Đã mở vị thế giả lập':f.get('paper_opened',False),'Số mẫu lúc báo':f.get('calibration',{}).get('n')} for f in data.get('forecasts',[])]
+        rows=[{'Coin':f['coin'],'Chiều':paper.direction(f),'Chiến lược':strategy_name(f.get('strategy')),'Phiên bản':f.get('strategy_version',1),'Nhóm V10':f.get('adaptive_group'),'Bộ lọc đạt khi khớp':', '.join(f.get('adaptive_profiles') or []),'Quyết định vào':f.get('entry_decision'),'Báo VN':stamp(f['signal_ts']),'Điểm':f['score'],'Kết quả':f['status'],'PnL mô phỏng %':f.get('return_pct'),'Đã mở vị thế giả lập':f.get('paper_opened',False),'Số mẫu lúc báo':f.get('calibration',{}).get('n')} for f in data.get('forecasts',[])]
         if rows:st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
         if remote:st.caption('Website hiển thị tối đa 100 giao dịch và 100 dự báo gần nhất (có thể ít hơn do giới hạn kích thước); chỉ số tổng hợp vẫn tính toàn bộ sổ.')
-        st.caption('V9.6–V9.7: +2,2% ròng là mốc đánh giá, không phải lệnh chốt tự động; bảo vệ lợi nhuận bắt đầu tại +1,5% ròng. V9.4–V9.5 áp dụng mức cũ. Đếm tần suất theo lợi nhuận ròng khi kết thúc kiểm chứng. V9.3 trở về trước giữ quy tắc cũ. Mất chuỗi >40 giây: missing_gap, không tính thắng/thua. Điểm không phải xác suất thắng.')
+        st.caption('V9.6–V10: +2,2% ròng là mốc đánh giá, không phải lệnh chốt tự động; bảo vệ lợi nhuận bắt đầu tại +1,5% ròng. V9.4–V9.5 áp dụng mức cũ. Đếm tần suất theo lợi nhuận ròng khi kết thúc kiểm chứng. V9.3 trở về trước giữ quy tắc cũ. Mất chuỗi >40 giây: missing_gap, không tính thắng/thua. Điểm không phải xác suất thắng.')
     with tabs[4]:
         def display_decisions(records):
             return pd.DataFrame([{'Giờ VN':stamp(r.get('ts') or heartbeat),'Coin':r.get('coin'),'Chiều':paper.direction(r) if r.get('strategy') else '—','24h %':r.get('change24'),'3M %':r.get('r3'),'5M %':r.get('r5'),'GTGD 24h USDT':r.get('turnover'),'Nhóm':strategy_name(r.get('strategy')) if r.get('strategy') else '—','Điểm':r.get('score'),'Cảnh báo':r.get('alert'),'Spread %':r.get('spread'),'Pump trước đỉnh %':r.get('pump_rise_pct'),'Giảm từ đỉnh %':r.get('pump_drawdown_pct'),'Giới hạn động %':r.get('spread_limit_pct'),'Trạng thái':r.get('status'),'Lý do':r.get('reason')} for r in records])

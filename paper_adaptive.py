@@ -1,0 +1,199 @@
+"""Bounded forward-only model selector for the paper account.
+
+The same forward quote/exit stream evaluates nested entry filters, not
+independent bets. A selected filter must pass a *future* cohort before the
+paper ledger may allocate funds. Never changes stops, leverage or risk size.
+"""
+from __future__ import annotations
+import json, math
+
+VERSION=10
+REVISION=1
+TARGET_WIN=.75
+MIN_SAMPLE=40
+MIN_DAYS=5
+MIN_COINS=8
+MIN_LOWER=.60
+MIN_MEAN=.10  # percentage points of net return per signal
+MIN_PF=1.3
+MAX_CENSOR=.10
+WINDOW=90*86400
+REVIEW=300
+RETRY=7*86400
+VALIDITY=30*86400
+MAX_ROWS=12000
+PROFILE_NAMES={'standard':'Chọn lọc 85+','selective':'Chặt 90+','strict':'Rất chặt 95+'}
+REGIMES={'BULL','BEAR','MIXED'}
+STRATEGIES={'prepump','pump','continuation','recovery','postpump','predump','breakdown','downtrend'}
+LOW_RISK='Tập thử rủi ro thấp'
+COMPLETED={'target','stop','timeout','trail','flow_exit','protect','data_exit'}
+
+def numeric(x):
+    return isinstance(x,(int,float)) and not isinstance(x,bool) and math.isfinite(x)
+
+def group(strategy,regime):
+    return strategy+'|'+regime if strategy in STRATEGIES and regime in REGIMES else None
+
+def valid_group(value):
+    if not isinstance(value,str):return False
+    parts=value.split('|')
+    return len(parts)==2 and group(*parts)==value
+
+def profiles(score,x,side):
+    """Fixed, predeclared filters; eligibility rechecked at the next quote."""
+    if not numeric(score) or side not in ('LONG','SHORT'):return []
+    keys=('spread','rvol','buy_usdt60','sell_usdt60','prev_buy_usdt60','prev_sell_usdt60')
+    if not all(numeric(x.get(k)) and x[k]>=0 for k in keys):return []
+    b,s,pb,ps=(x[k] for k in keys[2:])
+    if b+s<=0 or pb+ps<=0:return []
+    dominance=min(b/(b+s),pb/(pb+ps)) if side=='LONG' else min(s/(b+s),ps/(pb+ps))
+    result=[]
+    for name,min_score,max_spread,min_share,min_rvol in (
+        ('standard',85,.50,.55,1.3),
+        ('selective',90,.15,.60,1.5),
+        ('strict',95,.10,.65,1.8),
+    ):
+        if score>=min_score and x['spread']<=max_spread and dominance>=min_share and x['rvol']>=min_rvol:result.append(name)
+    return result
+
+def init_group(now):
+    return {'stage':'collect','profile':None,'training_from':now,'selected_at':None,'activated_at':None,
+            'retry_at':0,'reason':'Thu thập dữ liệu mới, chưa sử dụng số dư','training':None,'validation':None,'monitor':None}
+
+def fresh_state(now):
+    return {'revision':REVISION,'started_at':now,'reviewed_at':0,'frozen':False,'groups':{},'events':[]}
+
+def metrics(rows):
+    """PnL > 0 is a winning signal; zero is nonwinning. Missing is explicit.
+    Wilson interval is descriptive; correlated coin returns violate independence.
+    """
+    valid=[r for r in rows if r.get('status') in COMPLETED and numeric(r.get('return_pct'))]
+    values=[r['return_pct'] for r in valid];n=len(values);wins=sum(v>0 for v in values)
+    pos=sum(max(v,0) for v in values);neg=sum(max(-v,0) for v in values)
+    ratio=wins/n if n else None
+    z=1.96
+    lower=((ratio+z*z/(2*n)-z*math.sqrt(ratio*(1-ratio)/n+z*z/(4*n*n)))/(1+z*z/n)) if n else None
+    return {'n':n,'total':len(rows),'wins':wins,'win_rate':ratio,'lower':lower,
+            'mean':sum(values)/n if n else None,'pf':pos/neg if neg else None,
+            'profit':pos,'loss':neg,'censor':(len(rows)-n)/len(rows) if rows else None,
+            'days':len({int(r['entry_ts'])//86400 for r in valid}),
+            'coins':len({r['coin'] for r in valid})}
+
+def qualified(m):
+    return (m['n']>=MIN_SAMPLE and m['days']>=MIN_DAYS and m['coins']>=MIN_COINS
+            and m['censor']<=MAX_CENSOR and m['win_rate']>=TARGET_WIN and m['lower']>=MIN_LOWER
+            and m['mean']>=MIN_MEAN and (m['pf']>=MIN_PF if m['pf'] is not None else m['profit']>0))
+
+def cohort(rows,profile,start,now):
+    return [r for r in rows if profile in r.get('adaptive_profiles',[]) and r['entry_ts']>start and r['completed_at']<now]
+
+def event(state,key,now,action,reason):
+    state['events']=(state.get('events',[])+[{'ts':now,'group':key,'action':action,'reason':reason}])[-20:]
+
+def retreat(state,key,g,now,reason):
+    # A failed model must collect a new training cohort, then a new validation.
+    # Never repeatedly reuse the failed holdout or fall back to an unproven model.
+    old=g.get('profile');g['last_retired']={'profile':old,'training':g.get('training'),'validation':g.get('validation'),'monitor':g.get('monitor'),'actual':g.get('actual')}
+    g.update(stage='collect',profile=None,training_from=now,selected_at=None,activated_at=None,retry_at=now+RETRY,reason=reason,training=None,training_profiles={},validation=None,monitor=None,actual=None)
+    g['last_disabled_profile']=old
+    event(state,key,now,'disable',reason)
+
+def forecast_rows(db,now):
+    rows=[]
+    sql="""SELECT payload FROM forecasts WHERE ts>=? AND status NOT IN ('queued','open','missed_entry')
+           AND json_extract(payload,'$.strategy_version')=? AND json_extract(payload,'$.adaptive_revision')=?
+           ORDER BY ts DESC LIMIT ?"""
+    for (raw,) in db.execute(sql,(now-WINDOW,VERSION,REVISION,MAX_ROWS)):
+        f=json.loads(raw)
+        if not valid_group(f.get('adaptive_group')) or not numeric(f.get('entry_ts')) or not numeric(f.get('completed_at')):continue
+        if not f['entry_ts']<=f['completed_at']<now or not isinstance(f.get('coin'),str):continue
+        if not isinstance(f.get('adaptive_profiles'),list):continue
+        rows.append(f)
+    return rows
+
+def review(db,state,now,frozen=False,force=False):
+    """Mutates only caller-owned state, which is persisted atomically with ledger."""
+    if not isinstance(state,dict) or state.get('revision')!=REVISION:state=fresh_state(now)
+    state['frozen']=bool(frozen)
+    if not force and state['reviewed_at'] and now-state['reviewed_at']<REVIEW:return state
+    state['reviewed_at']=now
+    buckets={}
+    for f in forecast_rows(db,now):buckets.setdefault(f['adaptive_group'],[]).append(f)
+    groups=state['groups']
+    for k in buckets:
+        if k not in groups:groups[k]=init_group(state['started_at'])
+    # Monitor actual ledger allocations, not just hypothetical forecasts.
+    actual={}
+    for (raw,) in db.execute("""SELECT payload FROM trades WHERE ts>=? AND json_extract(payload,'$.strategy_version')=? AND json_extract(payload,'$.adaptive_revision')=? ORDER BY ts DESC LIMIT ?""",(now-WINDOW,VERSION,REVISION,MAX_ROWS)):
+        r=json.loads(raw);key=r.get('adaptive_group')
+        if valid_group(key) and numeric(r.get('net_pct')) and numeric(r.get('net_usdt')) and numeric(r.get('closed_at')) and r['closed_at']<=now:
+            actual.setdefault(key,[]).append(r)
+    for key,g in groups.items():
+        rows=buckets.get(key,[])
+        if g['stage']=='collect':
+            reports={p:metrics(cohort(rows,p,g['training_from'],now)) for p in PROFILE_NAMES}
+            g['training_profiles']=reports
+            if frozen or now<g['retry_at']:continue
+            good=[p for p,m in reports.items() if qualified(m)]
+            if not good:continue
+            # Select on training only. Future entry times define the holdout.
+            chosen=max(good,key=lambda p:(reports[p]['lower'],reports[p]['mean'],reports[p]['n']))
+            g.update(stage='validate',profile=chosen,selected_at=now,activated_at=None,
+                     training=reports[chosen],validation=metrics([]),monitor=None,
+                     reason='Đã chọn từ mẫu học; chờ kiểm chứng tương lai độc lập')
+            event(state,key,now,'select',chosen)
+        elif g['stage']=='validate':
+            m=metrics(cohort(rows,g['profile'],g['selected_at'],now));g['validation']=m
+            if frozen:continue
+            if m['total']>=MIN_SAMPLE and m['censor']>MAX_CENSOR:
+                retreat(state,key,g,now,'Mẫu kiểm chứng thiếu chuỗi quá 10%')
+            elif m['n']>=MIN_SAMPLE and m['days']>=MIN_DAYS and m['coins']>=MIN_COINS:
+                if qualified(m):
+                    g.update(stage='active',activated_at=now,last_verified_at=now,reason='Đạt ngưỡng mẫu tương lai; cho phép thử vốn thấp')
+                    event(state,key,now,'activate',g['profile'])
+                else:retreat(state,key,g,now,'Mẫu tương lai không đạt 75% / hiệu quả ròng / độ tin cậy')
+        elif g['stage']=='active':
+            samples=cohort(rows,g['profile'],g['activated_at'],now)
+            samples=sorted(samples,key=lambda r:(r['completed_at'],r['entry_ts']))[-30:]
+            m=metrics(samples);g['monitor']=m
+            trades=[r for r in actual.get(key,[]) if r.get('adaptive_profile')==g['profile'] and r.get('adaptive_activated_at')==g['activated_at']]
+            # SQL order is newest first; keep newest 10 for the live-paper guard.
+            trades=sorted(trades,key=lambda r:r['closed_at'],reverse=True)[:10]
+            g['actual']={'n':len(trades),'wins':sum(r['net_pct']>0 for r in trades),'net_pct_sum':sum(r['net_pct'] for r in trades),'net_usdt':sum(r['net_usdt'] for r in trades)}
+            if len(trades)>=10 and (g['actual']['wins']/len(trades)<TARGET_WIN or g['actual']['net_usdt']<=0):
+                retreat(state,key,g,now,'Sổ giả lập suy giảm — khóa nhóm, quay lại kiểm chứng')
+            elif m['total']>=20 and m['censor']>MAX_CENSOR:
+                retreat(state,key,g,now,'Dữ liệu theo dõi thiếu chuỗi — khóa nhóm')
+            elif m['n']>=20 and (m['win_rate']<TARGET_WIN or m['mean']<=0 or (m['pf'] is not None and m['pf']<1)):
+                retreat(state,key,g,now,'Mẫu theo dõi suy giảm — khóa nhóm, quay lại kiểm chứng')
+            elif now-g.get('last_verified_at',g['activated_at'])>=VALIDITY:
+                recent=cohort(rows,g['profile'],g.get('last_verified_at',g['activated_at']),now)
+                renewal=metrics(sorted(recent,key=lambda r:(r['completed_at'],r['entry_ts']))[-60:])
+                if qualified(renewal):
+                    g['last_verified_at']=now;event(state,key,now,'renew','Mẫu mới đạt lại chuẩn 75%')
+                else:retreat(state,key,g,now,'Hết 30 ngày, chưa tái xác nhận trên đủ mẫu mới')
+    return state
+
+def permit(state,key,eligible,now):
+    if not valid_group(key) or not isinstance(state,dict) or state.get('revision')!=REVISION:return None
+    g=state.get('groups',{}).get(key,{})
+    # Periodic review is mandatory. Missing/stale state can never open a trade.
+    reviewed=state.get('reviewed_at')
+    if not numeric(reviewed) or not 0<=now-reviewed<=2*REVIEW:return None
+    if g.get('stage')!='active' or g.get('profile') not in eligible:return None
+    if not numeric(g.get('activated_at')) or g['activated_at']>now:return None
+    verified=g.get('last_verified_at',g['activated_at'])
+    if not numeric(verified) or not 0<=now-verified<VALIDITY:return None
+    if not isinstance(g.get('validation'),dict) or not qualified(g['validation']):return None
+    return {'adaptive_profile':g['profile'],'adaptive_activated_at':g['activated_at']}
+
+def public_view(state):
+    """Bounded summary, deliberately no raw signals or trade history."""
+    if not isinstance(state,dict) or state.get('revision')!=REVISION:return None
+    rows=[]
+    for key,g in sorted(state.get('groups',{}).items()):
+        rows.append({'group':key,'stage':g['stage'],'profile':g.get('profile'),'reason':g['reason'],
+                     'training':g.get('training'),'validation':g.get('validation'),'monitor':g.get('monitor'),
+                     'training_profiles':g.get('training_profiles',{}),'actual':g.get('actual')})
+    return {'revision':REVISION,'started_at':state['started_at'],'reviewed_at':state['reviewed_at'],
+            'frozen':state.get('frozen',False),'groups':rows,'events':state.get('events',[])[-10:]}

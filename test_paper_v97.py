@@ -18,7 +18,7 @@ class PostPump(unittest.TestCase):
     def tearDown(self):self.tmp.cleanup()
     def step(self,t,x=None,price=100,spread=.0005):
         x=dict(reversal() if x is None else x,flow_window_ts=t//5*5-5)
-        return p.step({'A':q(t,price,spread)},{'A':x},t,path=self.path)
+        return p.step({'A':q(t,price,spread)},{'A':x},t,path=self.path,adaptive=False)
     def test_positive_hour_independent_short(self):
         score,strategy,_=p.evaluate_candidate(reversal())
         self.assertEqual(strategy,'postpump');self.assertGreaterEqual(score,85)
@@ -50,7 +50,7 @@ class PostPump(unittest.TestCase):
         self.step(T+15,price=99)
         snap=p.read_snapshot(self.path,T+15)
         self.assertEqual(snap['trades'][0]['strategy'],'postpump')
-        self.assertEqual(snap['trades'][0]['strategy_version'],9)
+        self.assertEqual(snap['trades'][0]['strategy_version'],p.STRATEGY_VERSION)
         self.assertGreater(snap['trades'][0]['net_usdt'],0)
         self.assertEqual(public_snapshot(snap,now=T+15)['trade_report'][0]['strategy'],'postpump')
     def test_rebound_before_fill_and_spread(self):

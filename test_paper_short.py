@@ -19,7 +19,7 @@ class TestShort(unittest.TestCase):
     def tearDown(self):self.tmp.cleanup()
     def step(self,t,price=100,x=None,quotes=True):
         x=dict(bearish() if x is None else x);x['flow_window_ts']=t//5*5-5
-        return p.step({'A':q(t,price)} if quotes else {},{'A':x},t,path=self.path)
+        return p.step({'A':q(t,price)} if quotes else {},{'A':x},t,path=self.path,adaptive=False)
     def enter(self):
         a=self.step(T);self.assertEqual(a['positions'],{})
         a=self.step(T+2);position=a['positions']['A'];self.assertEqual(position['side'],'SHORT')

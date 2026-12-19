@@ -1,10 +1,13 @@
 import json,tempfile,time,unittest
 from pathlib import Path
 import httpx
-from paper_survival import step,read_snapshot
+from paper_survival import step as _production_step,read_snapshot
 from paper_cloudfile import setup_file,parse_file,publish_file,download_url,fetch_public,CloudReader,check_file_resume,WAITING,FILENAME
 from paper_sync import SyncError
 from test_paper_survival import q,features
+
+def step(*args,**kwargs):
+    return _production_step(*args,adaptive=False,**kwargs)
 
 class TestCloudFile(unittest.TestCase):
     def setUp(self):
@@ -70,3 +73,4 @@ class TestCloudFile(unittest.TestCase):
         self.assertEqual(self.path.read_text(),'not our data')
 
 if __name__=='__main__':unittest.main()
+

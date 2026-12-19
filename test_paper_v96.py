@@ -12,7 +12,7 @@ class CostAndEntry(unittest.TestCase):
     def tearDown(self):self.tmp.cleanup()
     def step(self,t,x=None,spread=.0005,price=100,coin='A',watch=None):
         x=dict(features() if x is None else x);x['flow_window_ts']=t//5*5-5
-        return p.step({coin:q(t,price,spread)},{coin:x},t,path=self.path,watch=watch)
+        return p.step({coin:q(t,price,spread)},{coin:x},t,path=self.path,watch=watch,adaptive=False)
     def test_adaptive_spread_both_sides_and_cap(self):
         self.assertAlmostEqual(p.spread_limit(features()),.20)
         long=features(atr_pct=.8,spread=.35)

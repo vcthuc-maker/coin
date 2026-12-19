@@ -6,12 +6,13 @@ from __future__ import annotations
 import contextlib, json, math, os, sqlite3, time, uuid
 from datetime import datetime, timezone
 from pathlib import Path
+import paper_adaptive as adaptive_model
 
 ROOT=Path(__file__).resolve().parent
 DB=Path(os.environ.get('PAPER_DB',str(ROOT/'data'/'paper_survival'/'account.sqlite3')))
 SNAPSHOT=Path(os.environ.get('PAPER_SNAPSHOT',str(DB.parent/'latest.json')))
 MODEL='survival-v1'  # persistence/export schema; do not reset existing accounts
-STRATEGY_VERSION=9  # V9.7: separate post-pump reversal research
+STRATEGY_VERSION=10  # V10: forward-validated adaptive entry gate
 MIN_TURNOVER_USDT=100_000
 STRATEGY_LABELS={'prepump':'Pre-pump','pump':'Tăng tốc','continuation':'Tiếp diễn','recovery':'Hồi phục','postpump':'SHORT sau pump','predump':'Pre-dump','breakdown':'Breakdown','downtrend':'Tiếp diễn giảm'}
 START=100.0; FEE=.0005; SLIP=.0008; FUNDING_FLOOR_PER_HOUR=.00005
@@ -269,7 +270,7 @@ def calibration(db,score,now,strategy='prepump'):
         f=json.loads(raw)
         # Identical legacy setup rules preserve V9.6 calibration; the new
         # strategy has no inherited evidence. Reports remain version-separated.
-        versions=(STRATEGY_VERSION,) if strategy=='postpump' else (8,STRATEGY_VERSION)
+        versions=(9,STRATEGY_VERSION) if strategy=='postpump' else (8,9,STRATEGY_VERSION)
         if not f.get('reentry_of') and f.get('model')==MODEL and f.get('strategy_version') in versions and f.get('strategy')==strategy and f.get('completed_at',now)<now and band(f['score'])==band(score) and n(f.get('return_pct')) is not None:outcomes.append(f)
     count=len(outcomes);wins=sum(f['return_pct']>=TARGET*100-1e-9 for f in outcomes);mean=sum(f['return_pct'] for f in outcomes)/count if count else None
     if count:
@@ -494,7 +495,10 @@ def open_pos(a,f,q,now):
     if not made:return False
     qty,value,fee,contracts=made;a['cash']-=value+fee;a['fees']+=fee
     a['positions'][f['coin']]={'id':f['id'],'coin':f['coin'],'opened':now,'entry':price_in(q,side),'side':side,'qty':qty,'notional':value,'fee_in':fee,'contracts':contracts,'funding_usdt':0.,'fund_rate':debit_rate(q,side),'last_ts':q['ts'],'mark':price_out(q,side),'mark_ts':q['ts'],'peak_net':-1.,'mode':f['mode'],'score':f['score'],'reason':f['reason'],'strategy':f.get('strategy','legacy'),'strategy_version':f.get('strategy_version',1),'gap':0,'exit_policy':f.get('exit_policy'),'reentry_of':f.get('reentry_of'),'entry_spread_pct':q['spread'],'spread_limit_pct':f.get('spread_limit_pct'),'worst_net':0.}
-    p=a['positions'][f['coin']];p['worst_net']=net_return(p,q);p['peak_net']=p['worst_net']
+    p=a['positions'][f['coin']]
+    if f.get('adaptive_profile'):
+        p.update({k:f[k] for k in ('adaptive_revision','adaptive_group','adaptive_profile','adaptive_activated_at')})
+    p['worst_net']=net_return(p,q);p['peak_net']=p['worst_net']
     a['last_reason']='Mở vị thế giả lập '+f['coin'];return True
 
 
@@ -514,13 +518,14 @@ def loss_pause(db,now):
         return max(0,rows[0][0]+LOSS_PAUSE-now)
     return 0
 
-def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=None):
+def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=None,adaptive=True):
     now=int(time.time() if now is None else now)
     with connect(path) as db:
         db.execute('BEGIN IMMEDIATE');a=load_account(db)
         if now<=a['last_step']:return a
         if not a.get('account_id'):a['account_id']=uuid.uuid4().hex
         a['last_step']=now;a['heartbeat']=now;a['feed']=feed or {};mark(a,quotes,now)
+        closed_before=a['closed']
         # Manage existing positions first. Stops fill at the actual next observed quote, not stop price.
         for coin,p in list(a['positions'].items()):
             q=quote(quotes.get(coin),now)
@@ -538,6 +543,9 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         update_post_exit(db,quotes,now)
         mark(a,quotes,now)
         a['loss_pause_seconds']=loss_pause(db,now)
+        if adaptive:
+            frozen=(Path(path or DB).parent/'adaptive-freeze.flag').exists()
+            a['adaptive']=adaptive_model.review(db,a.get('adaptive'),now,frozen,force=a['closed']!=closed_before)
         pending=[json.loads(x[0]) for x in db.execute("SELECT payload FROM forecasts WHERE status IN ('queued','open') ORDER BY ts")]
         for f in pending:
             q=quote(quotes.get(f['coin']),now)
@@ -565,12 +573,22 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                                 f.update(status='missed_entry',completed_at=now,entry_decision='Xác nhận hồi phục không còn đạt ở báo giá mới')
                                 save_forecast(db,f);continue
                         px=price_in(q,direction(f));f.update(status='open',entry=px,entry_ts=q['ts'],last_ts=q['ts'],qty=1.,notional=px,fee_in=px*FEE,funding_usdt=0.,fund_rate=debit_rate(q,direction(f)),max_gap=0)
-                        fresh_mode=permission(fresh_score,calibration(db,fresh_score,now,fresh_strategy)) if fresh_score is not None else None
-                        confirmed=bool(fresh_mode and fresh_strategy==f['strategy'])
-                        if fresh_mode=='Tập thử rủi ro thấp':f['mode']=fresh_mode if f.get('mode') else None
+                        if adaptive:
+                            key=adaptive_model.group(fresh_strategy,a['feed'].get('market_regime'))
+                            eligible=adaptive_model.profiles(fresh_score,fresh_x,direction(f))
+                            paired=[p for p in eligible if p in f.get('adaptive_signal_profiles',[])] if key==f.get('adaptive_group') else []
+                            f['adaptive_profiles']=paired
+                            granted=adaptive_model.permit(a['adaptive'],key,paired,now) if paired else None
+                            confirmed=bool(granted and f.get('adaptive_signal_profile')==granted['adaptive_profile'] and f.get('adaptive_signal_activated_at')==granted['adaptive_activated_at'] and f.get('adaptive_revision')==adaptive_model.REVISION)
+                            f['mode']=adaptive_model.LOW_RISK if confirmed else None
+                            if confirmed:f.update(granted)
+                        else:
+                            fresh_mode=permission(fresh_score,calibration(db,fresh_score,now,fresh_strategy)) if fresh_score is not None else None
+                            confirmed=bool(fresh_mode and fresh_strategy==f['strategy'])
+                            if fresh_mode=='Tập thử rủi ro thấp':f['mode']=fresh_mode if f.get('mode') else None
                         f['spread_limit_pct']=entry_limit;f['entry_spread_pct']=q['spread']
                         f['paper_opened']=bool(allow_new and not a['loss_pause_seconds'] and confirmed and open_pos(a,f,q,now))
-                        f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else 'Tín hiệu không còn xác nhận ở báo giá mới' if not confirmed else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
+                        f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else 'V10: chỉ kiểm chứng, chưa đạt cổng thích nghi' if adaptive and not confirmed else 'Tín hiệu không còn xác nhận ở báo giá mới' if not confirmed else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
                         mark(a,quotes,now)
                 save_forecast(db,f);continue
             if not q or q['ts']<=f['last_ts']:
@@ -603,18 +621,29 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         a['candidates']=[]
         for score,coin,why,q,x,strategy in ranked:
             cal=calibration(db,score,now,strategy);mode=permission(score,cal)
+            if adaptive:
+                key=adaptive_model.group(strategy,a['feed'].get('market_regime'))
+                eligible=adaptive_model.profiles(score,x,strategy_side(strategy))
+                granted=adaptive_model.permit(a['adaptive'],key,eligible,now)
+                mode=adaptive_model.LOW_RISK if granted else None
             if len(a['candidates'])<12:a['candidates'].append({'coin':coin,'score':score,'strategy':strategy,'side':strategy_side(strategy),'reason':why,'features':{k:n(v) for k,v in x.items() if isinstance(v,(float,int)) and not isinstance(v,bool)},'calibration':cal})
             d=decisions[coin];side=strategy_side(strategy);ready,reentry_of=cooldown_check(db,coin,x,score,q,now,side);state,state_reason,_=entry_flow_trend(x,now,side,strategy)
             if coin in a['positions']:d.update(status='Đang giữ vị thế')
             elif not allow_new:d.update(status='Khóa dữ liệu')
             elif state!='strong':d.update(status='Chờ dòng bán xác nhận' if side=='SHORT' else 'Chờ dòng mua xác nhận',reason=state_reason)
+            elif adaptive and (not key or not eligible):d.update(status='Chưa đạt hồ sơ V10',reason='Thiếu phân loại thị trường hoặc chưa đạt bộ lọc 85+ mới')
             elif not ready:d.update(status='Đang kiểm chứng / chờ xác nhận hồi phục')
             elif db.execute("SELECT 1 FROM forecasts WHERE coin=? AND status IN ('open','queued') LIMIT 1",(coin,)).fetchone():d.update(status='Đang kiểm chứng')
             elif available<=0:d.update(status='Đủ số tín hiệu đang kiểm chứng')
             else:
                 f={'id':f'{coin}:{now}','model':MODEL,'strategy':strategy,'side':side,'strategy_version':STRATEGY_VERSION,'signal_ts':now,'coin':coin,'signal_quote_ts':q['ts'],'signal_price':price_in(q,side),'score':score,'reason':why,'calibration':cal,'mode':mode,'status':'queued','paper_opened':False,'entry_decision':'Chờ báo giá mới','exit_policy':exit_policy(x,strategy),'spread_limit_pct':spread_limit(x,side),'reentry_of':reentry_of}
+                if adaptive:
+                    a['adaptive']['groups'].setdefault(key,adaptive_model.init_group(a['adaptive']['started_at']))
+                    f.update(adaptive_revision=adaptive_model.REVISION,adaptive_group=key,adaptive_signal_profiles=eligible,
+                             adaptive_signal_profile=granted['adaptive_profile'] if granted else None,
+                             adaptive_signal_activated_at=granted['adaptive_activated_at'] if granted else None)
                 save_forecast(db,f);available-=1
-                d.update(status=('Chờ giá để thử lại sau hồi phục' if reentry_of else 'Chờ giá để thử lệnh') if mode and not a['loss_pause_seconds'] and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+(' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
+                d.update(status=('Chờ giá để thử lại sau hồi phục' if reentry_of else 'Chờ giá để thử lệnh') if mode and not a['loss_pause_seconds'] and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+(' | V10: chưa đạt kiểm chứng tương lai' if adaptive and not mode else ' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
         for coin,p in a['positions'].items():
             if p.get('hold_state'):
                 d=decisions.setdefault(coin,{'coin':coin})
@@ -633,6 +662,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         elif a['daily_lock']:a['last_reason']='Tạm ngừng vào lệnh cho đến ngày UTC tiếp theo'
         elif a['loss_pause_seconds']:a['last_reason']='Tạm nghỉ mở lệnh sau 3 lệnh lỗ liên tiếp; vẫn kiểm chứng và quản lý vị thế'
         elif not allow_new:a['last_reason']='Thiếu dữ liệu mới: khóa mở lệnh, chỉ quản lý vị thế có giá quan sát'
+        elif adaptive and not a['positions'] and not any(g['stage']=='active' for g in a['adaptive']['groups'].values()):a['last_reason']='V10: giữ tiền mặt, chạy dự báo kiểm chứng độc lập; chưa có nhóm đạt chuẩn'
         elif not ranked and not a['positions']:a['last_reason']='Giữ tiền mặt: chưa có tín hiệu đồng thuận đủ điều kiện'
         save_account(db,a);return a
 
@@ -664,6 +694,7 @@ def read_snapshot(path=None,now=None):
     with connect(path) as db:
         a=load_account(db)
         if not a.get('heartbeat'):return None
+        if a.get('adaptive'):a['adaptive_summary']=adaptive_model.public_view(a.pop('adaptive'))
         trades=[json.loads(x[0]) for x in db.execute('SELECT payload FROM trades ORDER BY ts DESC LIMIT 150')]
         forecasts=[json.loads(x[0]) for x in db.execute('SELECT payload FROM forecasts ORDER BY ts DESC LIMIT 150')]
         metrics=dict(db.execute('SELECT status,COUNT(*) FROM forecasts GROUP BY status').fetchall())

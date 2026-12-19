@@ -31,7 +31,21 @@ def public_snapshot(data, now=None):
     account=fields(a,'initial account_id cash equity equity_complete peak daily_lock halt halt_reason fees funding realized last_reason heartbeat closed wins strategy_version loss_pause_seconds')
     if not ID_RE.fullmatch(str(account.get('account_id',''))):
         raise ValueError('Account identity not initialized')
-    account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason strategy strategy_version peak_net side entry_spread_pct spread_limit_pct worst_net') for c,p in a['positions'].items()}
+    adaptive=a.get('adaptive_summary')
+    if isinstance(adaptive,dict):
+        summary=fields(adaptive,'revision started_at reviewed_at frozen')
+        summary['groups']=[]
+        for g in adaptive.get('groups',[])[:24]:
+            row=fields(g,'group stage profile reason')
+            for k in ('training','validation','monitor','actual'):
+                if isinstance(g.get(k),dict):row[k]=fields(g[k],'n total wins win_rate lower mean pf censor days coins net_usdt net_pct_sum')
+            profiles=g.get('training_profiles',{})
+            if isinstance(profiles,dict):
+                row['training_profiles']={name:fields(m,'n total wins win_rate lower mean pf censor days coins') for name,m in profiles.items() if name in ('standard','selective','strict') and isinstance(m,dict)}
+            summary['groups'].append(row)
+        summary['events']=[fields(e,'ts group action reason') for e in adaptive.get('events',[])[-10:]]
+        account['adaptive_summary']=summary
+    account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason strategy strategy_version peak_net side entry_spread_pct spread_limit_pct worst_net adaptive_group adaptive_profile') for c,p in a['positions'].items()}
     for c,p in a['positions'].items():
         if p.get('exit_policy'):account['positions'][c]['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow profit_guard_v96')
         if p.get('hold_state'):account['positions'][c]['hold_state']=fields(p['hold_state'],'state reason buy_usdt60 prev_buy_usdt60 sell_usdt60 buy_share60 buy_ratio60 window_ts weak_seconds profit_floor prev_sell_usdt60 sell_share60 sell_ratio60')
@@ -46,7 +60,7 @@ def public_snapshot(data, now=None):
     f=a.get('feed',{})
     account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth')
     account['feed']['backup_failed']=bool(f.get('backup_error'))
-    trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version peak_net side entry_spread_pct spread_limit_pct worst_net exit_spread_pct') for p in data.get('trades',[])[:100]]
+    trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version peak_net side entry_spread_pct spread_limit_pct worst_net exit_spread_pct adaptive_group adaptive_profile') for p in data.get('trades',[])[:100]]
     for row,p in zip(trades,data.get('trades',[])):
         if p.get('exit_policy'):row['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow profit_guard_v96')
         post=p.get('post_exit')
@@ -55,7 +69,7 @@ def public_snapshot(data, now=None):
             row['post_exit']['points']={str(m):fields(post['points'][str(m)],'ts exit_pct entry_pct') for m in (15,30,60,120) if str(m) in post.get('points',{})}
     forecasts=[]
     for f in data.get('forecasts',[])[:100]:
-        row=fields(f,'coin signal_ts score status return_pct paper_opened strategy strategy_version entry_decision side')
+        row=fields(f,'coin signal_ts score status return_pct paper_opened strategy strategy_version entry_decision side adaptive_group adaptive_profile adaptive_profiles')
         row['calibration']=fields(f.get('calibration',{}),'n')
         forecasts.append(row)
     # Preserve chronological range but bound publication. Always include final point.
@@ -96,6 +110,12 @@ def validate(d):
     for p in d['curve']:
         if not all(number(p.get(k)) for k in ('ts','equity','cash')):raise ValueError('Invalid curve')
     if not isinstance(a.get('decisions',[]),list) or len(a.get('decisions',[]))>48:raise ValueError('Invalid decision list')
+    adaptive=a.get('adaptive_summary')
+    if adaptive is not None:
+        if not isinstance(adaptive,dict) or adaptive.get('revision')!=1 or not isinstance(adaptive.get('groups'),list) or len(adaptive['groups'])>24:raise ValueError('Invalid adaptive summary')
+        if not isinstance(adaptive.get('events',[]),list) or len(adaptive.get('events',[]))>10:raise ValueError('Invalid adaptive event list')
+        for g in adaptive['groups']:
+            if not isinstance(g,dict) or g.get('stage') not in ('collect','validate','active') or not isinstance(g.get('group'),str) or not isinstance(g.get('reason'),str):raise ValueError('Invalid adaptive group')
     sides=d.get('side_stats',{})
     if not isinstance(sides,dict) or any(k not in ('LONG','SHORT') or not isinstance(v,dict) or not all(number(v.get(f)) for f in ('closed','wins','net_usdt')) or not 0<=v['wins']<=v['closed'] for k,v in sides.items()):raise ValueError('Invalid side stats')
     report=d.get('trade_report',[])

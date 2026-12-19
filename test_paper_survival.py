@@ -2,11 +2,14 @@ import tempfile,unittest,sqlite3,json,concurrent.futures
 import httpx
 from pathlib import Path
 from unittest.mock import patch
-from paper_survival import step,read_snapshot,score_candidate,START,permission,calibration,connect,MAX_DD,MAX_PENDING,evaluate_candidate,STRATEGY_VERSION,save_forecast,MIN_TURNOVER_USDT
+from paper_survival import step as _production_step,read_snapshot,score_candidate,START,permission,calibration,connect,MAX_DD,MAX_PENDING,evaluate_candidate,STRATEGY_VERSION,save_forecast,MIN_TURNOVER_USDT
 from paper_market import FlowBuffer,parse_ticker,candle_features,MAX_FOCUS,PublicMarket,CandleUnavailable
 from paper_worker import select_focus,watch_decisions,CandleScheduler,FOCUS_DWELL
 from paper_backup import make_backup,restore
 T=1800000000
+
+def step(*args,**kwargs):
+    return _production_step(*args,adaptive=False,**kwargs)  # legacy execution regression only
 
 def q(t,p=100,spread=.0005):return {'bid':p,'ask':p*(1+spread),'ts':t,'funding':.0001,'size':.01,'step':1.,'minimum':1.}
 def features(**kw):return {'flow_window_ts':T-5,'buy_usdt60':800.,'prev_buy_usdt60':650.,'prev_sell_usdt60':250.,'sell_usdt60':250.,'flow_trades60':20,'prev_flow_trades60':20,'ema5':99.5,'ema10':99.,'ema30':98.5,'bid':100.,'r1':.25,'r3':.6,'r5':1.1,'r15':1.2,'r60':1.5,'atr_pct':.25,'support_distance':.4,'rvol':3.,'volume5':9000,'base_width':2.,'distance':.2,'wick':.15,'buy_share':.65,'cvd_ratio':.3,'flow_usdt':10000,'flow_seconds':180,'flow_trades':50,'oi5':1.,'funding':.01,'btc5':.3,'change24':3.,'turnover':2000000,'spread':.05,'candle_fresh':True,'flow_fresh':True,'quote_fresh':True,**kw}
