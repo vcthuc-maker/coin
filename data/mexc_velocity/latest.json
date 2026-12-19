@@ -1,17 +1,27 @@
 {
-  "collected_at_utc": "2026-12-19T02:33:43+00:00",
-  "universe_size": 1079,
+  "collected_at_utc": "2026-12-19T08:30:39+00:00",
+  "universe_size": 1061,
   "history_intervals": 1,
   "rows": [
     {
-      "coin": "CLAWDE/USDT",
+      "coin": "SKYAI/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.004752,
+      "giá": 0.06654,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 47.3,
-      "turnover 24H USDT": 137324
+      "24H %": 26.07,
+      "turnover 24H USDT": 1494981
+    },
+    {
+      "coin": "CLAWDE/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.004661,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 44.48,
+      "turnover 24H USDT": 176659
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
