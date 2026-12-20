@@ -726,5 +726,21 @@ def pending_coins(path=None):
 def write_snapshot(path=None,target=None,now=None):
     snap=read_snapshot(path,now)
     if snap is None:return None
-    target=Path(target or SNAPSHOT);target.parent.mkdir(parents=True,exist_ok=True);temp=target.with_suffix('.tmp');temp.write_text(dumps(snap),encoding='utf-8');temp.replace(target);return snap
+    target=Path(target or SNAPSHOT)
+    target.parent.mkdir(parents=True,exist_ok=True)
+    # A Windows reader, indexer or sync client may temporarily deny replacement.
+    # Keep the previous complete JSON until an atomic replacement succeeds.
+    temp=target.with_name(f'.{target.name}.{uuid.uuid4().hex}.tmp')
+    try:
+        temp.write_text(dumps(snap),encoding='utf-8')
+        for attempt in range(6):
+            try:
+                temp.replace(target)
+                return snap
+            except PermissionError:
+                if attempt==5:raise
+                time.sleep(.1*(attempt+1))
+    finally:
+        with contextlib.suppress(OSError):
+            temp.unlink(missing_ok=True)
 

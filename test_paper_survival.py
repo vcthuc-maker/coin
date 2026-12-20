@@ -20,6 +20,41 @@ class TestPaper(unittest.TestCase):
     def step(self,t,p=100,feat=None,allow=True):
         feat=dict(features() if feat is None else feat);feat['flow_window_ts']=t//5*5-5
         return step({'A':q(t,p)}, {'A':feat},t,path=self.path,allow_new=allow)
+    def test_snapshot_retries_windows_permission_error(self):
+        from paper_survival import write_snapshot
+        self.step(T)
+        target=self.dir/'latest.json'
+        target.write_text('{"old":true}',encoding='utf-8')
+        real_replace=Path.replace
+        attempts=[]
+        def temporarily_locked(source,dest):
+            attempts.append(source)
+            self.assertEqual(json.loads(target.read_text(encoding='utf-8')),{'old':True})
+            if len(attempts)<3:raise PermissionError(13,'File in use')
+            return real_replace(source,dest)
+        with patch.object(Path,'replace',temporarily_locked),patch('paper_survival.time.sleep') as sleep:
+            snap=write_snapshot(self.path,target,T)
+        self.assertEqual(len(attempts),3)
+        self.assertEqual(sleep.call_count,2)
+        self.assertEqual(json.loads(target.read_text(encoding='utf-8')),snap)
+        self.assertEqual(list(self.dir.glob('*.tmp')),[])
+
+    def test_snapshot_persistent_lock_preserves_last_good_json_and_ledger(self):
+        from paper_survival import write_snapshot
+        self.step(T)
+        target=self.dir/'latest.json'
+        first=write_snapshot(self.path,target,T)
+        self.step(T+2)
+        with patch.object(Path,'replace',side_effect=PermissionError(13,'File in use')),patch('paper_survival.time.sleep') as sleep:
+            with self.assertRaises(PermissionError):
+                write_snapshot(self.path,target,T+2)
+        self.assertEqual(sleep.call_count,5)
+        self.assertEqual(json.loads(target.read_text(encoding='utf-8')),first)
+        self.assertEqual(read_snapshot(self.path,T+2)['ts'],T+2)
+        self.assertEqual(list(self.dir.glob('*.tmp')),[])
+        snap=write_snapshot(self.path,target,T+2)
+        self.assertEqual(json.loads(target.read_text(encoding='utf-8')),snap)
+
     def test_no_data_no_entry(self):
         a=step({}, {}, T,path=self.path,allow_new=False);self.assertEqual(a['equity'],100);self.assertEqual(a['positions'],{})
     def test_required_data(self):
