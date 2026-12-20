@@ -1,8 +1,19 @@
 {
-  "collected_at_utc": "2026-12-20T19:39:41+00:00",
-  "universe_size": 1075,
+  "collected_at_utc": "2026-12-20T22:51:15+00:00",
+  "universe_size": 1078,
   "history_intervals": 1,
-  "rows": [],
+  "rows": [
+    {
+      "coin": "BTW/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 1.9467,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 27.37,
+      "turnover 24H USDT": 43284267
+    }
+  ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
