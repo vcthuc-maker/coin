@@ -1,49 +1,8 @@
 {
-  "collected_at_utc": "2026-12-20T15:48:32+00:00",
-  "universe_size": 1073,
+  "collected_at_utc": "2026-12-20T19:39:41+00:00",
+  "universe_size": 1075,
   "history_intervals": 1,
-  "rows": [
-    {
-      "coin": "SKYAI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.11595,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 62.44,
-      "turnover 24H USDT": 20552369
-    },
-    {
-      "coin": "USELESS/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.13292,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 30.58,
-      "turnover 24H USDT": 13878943
-    },
-    {
-      "coin": "ETCHY/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00962,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 83.23,
-      "turnover 24H USDT": 1200302
-    },
-    {
-      "coin": "RESOLV/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01189,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 30.08,
-      "turnover 24H USDT": 1372636
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
