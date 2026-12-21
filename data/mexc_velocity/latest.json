@@ -1,19 +1,8 @@
 {
-  "collected_at_utc": "2026-12-21T07:55:24+00:00",
-  "universe_size": 1070,
+  "collected_at_utc": "2026-12-21T17:36:16+00:00",
+  "universe_size": 1060,
   "history_intervals": 1,
-  "rows": [
-    {
-      "coin": "FRAX/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.4175,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 35.81,
-      "turnover 24H USDT": 5344156
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
