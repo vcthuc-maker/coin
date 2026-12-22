@@ -1,8 +1,39 @@
 {
-  "collected_at_utc": "2026-12-22T18:58:40+00:00",
-  "universe_size": 1061,
+  "collected_at_utc": "2026-12-22T23:45:58+00:00",
+  "universe_size": 1058,
   "history_intervals": 1,
-  "rows": [],
+  "rows": [
+    {
+      "coin": "ZEC/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 784.46,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 28.41,
+      "turnover 24H USDT": 1467336306
+    },
+    {
+      "coin": "ETCHY/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.00861,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 28.89,
+      "turnover 24H USDT": 391364
+    },
+    {
+      "coin": "CYPHSTOCK/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 11.76,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 32.77,
+      "turnover 24H USDT": 690869
+    }
+  ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
