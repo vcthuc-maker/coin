@@ -1,29 +1,8 @@
 {
-  "collected_at_utc": "2026-12-22T11:57:33+00:00",
-  "universe_size": 1060,
+  "collected_at_utc": "2026-12-22T18:58:40+00:00",
+  "universe_size": 1061,
   "history_intervals": 1,
-  "rows": [
-    {
-      "coin": "BMT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01944,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 44.0,
-      "turnover 24H USDT": 2287401
-    },
-    {
-      "coin": "LONGXIA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0109,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 38.85,
-      "turnover 24H USDT": 2313674
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
