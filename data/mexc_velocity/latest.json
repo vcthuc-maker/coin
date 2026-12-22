@@ -1,8 +1,19 @@
 {
-  "collected_at_utc": "2026-12-21T23:48:27+00:00",
-  "universe_size": 1060,
+  "collected_at_utc": "2026-12-22T04:25:26+00:00",
+  "universe_size": 1045,
   "history_intervals": 1,
-  "rows": [],
+  "rows": [
+    {
+      "coin": "LONGXIA/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.01008,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 28.4,
+      "turnover 24H USDT": 1345761
+    }
+  ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
