@@ -1,37 +1,17 @@
 {
-  "collected_at_utc": "2026-12-23T10:57:32+00:00",
-  "universe_size": 1053,
+  "collected_at_utc": "2026-12-23T17:47:28+00:00",
+  "universe_size": 1058,
   "history_intervals": 1,
   "rows": [
     {
-      "coin": "DIA/USDT",
+      "coin": "SOLC/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1938,
+      "giá": 0.002227,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 93.8,
-      "turnover 24H USDT": 3563953
-    },
-    {
-      "coin": "TOWNS/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.000716,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 33.53,
-      "turnover 24H USDT": 1010514
-    },
-    {
-      "coin": "SI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.012837,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 30.23,
-      "turnover 24H USDT": 364402
+      "24H %": 35.62,
+      "turnover 24H USDT": 116398
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
