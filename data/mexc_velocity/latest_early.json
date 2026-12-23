@@ -1,39 +1,8 @@
 {
-  "collected_at_utc": "2026-12-22T23:45:58+00:00",
+  "collected_at_utc": "2026-12-23T03:41:34+00:00",
   "universe_size": 1058,
   "scanned_1m": 240,
-  "rows": [
-    {
-      "coin": "TWO/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.001965,
-      "nến xanh liên tiếp": 1,
-      "1m %": 0.358,
-      "3m %": 0.051,
-      "15m %": 6.62,
-      "RVOL 1m": 1.1,
-      "tăng từ đáy 30m %": 6.79,
-      "so với đỉnh trước %": -0.71,
-      "turnover 3m USDT": 201.41,
-      "24h %": 9.77,
-      "nến cuối UTC": "2026-12-22 23:44"
-    },
-    {
-      "coin": "ALKSSTOCK/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 66.34,
-      "nến xanh liên tiếp": 4,
-      "1m %": 0.075,
-      "3m %": 0.607,
-      "15m %": 1.639,
-      "RVOL 1m": 0.89,
-      "tăng từ đáy 30m %": 2.19,
-      "so với đỉnh trước %": 0.35,
-      "turnover 3m USDT": 169.3,
-      "24h %": 1.6,
-      "nến cuối UTC": "2026-12-22 23:44"
-    }
-  ],
+  "rows": [],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
