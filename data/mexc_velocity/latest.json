@@ -1,17 +1,47 @@
 {
-  "collected_at_utc": "2026-12-23T17:47:28+00:00",
-  "universe_size": 1058,
+  "collected_at_utc": "2026-12-23T22:17:51+00:00",
+  "universe_size": 1006,
   "history_intervals": 1,
   "rows": [
     {
-      "coin": "SOLC/USDT",
+      "coin": "BTW/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.002227,
+      "giá": 1.2517,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 35.62,
-      "turnover 24H USDT": 116398
+      "24H %": 54.15,
+      "turnover 24H USDT": 24218467
+    },
+    {
+      "coin": "Q/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.0352,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 39.24,
+      "turnover 24H USDT": 4712857
+    },
+    {
+      "coin": "GPROSTOCK/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.733,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 49.28,
+      "turnover 24H USDT": 1862531
+    },
+    {
+      "coin": "SOLC/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.002598,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 58.22,
+      "turnover 24H USDT": 201040
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
