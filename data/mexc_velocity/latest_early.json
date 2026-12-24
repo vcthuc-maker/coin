@@ -1,24 +1,8 @@
 {
-  "collected_at_utc": "2026-12-23T22:17:51+00:00",
-  "universe_size": 1006,
+  "collected_at_utc": "2026-12-24T02:46:20+00:00",
+  "universe_size": 1054,
   "scanned_1m": 240,
-  "rows": [
-    {
-      "coin": "BROK/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 5.32e-05,
-      "nến xanh liên tiếp": 0,
-      "1m %": -0.561,
-      "3m %": -1.299,
-      "15m %": 0.188,
-      "RVOL 1m": 0.49,
-      "tăng từ đáy 30m %": 8.35,
-      "so với đỉnh trước %": -1.66,
-      "turnover 3m USDT": 192.28,
-      "24h %": -1.83,
-      "nến cuối UTC": "2026-12-23 22:16"
-    }
-  ],
+  "rows": [],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
