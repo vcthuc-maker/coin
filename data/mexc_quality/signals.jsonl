@@ -4354,3 +4354,4 @@
 {"ts": 1798148445, "coin": "CKB/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.0012826, "entry_snapshot_price": 0.0012825, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
 {"ts": 1798148445, "coin": "LAB/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 0.0212, "entry_snapshot_price": 0.02117, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
 {"ts": 1798148445, "coin": "BCH/USDT", "trạng thái": "2. BREAKOUT GIỮ GIÁ — CHƯA ĐUỔI", "signal_close_5m": 182.95, "entry_snapshot_price": 182.84, "metrics": {"15": {"missing": true}, "30": {"missing": true}, "60": {"missing": true}}, "stale": false}
+{"ts": 1798186839, "coin": "XLU/USDT", "trạng thái": "1. NÉN GIÁ — CHỜ DÒNG TIỀN", "signal_close_5m": 44.084, "entry_snapshot_price": 44.068, "metrics": {"15": null, "30": null, "60": null}, "stale": false}
