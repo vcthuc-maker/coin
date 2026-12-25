@@ -1,39 +1,8 @@
 {
-  "collected_at_utc": "2026-12-25T15:51:18+00:00",
-  "universe_size": 1068,
+  "collected_at_utc": "2026-12-25T20:58:40+00:00",
+  "universe_size": 1065,
   "scanned_1m": 240,
-  "rows": [
-    {
-      "coin": "BAN/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.04485,
-      "nến xanh liên tiếp": 4,
-      "1m %": 0.561,
-      "3m %": 1.105,
-      "15m %": 2.561,
-      "RVOL 1m": 1.13,
-      "tăng từ đáy 30m %": 3.65,
-      "so với đỉnh trước %": 1.04,
-      "turnover 3m USDT": 218.32,
-      "24h %": 1.01,
-      "nến cuối UTC": "2026-12-25 15:50"
-    },
-    {
-      "coin": "AIO/USDT",
-      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.02326,
-      "nến xanh liên tiếp": 2,
-      "1m %": 0.736,
-      "3m %": 0.086,
-      "15m %": -2.759,
-      "RVOL 1m": 0.9,
-      "tăng từ đáy 30m %": 8.74,
-      "so với đỉnh trước %": -4.44,
-      "turnover 3m USDT": 2725.77,
-      "24h %": 11.8,
-      "nến cuối UTC": "2026-12-25 15:50"
-    }
-  ],
+  "rows": [],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
