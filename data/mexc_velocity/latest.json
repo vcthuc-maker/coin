@@ -1,8 +1,49 @@
 {
-  "collected_at_utc": "2026-12-25T08:20:39+00:00",
-  "universe_size": 1004,
+  "collected_at_utc": "2026-12-25T15:51:18+00:00",
+  "universe_size": 1068,
   "history_intervals": 1,
-  "rows": [],
+  "rows": [
+    {
+      "coin": "CATI/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.06034,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 40.78,
+      "turnover 24H USDT": 2268166
+    },
+    {
+      "coin": "GWEI/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.0171,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 29.25,
+      "turnover 24H USDT": 650250
+    },
+    {
+      "coin": "QUADRA/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.002525,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 47.31,
+      "turnover 24H USDT": 213970
+    },
+    {
+      "coin": "PLAY/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.007884,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 27.53,
+      "turnover 24H USDT": 1871137
+    }
+  ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
