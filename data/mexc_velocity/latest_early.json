@@ -1,10 +1,26 @@
 {
-  "collected_at_utc": "2026-12-25T20:58:40+00:00",
-  "universe_size": 1065,
+  "collected_at_utc": "2026-12-26T01:01:09+00:00",
+  "universe_size": 772,
   "scanned_1m": 240,
-  "rows": [],
+  "rows": [
+    {
+      "coin": "SOLC/USDT",
+      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
+      "giá": 0.001547,
+      "nến xanh liên tiếp": 3,
+      "1m %": 1.376,
+      "3m %": 4.527,
+      "15m %": 0.455,
+      "RVOL 1m": 1.52,
+      "tăng từ đáy 30m %": 5.45,
+      "so với đỉnh trước %": -2.77,
+      "turnover 3m USDT": 369.53,
+      "24h %": -11.31,
+      "nến cuối UTC": "2026-12-26 01:00"
+    }
+  ],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
-  "estimated_full_cycle_minutes": 25
+  "estimated_full_cycle_minutes": 20
 }
