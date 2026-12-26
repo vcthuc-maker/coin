@@ -1,39 +1,8 @@
 {
-  "collected_at_utc": "2026-12-26T14:10:30+00:00",
-  "universe_size": 830,
+  "collected_at_utc": "2026-12-26T18:51:49+00:00",
+  "universe_size": 1065,
   "history_intervals": 1,
-  "rows": [
-    {
-      "coin": "MOVE/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.004842,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 33.38,
-      "turnover 24H USDT": 20189790
-    },
-    {
-      "coin": "SKYAI/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.10593,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 34.24,
-      "turnover 24H USDT": 19519788
-    },
-    {
-      "coin": "IDOL/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.032762,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 27.49,
-      "turnover 24H USDT": 1902297
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
