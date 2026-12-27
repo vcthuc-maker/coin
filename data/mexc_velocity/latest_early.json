@@ -1,26 +1,26 @@
 {
-  "collected_at_utc": "2026-12-27T19:48:49+00:00",
-  "universe_size": 1071,
+  "collected_at_utc": "2026-12-27T23:20:47+00:00",
+  "universe_size": 955,
   "scanned_1m": 240,
   "rows": [
     {
-      "coin": "QUADRA/USDT",
+      "coin": "AGENC/USDT",
       "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.001146,
-      "nến xanh liên tiếp": 0,
-      "1m %": -0.087,
-      "3m %": 0.526,
-      "15m %": -0.261,
-      "RVOL 1m": 0.92,
-      "tăng từ đáy 30m %": 5.33,
-      "so với đỉnh trước %": -4.66,
-      "turnover 3m USDT": 206.2,
-      "24h %": -12.63,
-      "nến cuối UTC": "2026-12-27 19:47"
+      "giá": 0.001422,
+      "nến xanh liên tiếp": 3,
+      "1m %": 0.424,
+      "3m %": 3.268,
+      "15m %": -3.397,
+      "RVOL 1m": 1.44,
+      "tăng từ đáy 30m %": 3.27,
+      "so với đỉnh trước %": -4.44,
+      "turnover 3m USDT": 314.29,
+      "24h %": -19.51,
+      "nến cuối UTC": "2026-12-27 23:19"
     }
   ],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
-  "estimated_full_cycle_minutes": 25
+  "estimated_full_cycle_minutes": 20
 }
