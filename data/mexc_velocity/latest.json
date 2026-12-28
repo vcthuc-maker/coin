@@ -1,37 +1,27 @@
 {
-  "collected_at_utc": "2026-12-28T11:10:12+00:00",
-  "universe_size": 909,
+  "collected_at_utc": "2026-12-28T21:29:46+00:00",
+  "universe_size": 1049,
   "history_intervals": 1,
   "rows": [
     {
       "coin": "MAGMA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.6166,
+      "giá": 1.09497,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 33.7,
-      "turnover 24H USDT": 6498085
+      "24H %": 48.67,
+      "turnover 24H USDT": 13148854
     },
     {
-      "coin": "BANK/USDT",
+      "coin": "QUADRA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.01678,
+      "giá": 0.000918,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 27.31,
-      "turnover 24H USDT": 886299
-    },
-    {
-      "coin": "TRUST/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.10934,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 31.87,
-      "turnover 24H USDT": 475747
+      "24H %": 29.29,
+      "turnover 24H USDT": 117663
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
