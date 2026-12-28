@@ -1,26 +1,41 @@
 {
-  "collected_at_utc": "2026-12-28T02:59:34+00:00",
-  "universe_size": 1072,
+  "collected_at_utc": "2026-12-28T11:10:12+00:00",
+  "universe_size": 909,
   "scanned_1m": 240,
   "rows": [
     {
-      "coin": "SKYAI/USDT",
+      "coin": "PUNCH/USDT",
       "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
-      "giá": 0.0976,
-      "nến xanh liên tiếp": 4,
-      "1m %": 0.381,
-      "3m %": 0.722,
-      "15m %": 1.046,
-      "RVOL 1m": 0.52,
-      "tăng từ đáy 30m %": 2.41,
-      "so với đỉnh trước %": -0.71,
-      "turnover 3m USDT": 5016.39,
-      "24h %": 0.59,
-      "nến cuối UTC": "2026-12-28 02:58"
+      "giá": 0.000662,
+      "nến xanh liên tiếp": 1,
+      "1m %": 2.477,
+      "3m %": -0.151,
+      "15m %": 0.761,
+      "RVOL 1m": 1.44,
+      "tăng từ đáy 30m %": 9.78,
+      "so với đỉnh trước %": -0.9,
+      "turnover 3m USDT": 321.51,
+      "24h %": 22.36,
+      "nến cuối UTC": "2026-12-28 11:09"
+    },
+    {
+      "coin": "SKYNET/USDT",
+      "trạng thái": "ĐÃ CHẠY XA — KHÔNG MUA ĐUỔI",
+      "giá": 0.003451,
+      "nến xanh liên tiếp": 2,
+      "1m %": 0.847,
+      "3m %": -0.548,
+      "15m %": 2.131,
+      "RVOL 1m": 0.93,
+      "tăng từ đáy 30m %": 9.42,
+      "so với đỉnh trước %": -1.4,
+      "turnover 3m USDT": 562.89,
+      "24h %": -14.77,
+      "nến cuối UTC": "2026-12-28 11:09"
     }
   ],
   "errors": [],
   "notice": "Đọc nến 1 phút đã đóng theo batch xoay vòng tối đa 240 hợp đồng; toàn bộ universe được phủ theo chu kỳ, không phải mỗi lần chạy. Lịch GitHub 5 phút có thể bỏ qua pump xảy ra giữa các lần quét.",
   "sample_strategy": "round_robin_by_turnover",
-  "estimated_full_cycle_minutes": 25
+  "estimated_full_cycle_minutes": 20
 }
