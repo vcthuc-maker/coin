@@ -4,9 +4,11 @@ All fills use a subsequent observed bid/ask with modeled extra slippage and fees
 """
 from __future__ import annotations
 import contextlib, json, math, os, sqlite3, time, uuid
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 import paper_adaptive as adaptive_model
+from paper_capacity import MAX_RESEARCH_PENDING
 
 ROOT=Path(__file__).resolve().parent
 DB=Path(os.environ.get('PAPER_DB',str(ROOT/'data'/'paper_survival'/'account.sqlite3')))
@@ -518,13 +520,13 @@ def loss_pause(db,now):
         return max(0,rows[0][0]+LOSS_PAUSE-now)
     return 0
 
-def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=None,adaptive=True):
+def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=None,adaptive=True,research_limit=MAX_PENDING):
     now=int(time.time() if now is None else now)
     with connect(path) as db:
         db.execute('BEGIN IMMEDIATE');a=load_account(db)
         if now<=a['last_step']:return a
         if not a.get('account_id'):a['account_id']=uuid.uuid4().hex
-        a['last_step']=now;a['heartbeat']=now;a['feed']=feed or {};mark(a,quotes,now)
+        a['last_step']=now;a['heartbeat']=now;a['feed']=dict(feed or {});mark(a,quotes,now)
         closed_before=a['closed']
         # Manage existing positions first. Stops fill at the actual next observed quote, not stop price.
         for coin,p in list(a['positions'].items()):
@@ -603,7 +605,8 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         mark(a,quotes,now)
         # Record auditable decisions for monitored coins, with bounded history.
         pending_count=db.execute("SELECT COUNT(*) FROM forecasts WHERE status IN ('queued','open')").fetchone()[0]
-        available=max(0,MAX_PENDING-pending_count);ranked=[]
+        limit=max(MAX_PENDING,min(MAX_RESEARCH_PENDING,int(research_limit))) if adaptive else MAX_PENDING
+        available=max(0,limit-pending_count);ranked=[]
         decisions={x['coin']:dict(x) for x in (watch or []) if isinstance(x.get('coin'),str)}
         for coin,x in candidates.items():
             q=quote(quotes.get(coin),now)
@@ -650,6 +653,9 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                 d.update(status='Đang giữ vị thế',reason=p['hold_state']['reason'])
         a['strategy_version']=STRATEGY_VERSION
         a['decisions']=list(decisions.values())[:48]
+        if a['feed'].get('engine_revision')==11:
+            a['feed'].update(pending_limit=limit,pending_active=pending_count+max(0,limit-pending_count)-available,
+                             decision_counts=dict(Counter(d.get('status','Chờ') for d in decisions.values())))
         # Save one bounded decision snapshot each five minutes, local only.
         if now-a.get('last_decision_log',0)>=300:
             db.executemany('INSERT OR REPLACE INTO decision_log VALUES (?,?,?)',[(now,d['coin'],dumps(d)) for d in a['decisions']])
@@ -705,6 +711,36 @@ def read_snapshot(path=None,now=None):
             row=strategy_stats.setdefault((key,version),{'strategy':key,'strategy_version':version});row[status]=count
         for key,version,count in db.execute("SELECT COALESCE(json_extract(payload,'$.strategy'),'legacy'),COALESCE(json_extract(payload,'$.strategy_version'),1),COUNT(*) FROM forecasts WHERE status IN ('target','stop','timeout','trail','flow_exit','protect','data_exit') AND json_extract(payload,'$.return_pct')>=? GROUP BY 1,2",(TARGET*100-1e-9,)):
             if (key,version) in strategy_stats:strategy_stats[(key,version)]['target_net']=count
+        # Actual realized forecast outcomes, not target hit rates; missing is separate.
+        for strategy,version,count,wins,losses,mean,positive,negative in db.execute("""
+            SELECT COALESCE(json_extract(payload,'$.strategy'),'legacy'),
+                   COALESCE(json_extract(payload,'$.strategy_version'),1), COUNT(*),
+                   SUM(CASE WHEN json_extract(payload,'$.return_pct')>0 THEN 1 ELSE 0 END),
+                   SUM(CASE WHEN json_extract(payload,'$.return_pct')<0 THEN 1 ELSE 0 END),
+                   AVG(json_extract(payload,'$.return_pct')),
+                   SUM(MAX(0,json_extract(payload,'$.return_pct'))),
+                   SUM(MAX(0,-json_extract(payload,'$.return_pct')))
+            FROM forecasts WHERE status IN ('target','stop','timeout','trail','flow_exit','protect','data_exit')
+                AND json_type(payload,'$.return_pct') IN ('integer','real') GROUP BY 1,2
+        """):
+            row=strategy_stats[(strategy,version)]
+            row.update(measured=count,positive=wins,negative=losses,flat=count-wins-losses,
+                       mean_net_pct=mean,pf=positive/negative if negative else None)
+        for strategy,version,status,count in db.execute("""
+            SELECT COALESCE(json_extract(payload,'$.strategy'),'legacy'),
+                   COALESCE(json_extract(payload,'$.strategy_version'),1),status,COUNT(*)
+            FROM forecasts WHERE status IN ('target','stop','timeout','trail','flow_exit','protect','data_exit')
+              AND json_type(payload,'$.return_pct') IN ('integer','real')
+              AND json_extract(payload,'$.return_pct')<0 GROUP BY 1,2,3
+        """):
+            strategy_stats[(strategy,version)].setdefault('loss_by_exit',{})[status]=count
+        if a.get('feed',{}).get('engine_revision')==11:
+            recent=dict(db.execute("""SELECT status,COUNT(*) FROM forecasts
+                WHERE ts>=? AND ts<=? AND json_extract(payload,'$.strategy_version')=?
+                GROUP BY status""",(now-86400,now,STRATEGY_VERSION)).fetchall())
+            a['feed']['research_24h']={'signals':sum(recent.values()),
+                'completed':sum(recent.get(st,0) for st in adaptive_model.COMPLETED),
+                'missed':recent.get('missed_entry',0),'missing':recent.get('missing_gap',0)}
         side_stats={}
         for side,count,wins,pnl in db.execute("SELECT COALESCE(json_extract(payload,'$.side'),'LONG'),COUNT(*),SUM(CASE WHEN json_extract(payload,'$.net_usdt')>0 THEN 1 ELSE 0 END),SUM(json_extract(payload,'$.net_usdt')) FROM trades GROUP BY 1"):
             side_stats[side]={'closed':count,'wins':wins,'net_usdt':pnl}

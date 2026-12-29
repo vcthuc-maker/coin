@@ -8,7 +8,9 @@ import httpx
 from paper_survival import n,pos,quote
 from continuous_tracker import crypto_candidate
 
-REST='https://api.mexc.com'; WS='wss://contract.mexc.com/edge'; MAX_FOCUS=18
+from paper_capacity import MAX_FOCUS
+
+REST='https://api.mexc.com'; WS='wss://contract.mexc.com/edge'
 LOG=logging.getLogger('survival100')
 # Shared request pacing across all public REST clients; honor a global 429 backoff.
 _REST_LOCK=threading.Lock();_NEXT_REQUEST=0.;_BLOCKED_UNTIL=0.

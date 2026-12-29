@@ -58,7 +58,11 @@ def public_snapshot(data, now=None):
     account['decisions']=[fields(r,'coin status reason score strategy side change24 turnover r3 r5 alert observed_ts spread spread_limit_pct pump_rise_pct pump_drawdown_pct') for r in a.get('decisions',[])[:48]]
     # Errors can contain system-specific paths and must not be uploaded.
     f=a.get('feed',{})
-    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth')
+    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth engine_revision focus_limit pending_limit pending_active capacity_reason')
+    if isinstance(f.get('decision_counts'),dict):
+        account['feed']['decision_counts']={k:v for k,v in list(f['decision_counts'].items())[:24] if isinstance(k,str) and number(v) and v>=0}
+    if isinstance(f.get('research_24h'),dict):
+        account['feed']['research_24h']=fields(f['research_24h'],'signals completed missed missing')
     account['feed']['backup_failed']=bool(f.get('backup_error'))
     trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version peak_net side entry_spread_pct spread_limit_pct worst_net exit_spread_pct adaptive_group adaptive_profile') for p in data.get('trades',[])[:100]]
     for row,p in zip(trades,data.get('trades',[])):

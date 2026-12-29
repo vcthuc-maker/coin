@@ -8,14 +8,15 @@ from pathlib import Path
 import continuous_tracker as tracker
 import paper_survival as paper
 from paper_market import PublicMarket,StreamFeed,MAX_FOCUS,CandleUnavailable
+from paper_capacity import Capacity
 from paper_backup import configured,make_backup,restore,NAME
 from paper_sync import get_token,publish_latest,check_resume,SyncError,INTERVAL
 from paper_cloudfile import local_file,publish_latest_file,check_file_resume,INTERVAL as CLOUD_INTERVAL
 
 LOG=logging.getLogger('survival100')
-CANDLE_WORKERS=2
+CANDLE_WORKERS=4
 FOCUS_DWELL=420
-COLLECTOR_REVISION=5
+COLLECTOR_REVISION=6
 
 @contextlib.contextmanager
 def single_worker(path):
@@ -56,7 +57,8 @@ def radar_alert(r3,r5,change):
     if change is not None and change<=-10:return 'GIẢM MẠNH 24H'
     return None
 
-def select_focus(markets,hist,now,pinned,old,*,since=None,priority=()):
+def select_focus(markets,hist,now,pinned,old,*,since=None,priority=(),capacity=MAX_FOCUS):
+    capacity=max(1,min(MAX_FOCUS,int(capacity)))
     since=since or {}
     pool=[c for c,m in markets.items() if tracker.crypto_candidate(c) and (m.get('turnover24_usdt') or 0)>=paper.MIN_TURNOVER_USDT]
     velocity=movers({c:markets[c] for c in pool},hist,now)
@@ -72,7 +74,7 @@ def select_focus(markets,hist,now,pinned,old,*,since=None,priority=()):
     # Positions/active forecasts never rotate out. Retain others for 7 minutes
     # to allow several verified 3-minute flow windows, not merely warmup.
     keep=[c for c in old if c in markets and 0<=now-since.get(c,0)<FOCUS_DWELL]
-    result=list(dict.fromkeys(c for c in list(pinned)+keep if c in markets))[:MAX_FOCUS]
+    result=list(dict.fromkeys(c for c in list(pinned)+keep if c in markets))[:capacity]
     # Reallocate at most two warmed, non-pinned slots to new accelerators.
     # Do not rotate existing positions or forecasts, or reset recently warmed-up feeds.
     def reversal_watch(c):return radar_alert(*velocity[c],markets[c].get('change24_pct'))=='SAU PUMP — CHỜ SHORT'
@@ -80,32 +82,33 @@ def select_focus(markets,hist,now,pinned,old,*,since=None,priority=()):
                 key=lambda c:(reversal_watch(c),max(abs(v or 0) for v in velocity[c]),markets[c].get('turnover24_usdt') or 0,c),reverse=True)
     fast_set=set(fast);new_fast=[c for c in fast if c not in result][:2]
     for c in new_fast:
-        if len(result)>=MAX_FOCUS:
+        if len(result)>=capacity:
             spare=next((v for v in reversed(result) if v not in pinned and v not in fast_set and now-since.get(v,now)>=180),None)
             if spare is None:continue
             result.remove(spare)
         result.append(c)
     def add(coins,count):
         for c in coins:
-            if count<=0 or len(result)>=MAX_FOCUS:break
+            if count<=0 or len(result)>=capacity:break
             if c in pool and c not in result:result.append(c);count-=1
     # Dedicated high-gainer slots avoid the former +15% exclusion.
     # Alternate priority of new downward/upward symbols at each dwell period.
     reversals=[c for c in fast if reversal_watch(c)]
-    groups=[(gainers,4),(reversals,2),(losers,2 if reversals else 4),(ranked[:12],3),(decelerators[:12],3)]
+    scale=max(1,capacity/18)
+    groups=[(gainers,round(4*scale)),(reversals,round(2*scale)),(losers,round((2 if reversals else 4)*scale)),(ranked[:max(12,capacity)],round(3*scale)),(decelerators[:max(12,capacity)],round(3*scale))]
     if (now//FOCUS_DWELL)%2:groups=[groups[1],groups[2],groups[0],groups[4],groups[3]]
     for group,quota in groups:add(group,max(0,quota-sum(c in group[:8] for c in result)))
-    add(priority,max(0,min(2,MAX_FOCUS-len(result)-2)))
-    add(early,max(0,min(3,MAX_FOCUS-len(result)-2)))
+    add(priority,max(0,min(2,capacity-len(result)-2)))
+    add(early,max(0,min(3,capacity-len(result)-2)))
     remaining=sorted(c for c in pool if c not in result)
     if remaining:
         offset=(now//FOCUS_DWELL*2)%len(remaining)
-        add(remaining[offset:]+remaining[:offset],min(2,MAX_FOCUS-len(result)))
-    add(ranked,MAX_FOCUS-len(result))
+        add(remaining[offset:]+remaining[:offset],min(max(2,capacity//8),capacity-len(result)))
+    add(ranked,capacity-len(result))
     # Stagger rotation: do not simultaneously reset most of the 3M trade buffers.
     prior=[c for c in old if c in markets and (c in pool or c in pinned)]
     prior_set=set(prior);pin_set=set(pinned)
-    new_cap=max(3,MAX_FOCUS-len(prior)+3,sum(c not in prior_set for c in pinned if c in markets))
+    new_cap=max(3,capacity-len(prior)+3,sum(c not in prior_set for c in pinned if c in markets))
     picked=[];new_count=0
     for c in result:
         if c not in prior_set:
@@ -113,8 +116,8 @@ def select_focus(markets,hist,now,pinned,old,*,since=None,priority=()):
             new_count+=1
         picked.append(c)
     for c in prior:
-        if c not in picked and len(picked)<MAX_FOCUS:picked.append(c)
-    return picked[:MAX_FOCUS]
+        if c not in picked and len(picked)<capacity:picked.append(c)
+    return picked[:capacity]
 
 
 def build_candidates(focus,markets,quotes,flows,candles,hist,now):
@@ -165,7 +168,7 @@ def journal_tick(markets,candles,now):
     return tracker.priority_coins(now,limit=3)
 
 class CandleScheduler:
-    """Bounded two-lane scheduler. Slow/erroring symbols cannot stall all others."""
+    """Bounded multi-lane scheduler. Slow/erroring symbols cannot stall all others."""
     def __init__(self,clients):
         self.clients=clients;self.tasks={};self.next_due={};self.candles={};self.errors={}
     def poll(self,focus,meta,now,pool):
@@ -211,7 +214,7 @@ def run(once=False):
         elif sync_token:
             warning=check_resume(sync_token,paper.read_snapshot())
             if warning:LOG.warning(warning)
-        market=PublicMarket();candclients=[PublicMarket() for _ in range(CANDLE_WORKERS)];scheduler=CandleScheduler(candclients);stream=StreamFeed();stream.start()
+        market=PublicMarket();candclients=[PublicMarket() for _ in range(CANDLE_WORKERS)];scheduler=CandleScheduler(candclients);governor=Capacity();stream=StreamFeed();stream.start()
         hist=collections.deque(maxlen=100);candles={};focus=[];focus_since={};watch=[];watch_due=0;rest_due=0;focus_due=0;last_hist=0;last_view=0;last_backup=0;backup_due=0;last_track=0;rest_task=None;err=None;last_backup_error=None;sync_due=0;sync_task=None;last_sync=0;sync_error=None;journal_task=None;backup_task=None;extra=[]
         try:
             with concurrent.futures.ThreadPoolExecutor(max_workers=1+CANDLE_WORKERS) as pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as sync_pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as journal_pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as backup_pool:
@@ -238,9 +241,9 @@ def run(once=False):
                         journal_task=None
                     pinned=paper.pending_coins()
                     if markets and (now>=focus_due or not focus):
-                        focus=select_focus(markets,hist,now,pinned,focus,since=focus_since,priority=extra);focus_since={c:focus_since.get(c,now) for c in focus};focus_due=now+60
+                        focus=select_focus(markets,hist,now,pinned,focus,since=focus_since,priority=extra,capacity=max(governor.limit,len(pinned)));focus_since={c:focus_since.get(c,now) for c in focus};focus_due=now+60
                     elif markets:
-                        focus=list(dict.fromkeys([c for c in pinned if c in markets]+focus))[:MAX_FOCUS];focus_since={c:focus_since.get(c,now) for c in focus}
+                        focus=list(dict.fromkeys([c for c in pinned if c in markets]+focus))[:max(governor.limit,len(pinned))];focus_since={c:focus_since.get(c,now) for c in focus}
                     stream.set_focus(focus,market.meta)
                     candles=scheduler.poll(focus,market.meta,now,pool)
                     if markets and now-last_track>=15 and journal_task is None:
@@ -262,7 +265,18 @@ def run(once=False):
                     changes=[m['change24_pct'] for m in markets.values() if paper.n(m.get('change24_pct')) is not None and (m.get('turnover24_usdt') or 0)>=paper.MIN_TURNOVER_USDT]
                     breadth=sum(v<0 for v in changes)/len(changes) if changes else None
                     telemetry={**health,'down_breadth':breadth,'market_regime':('BEAR' if breadth>=.65 else 'BULL' if breadth<=.35 else 'MIXED') if breadth is not None else 'UNKNOWN','collector_revision':COLLECTOR_REVISION,'flow_ready':len(flows),'fresh_candles':sum(c in candles and 0<=now-candles[c]['closed_ts']<=180 for c in focus),'full_features':sum(paper.complete_numeric(v) for v in candidates.values()),'rest_age':now-market.rest_ts if market.rest_ts else None,'rest_error':err,'universe':len(markets),'focus_coins':focus,'complete_features':len(candidates),'backup_folder_configured':bool(folder),'last_backup':last_backup or None,'backup_error':last_backup_error,'host':os.environ.get('COMPUTERNAME','local'),'web_sync_enabled':bool(sync_token or cloud_file),'web_sync_method':'cloudfile' if cloud_file else 'github' if sync_token else None,'web_sync_last':last_sync or None,'web_sync_error':sync_error}
-                    a=paper.step(quotes,candidates,now,feed=telemetry,allow_new=healthy,watch=watch,adaptive=True)
+                    previous_limit=governor.limit
+                    governor.update(now,focus=len(focus),flow=telemetry['flow_ready'],candles=telemetry['fresh_candles'],
+                                    full=telemetry['full_features'],ws=healthy,rest_error=err,
+                                    subscription_error=health.get('ws_subscription_error'),
+                                    reconnects=health.get('ws_reconnects',0),pinned=len(pinned))
+                    if governor.limit!=previous_limit:
+                        focus_due=0
+                        LOG.info('Research capacity %s -> %s: %s',previous_limit,governor.limit,governor.reason)
+                    telemetry.update(engine_revision=11,focus_limit=governor.limit,pending_limit=governor.pending_limit(),
+                                     capacity_reason=governor.reason)
+                    a=paper.step(quotes,candidates,now,feed=telemetry,allow_new=healthy,watch=watch,adaptive=True,
+                                 research_limit=governor.pending_limit())
                     if now-last_view>=15:
                         last_view=now
                         try:

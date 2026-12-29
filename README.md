@@ -1,3 +1,5 @@
+> **Survival100 V11 Research:** [Hướng dẫn cập nhật Windows, giữ dữ liệu và tăng tốc](SURVIVAL100_V11.md). V11 giữ mô hình V10 và sổ mô phỏng; có backtest OHLCV độc lập.
+
 # Pre-Pump Scanner Web
 
 Web scanner theo yêu cầu cho Binance, Bybit, OKX và MEXC (public perpetual market data).
