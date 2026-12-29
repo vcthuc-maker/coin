@@ -1,4 +1,4 @@
-# Survival100 V11 Research release — refresh Streamlit deployment; dependency constraints unchanged.
+# Survival100 V11.1 Research release — refresh Streamlit deployment; dependency constraints unchanged.
 # Refresh the Streamlit Cloud build without changing dependency constraints.
 streamlit>=1.38,<2
 pandas>=2.2,<3

@@ -6,7 +6,7 @@ backup. Token stays on the posting machine; viewers require no credential.
 from __future__ import annotations
 import argparse, getpass, json, math, os, re, threading, time
 import httpx
-from paper_survival import MODEL, read_snapshot
+from paper_survival import MODEL, read_snapshot, MISS_LABELS
 
 REPO='vcthuc-maker/coin'
 TAG='survival100-live-snapshot'
@@ -58,11 +58,18 @@ def public_snapshot(data, now=None):
     account['decisions']=[fields(r,'coin status reason score strategy side change24 turnover r3 r5 alert observed_ts spread spread_limit_pct pump_rise_pct pump_drawdown_pct') for r in a.get('decisions',[])[:48]]
     # Errors can contain system-specific paths and must not be uploaded.
     f=a.get('feed',{})
-    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth engine_revision focus_limit pending_limit pending_active capacity_reason')
+    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth engine_revision focus_limit pending_limit pending_active capacity_reason quality_ready quality_cooling quality_rotations')
     if isinstance(f.get('decision_counts'),dict):
         account['feed']['decision_counts']={k:v for k,v in list(f['decision_counts'].items())[:24] if isinstance(k,str) and number(v) and v>=0}
-    if isinstance(f.get('research_24h'),dict):
-        account['feed']['research_24h']=fields(f['research_24h'],'signals completed missed missing')
+    counts_fields='signals completed missed missing pending measured positive negative flat paired mean_net_pct pf'
+    for key in ('research_24h','engine_24h'):
+        if isinstance(f.get(key),dict):account['feed'][key]=fields(f[key],counts_fields)
+    for key in ('entry_miss_24h','engine_miss_24h','flow_rejects'):
+        allowed=MISS_LABELS.keys() if key!='flow_rejects' else {'metadata','schema','fields','self_trade','flag','future','before_sub','stale'}
+        if isinstance(f.get(key),dict):account['feed'][key]={k:v for k,v in f[key].items() if k in allowed and number(v) and v>=0}
+    if isinstance(f.get('engine_strategy_24h'),dict):
+        from paper_adaptive import STRATEGIES
+        account['feed']['engine_strategy_24h']={k:fields(v,counts_fields) for k,v in f['engine_strategy_24h'].items() if k in STRATEGIES and isinstance(v,dict)}
     account['feed']['backup_failed']=bool(f.get('backup_error'))
     trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version peak_net side entry_spread_pct spread_limit_pct worst_net exit_spread_pct adaptive_group adaptive_profile') for p in data.get('trades',[])[:100]]
     for row,p in zip(trades,data.get('trades',[])):
@@ -73,7 +80,7 @@ def public_snapshot(data, now=None):
             row['post_exit']['points']={str(m):fields(post['points'][str(m)],'ts exit_pct entry_pct') for m in (15,30,60,120) if str(m) in post.get('points',{})}
     forecasts=[]
     for f in data.get('forecasts',[])[:100]:
-        row=fields(f,'coin signal_ts score status return_pct paper_opened strategy strategy_version entry_decision side adaptive_group adaptive_profile adaptive_profiles')
+        row=fields(f,'coin signal_ts score status return_pct paper_opened strategy strategy_version entry_decision entry_miss_code miss_spread_pct miss_price_move_pct collector_engine side adaptive_group adaptive_profile adaptive_profiles')
         row['calibration']=fields(f.get('calibration',{}),'n')
         forecasts.append(row)
     # Preserve chronological range but bound publication. Always include final point.

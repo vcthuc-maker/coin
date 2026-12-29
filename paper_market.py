@@ -131,14 +131,22 @@ def candle_features(raw,now,*,explain=False):
 class FlowBuffer:
     def __init__(self):self.reset(0)
     def reset(self,now):
-        self.since=now;self.last=0;self.buckets={};self.ids=collections.OrderedDict();self.received=0;self.rejected=0;self.idless=0;self.duplicates=0
+        self.since=now;self.last=0;self.buckets={};self.ids=collections.OrderedDict();self.received=0;self.rejected=0;self.idless=0;self.duplicates=0;self.rejects=collections.Counter()
+    def reject(self,code):
+        self.rejected+=1;self.rejects[code]+=1
     def add(self,row,size,now):
         self.received+=1
-        if not size or not isinstance(row,dict):self.rejected+=1;return
+        if not size:self.reject('metadata');return
+        if not isinstance(row,dict):self.reject('schema');return
         tid=row.get('i');p=pos(row.get('p'));v=pos(row.get('v'));raw_t=n(row.get('t'));side=str(row.get('T'))
-        if not p or not v or not raw_t or side not in ('1','2') or str(row.get('M'))!='2':self.rejected+=1;return
+        if not p or not v or not raw_t or side not in ('1','2'):self.reject('fields');return
+        flag=str(row.get('M'))
+        if flag=='1':self.reject('self_trade');return
+        if flag!='2':self.reject('flag');return
         t=int(raw_t/1000 if raw_t>10**12 else raw_t)
-        if not self.since<=t<=now+2 or now-t>30:self.rejected+=1;return
+        if t>now+2:self.reject('future');return
+        if t<self.since:self.reject('before_sub');return
+        if now-t>30:self.reject('stale');return
         # Older documented MEXC public deal messages do not have a trade ID.
         # Use an exact time/price/size/side/flags fingerprint only for id-less
         # messages; equal collisions are conservatively undercounted, never inflated.
@@ -157,7 +165,10 @@ class FlowBuffer:
         elif last_age is None:reason=f'Dòng lệnh: chưa nhận deal hợp lệ ({self.received} bản tin, {self.rejected} loại)'
         elif not 0<=last_age<=20:reason=f'Dòng lệnh: deal cuối {last_age} giây trước'
         else:reason='Dòng lệnh: đang nhận'
-        return {'reason':reason,'age':age,'last_age':last_age,'received':self.received,'rejected':self.rejected,'idless':self.idless,'duplicates':self.duplicates}
+        if self.rejects and (last_age is None or last_age>20):
+            labels={'metadata':'thiếu quy mô hợp đồng','schema':'sai cấu trúc','fields':'thiếu trường giá/khối lượng/hướng/thời gian','self_trade':'tự khớp','flag':'cờ M thiếu/không hợp lệ','future':'thời gian tương lai','before_sub':'trước đăng ký','stale':'quá trễ'}
+            reason+=' | '+', '.join(f'{labels[k]}: {v}' for k,v in self.rejects.most_common(3))
+        return {'reason':reason,'age':age,'last_age':last_age,'received':self.received,'rejected':self.rejected,'accepted':self.received-self.rejected-self.duplicates,'idless':self.idless,'duplicates':self.duplicates,'rejects':dict(self.rejects)}
     def metrics(self,now):
         if not self.since or now-self.since<180 or not 0<=now-self.last<=20:return None
         # Bounded observed stream, not exchange-wide CVD.
@@ -184,7 +195,7 @@ class StreamFeed:
             live=self.connected and 0<=now-self.last<=15
             markets={c:m for c,(ts,m) in self.markets.items() if 0<=now-ts<=15} if live else {}
             qs={c:q.copy() for c,q in self.quotes.items() if quote(q,now)} if live else {}
-            flow={c:b.metrics(now) for c,b in self.flows.items()} if live else {}
+            flow={c:b.metrics(now) for c in self.target if (b:=self.flows.get(c)) is not None} if live else {}
             return markets,qs,{c:v for c,v in flow.items() if v}, {'ws':live,'ws_error':self.error,'ws_age':now-self.last if self.last else None,'focus':len(self.target),'ws_reconnects':self.reconnects,'ws_subscription_error':self.subscription_error,'flow_detail':{c:(b.status(now) if live and b else {'reason':'Dòng lệnh: WS chưa kết nối/đăng ký'}) for c in self.target for b in [self.flows.get(c)]}}
     def run(self):
         from websockets.sync.client import connect

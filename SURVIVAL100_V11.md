@@ -1,5 +1,7 @@
 # Survival100 V11 Research — tăng tốc và chẩn đoán
 
+> **Đã có V11.1:** người dùng V10/V11 hãy dùng [updater V11.1](SURVIVAL100_V111.md) thay cho lệnh tải updater cũ từ nhánh main. Manifest cũ không khớp mã mới.
+
 V11 mở rộng bộ thu dữ liệu và nghiên cứu, **giữ nguyên mô hình V10 Adaptive** (strategy_version=10, adaptive revision=1), các mẫu đã có, cổng chọn lọc/kiểm chứng tương lai, số dư, lệnh mở, giới hạn vốn và toàn bộ SQLite. Không đặt lệnh thật, không vay, không thay đổi stop/đòn bẩy. Không hứa tỷ lệ thắng.
 
 ## Tăng tốc tự động

@@ -553,26 +553,34 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
             q=quote(quotes.get(f['coin']),now)
             if f['status']=='queued':
                 if f.get('strategy_version')!=STRATEGY_VERSION:
-                    f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Phiên bản tín hiệu cũ; không mở lệnh mới'
+                    f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Phiên bản tín hiệu cũ; không mở lệnh mới';f['entry_miss_code']='old_version'
                 elif now-f['signal_ts']>QUOTE_MAX_AGE:
-                    f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Không có báo giá tiếp theo trong 20 giây'
+                    f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Không có báo giá tiếp theo trong 20 giây';f['entry_miss_code']='quote_timeout'
                 elif q and q['ts']>f['signal_quote_ts']:
                     fresh_x=dict(candidates.get(f['coin'],{}),spread=q['spread'])
                     if f['strategy']=='postpump':fresh_x.update(ask=q['ask'],bid=q['bid'])
                     fresh_limit=spread_limit(fresh_x,direction(f),(f.get('exit_policy') or {}).get('stop'))
                     entry_limit=min(f.get('spread_limit_pct',SPREAD_BASE_PCT),fresh_limit if fresh_limit is not None else 0.)
-                    if q['spread']>entry_limit or abs(ret(price_in(q,direction(f)),f['signal_price']) or 0)>.45:
-                        f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Spread/giá lệch vượt giới hạn vào lệnh'
+                    price_move=abs(ret(price_in(q,direction(f)),f['signal_price']) or 0)
+                    if q['spread']>entry_limit or price_move>.45:
+                        # Preserve the exact original decision; only classify.
+                        code='missing_features' if fresh_limit is None else 'spread_and_price' if q['spread']>entry_limit and price_move>.45 else 'spread' if q['spread']>entry_limit else 'price_move'
+                        f.update(status='missed_entry',completed_at=now,entry_miss_code=code,
+                                 entry_decision={'missing_features':'Thiếu dữ liệu ATR/candidate ở báo giá mới','spread_and_price':'Spread và giá lệch vượt giới hạn','spread':'Spread vượt giới hạn ở báo giá mới','price_move':'Giá lệch vượt giới hạn ở báo giá mới'}[code],
+                                 miss_spread_pct=q['spread'],miss_price_move_pct=price_move)
                     else:
                         fresh_state,_,_=entry_flow_trend(fresh_x,now,direction(f),f['strategy'])
                         fresh_score,fresh_strategy,_=evaluate_candidate(fresh_x)
                         if fresh_state!='strong' or fresh_score is None or fresh_score<70 or fresh_strategy!=f['strategy']:
-                            f.update(status='missed_entry',completed_at=now,entry_decision='Tín hiệu không còn xác nhận ở báo giá mới')
+                            missing=not complete_numeric(fresh_x) or not all(fresh_x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh'))
+                            f.update(status='missed_entry',completed_at=now,
+                                     entry_decision='Thiếu dữ liệu xác nhận ở báo giá mới' if missing else 'Tín hiệu không còn xác nhận ở báo giá mới',
+                                     entry_miss_code='missing_features' if missing else 'confirmation')
                             save_forecast(db,f);continue
                         if f.get('reentry_of'):
                             prior=db.execute('SELECT payload FROM trades WHERE id=?',(f['reentry_of'],)).fetchone()
                             if not prior or not recovery_confirmed(candidates[f['coin']],fresh_score,q,json.loads(prior[0])):
-                                f.update(status='missed_entry',completed_at=now,entry_decision='Xác nhận hồi phục không còn đạt ở báo giá mới')
+                                f.update(status='missed_entry',completed_at=now,entry_decision='Xác nhận hồi phục không còn đạt ở báo giá mới',entry_miss_code='recovery')
                                 save_forecast(db,f);continue
                         px=price_in(q,direction(f));f.update(status='open',entry=px,entry_ts=q['ts'],last_ts=q['ts'],qty=1.,notional=px,fee_in=px*FEE,funding_usdt=0.,fund_rate=debit_rate(q,direction(f)),max_gap=0)
                         if adaptive:
@@ -640,6 +648,8 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
             elif available<=0:d.update(status='Đủ số tín hiệu đang kiểm chứng')
             else:
                 f={'id':f'{coin}:{now}','model':MODEL,'strategy':strategy,'side':side,'strategy_version':STRATEGY_VERSION,'signal_ts':now,'coin':coin,'signal_quote_ts':q['ts'],'signal_price':price_in(q,side),'score':score,'reason':why,'calibration':cal,'mode':mode,'status':'queued','paper_opened':False,'entry_decision':'Chờ báo giá mới','exit_policy':exit_policy(x,strategy),'spread_limit_pct':spread_limit(x,side),'reentry_of':reentry_of}
+                if a['feed'].get('engine_revision') in (11,12):
+                    f['collector_engine']=a['feed']['engine_revision']
                 if adaptive:
                     a['adaptive']['groups'].setdefault(key,adaptive_model.init_group(a['adaptive']['started_at']))
                     f.update(adaptive_revision=adaptive_model.REVISION,adaptive_group=key,adaptive_signal_profiles=eligible,
@@ -653,7 +663,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                 d.update(status='Đang giữ vị thế',reason=p['hold_state']['reason'])
         a['strategy_version']=STRATEGY_VERSION
         a['decisions']=list(decisions.values())[:48]
-        if a['feed'].get('engine_revision')==11:
+        if a['feed'].get('engine_revision') in (11,12):
             a['feed'].update(pending_limit=limit,pending_active=pending_count+max(0,limit-pending_count)-available,
                              decision_counts=dict(Counter(d.get('status','Chờ') for d in decisions.values())))
         # Save one bounded decision snapshot each five minutes, local only.
@@ -691,6 +701,41 @@ def closed_trade_report(trades):
         if peak is not None and peak>-1 and net is not None:
             row['peak_sum_pct']+=peak*100;row['giveback_sum_pct']+=max(0.,peak*100-net);row['peak_samples']+=1
     return sorted(by.values(),key=lambda row:(row['strategy_version'],row['side'],row['strategy'],row['reason']),reverse=True)
+
+# Stable categories; previously stored combined causes are never guessed.
+MISS_LABELS={'old_version':'Phiên bản cũ','quote_timeout':'Hết 20s chờ giá',
+             'missing_features':'Thiếu đặc trưng khi khớp','spread_and_price':'Spread và trượt giá',
+             'spread':'Spread','price_move':'Giá lệch','confirmation':'Mất xác nhận',
+             'recovery':'Mất xác nhận hồi phục','legacy_combined':'Spread/giá (bản cũ)',
+             'unknown':'Không phân loại (bản cũ)'}
+
+def miss_counts(rows):
+    counts=Counter()
+    old={'Phiên bản tín hiệu cũ; không mở lệnh mới':'old_version',
+         'Không có báo giá tiếp theo trong 20 giây':'quote_timeout',
+         'Spread/giá lệch vượt giới hạn vào lệnh':'legacy_combined',
+         'Tín hiệu không còn xác nhận ở báo giá mới':'confirmation',
+         'Xác nhận hồi phục không còn đạt ở báo giá mới':'recovery'}
+    for f in rows:
+        if f.get('status')!='missed_entry':continue
+        code=f.get('entry_miss_code') or old.get(f.get('entry_decision'),'unknown')
+        counts[code if code in MISS_LABELS else 'unknown']+=1
+    return dict(counts)
+
+def research_counts(rows):
+    status=Counter(f.get('status') for f in rows)
+    measured=[f for f in rows if f.get('status') in adaptive_model.COMPLETED and n(f.get('return_pct')) is not None]
+    values=[n(f['return_pct']) for f in measured]
+    positive=sum(v>0 for v in values)
+    negative=sum(v<0 for v in values)
+    gross_positive=sum(max(0.,v) for v in values);gross_negative=sum(max(0.,-v) for v in values)
+    return {'signals':len(rows),'completed':sum(status[st] for st in adaptive_model.COMPLETED),
+            'missed':status['missed_entry'],'missing':status['missing_gap'],
+            'pending':status['queued']+status['open'],'measured':len(measured),
+            'positive':positive,'negative':negative,'flat':len(measured)-positive-negative,
+            'paired':sum(bool(f.get('adaptive_profiles')) for f in measured),
+            'mean_net_pct':sum(values)/len(values) if values else None,
+            'pf':gross_positive/gross_negative if gross_negative else None}
 
 def read_snapshot(path=None,now=None):
     """A missing DB is not an active $100 account. Dashboard never initializes one."""
@@ -734,13 +779,18 @@ def read_snapshot(path=None,now=None):
               AND json_extract(payload,'$.return_pct')<0 GROUP BY 1,2,3
         """):
             strategy_stats[(strategy,version)].setdefault('loss_by_exit',{})[status]=count
-        if a.get('feed',{}).get('engine_revision')==11:
-            recent=dict(db.execute("""SELECT status,COUNT(*) FROM forecasts
-                WHERE ts>=? AND ts<=? AND json_extract(payload,'$.strategy_version')=?
-                GROUP BY status""",(now-86400,now,STRATEGY_VERSION)).fetchall())
-            a['feed']['research_24h']={'signals':sum(recent.values()),
-                'completed':sum(recent.get(st,0) for st in adaptive_model.COMPLETED),
-                'missed':recent.get('missed_entry',0),'missing':recent.get('missing_gap',0)}
+        if a.get('feed',{}).get('engine_revision') in (11,12):
+            recent=[json.loads(raw) for raw, in db.execute("""SELECT payload FROM forecasts
+                WHERE ts>=? AND ts<=? AND json_extract(payload,'$.strategy_version')=?""",
+                (now-86400,now,STRATEGY_VERSION))]
+            a['feed']['research_24h']=research_counts(recent)
+            if a['feed']['engine_revision']==12:
+                own=[f for f in recent if f.get('collector_engine')==12]
+                a['feed']['engine_24h']=research_counts(own)
+                a['feed']['entry_miss_24h']=miss_counts(recent)
+                a['feed']['engine_miss_24h']=miss_counts(own)
+                a['feed']['engine_strategy_24h']={k:research_counts([f for f in own if f.get('strategy')==k])
+                    for k in sorted({f['strategy'] for f in own if f.get('strategy') in adaptive_model.STRATEGIES})}
         side_stats={}
         for side,count,wins,pnl in db.execute("SELECT COALESCE(json_extract(payload,'$.side'),'LONG'),COUNT(*),SUM(CASE WHEN json_extract(payload,'$.net_usdt')>0 THEN 1 ELSE 0 END),SUM(json_extract(payload,'$.net_usdt')) FROM trades GROUP BY 1"):
             side_stats[side]={'closed':count,'wins':wins,'net_usdt':pnl}
