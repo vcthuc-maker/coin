@@ -1,87 +1,17 @@
 {
-  "collected_at_utc": "2026-12-29T12:08:35+00:00",
-  "universe_size": 945,
+  "collected_at_utc": "2026-12-29T19:54:39+00:00",
+  "universe_size": 1058,
   "history_intervals": 1,
   "rows": [
     {
-      "coin": "MAGMA/USDT",
+      "coin": "SOLC/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 1.56378,
+      "giá": 0.00116,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 112.32,
-      "turnover 24H USDT": 23777278
-    },
-    {
-      "coin": "ICNT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.3899,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 35.0,
-      "turnover 24H USDT": 11909365
-    },
-    {
-      "coin": "CLO/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.07815,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 84.14,
-      "turnover 24H USDT": 1820411
-    },
-    {
-      "coin": "BANANA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 3.134,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 41.48,
-      "turnover 24H USDT": 1250468
-    },
-    {
-      "coin": "FIGHT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.025244,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 28.14,
-      "turnover 24H USDT": 1189421
-    },
-    {
-      "coin": "PLAY/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.009904,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 35.96,
-      "turnover 24H USDT": 1652223
-    },
-    {
-      "coin": "LIANGZIMAO/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.005481,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 48.65,
-      "turnover 24H USDT": 157691
-    },
-    {
-      "coin": "QUADRA/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001291,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 81.83,
-      "turnover 24H USDT": 127037
+      "24H %": 32.11,
+      "turnover 24H USDT": 269461
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
