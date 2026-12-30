@@ -9,6 +9,7 @@ import continuous_tracker as tracker
 import paper_survival as paper
 from paper_market import PublicMarket,StreamFeed,MAX_FOCUS,CandleUnavailable
 from paper_capacity import Capacity, FocusQuality, QUALITY_DWELL
+from paper_gainers import Research
 from paper_backup import configured,make_backup,restore,NAME
 from paper_sync import get_token,publish_latest,check_resume,SyncError,INTERVAL
 from paper_cloudfile import local_file,publish_latest_file,check_file_resume,INTERVAL as CLOUD_INTERVAL
@@ -17,7 +18,7 @@ LOG=logging.getLogger('survival100')
 CANDLE_WORKERS=4
 FOCUS_DWELL=420
 COLLECTOR_REVISION=7
-ENGINE_REVISION=12  # V11.1; strategy_version remains 10
+ENGINE_REVISION=13  # V12; strategy_version remains 10
 
 @contextlib.contextmanager
 def single_worker(path):
@@ -236,9 +237,10 @@ def run(once=False):
             warning=check_resume(sync_token,paper.read_snapshot())
             if warning:LOG.warning(warning)
         market=PublicMarket();candclients=[PublicMarket() for _ in range(CANDLE_WORKERS)];scheduler=CandleScheduler(candclients);governor=Capacity();quality=FocusQuality();stream=StreamFeed();stream.start()
+        research=Research(paper.DB.parent/'gainers_v12.json');research_client=PublicMarket();research_task=None;research_due=0;research_state=research.status();
         hist=collections.deque(maxlen=100);candles={};focus=[];focus_since={};watch=[];watch_due=0;rest_due=0;focus_due=0;last_hist=0;last_view=0;last_backup=0;backup_due=0;last_track=0;rest_task=None;err=None;last_backup_error=None;sync_due=0;sync_task=None;last_sync=0;sync_error=None;journal_task=None;backup_task=None;extra=[]
         try:
-            with concurrent.futures.ThreadPoolExecutor(max_workers=1+CANDLE_WORKERS) as pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as sync_pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as journal_pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as backup_pool:
+            with concurrent.futures.ThreadPoolExecutor(max_workers=1+CANDLE_WORKERS) as pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as sync_pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as journal_pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as backup_pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as research_pool:
                 while not stop.is_set():
                     now=int(time.time())
                     if rest_task and rest_task.done():
@@ -260,13 +262,22 @@ def run(once=False):
                         try:extra=journal_task.result()
                         except Exception as exc:LOG.warning('V5 journal: %s',exc)
                         journal_task=None
+                    if research_task is not None and research_task.done():
+                        try:research_state=research_task.result()
+                        except Exception as exc:
+                            LOG.warning('MEXC daily research: %s',str(exc)[:120]);research_state={**research.status(),'state':'retry'};research_due=now+300
+                        research_task=None
+                    # Secondary task: one public candle request every 15s; never overlap critical market refresh with research start.
+                    if not once and rest_fresh and market.rest_markets and research_task is None and now>=research_due and not err and health.get('ws'):
+                        research_due=now+(300 if research_state.get('state') in ('complete','disk_low') else 15)
+                        research_task=research_pool.submit(research.tick,research_client,dict(market.rest_markets),now)
                     pinned=paper.pending_coins()
                     if markets and (now>=focus_due or not focus):
                         quality.observe(now,focus=focus,since=focus_since,flows=flows,detail=health.get('flow_detail',{}),
                                         quotes={c:valid for c,q in quotes.items() if (valid:=paper.quote(q,now))},
                                         pinned=pinned,healthy=bool(health['ws'] and not health.get('ws_subscription_error') and not err))
                         old_focus=focus
-                        focus=select_focus(markets,hist,now,pinned,focus,since=focus_since,priority=extra,capacity=max(governor.limit,len(pinned)),quality=quality)
+                        focus=select_focus(markets,hist,now,pinned,focus,since=focus_since,priority=list(dict.fromkeys(research.priorities(now)+extra)),capacity=max(governor.limit,len(pinned)),quality=quality)
                         quality.record_rotation(old_focus,focus,pinned)
                         focus_since={c:focus_since.get(c,now) for c in focus};focus_due=now+60
                         watch_due=0
@@ -284,6 +295,8 @@ def run(once=False):
                         except Exception as exc:last_backup_error=str(exc)[:180];LOG.warning('Backup: %s',last_backup_error)
                         backup_task=None
                     candidates=build_candidates(focus,markets,quotes,flows,candles,hist,now)
+                    gainer_context=set(research.priorities(now))
+                    for coin,x in candidates.items():x['gainer_context']=coin in gainer_context
                     if now>=watch_due:
                         watch=watch_decisions(focus,markets,quotes,flows,candles,hist,now,flow_detail=health.get('flow_detail'),candle_errors=scheduler.errors);watch_due=now+15
                     # If trades stream disconnected or no full snapshot, no new positions.
@@ -309,7 +322,7 @@ def run(once=False):
                         LOG.info('Research capacity %s -> %s: %s',previous_limit,governor.limit,governor.reason)
                     rejects=collections.Counter()
                     for d in health.get('flow_detail',{}).values():rejects.update(d.get('rejects',{}))
-                    telemetry.update(engine_revision=ENGINE_REVISION,
+                    telemetry.update(engine_revision=ENGINE_REVISION, daily_research=research_state,
                                      flow_rejects=dict(rejects),quality_ready=usable_flow,
                                      quality_cooling=len(quality.cooldown),quality_rotations=quality.rotations,
                                      focus_limit=governor.limit,pending_limit=governor.pending_limit(),
@@ -334,7 +347,7 @@ def run(once=False):
                     if once and (market.rest_ts or err or time.monotonic()>=deadline):break
                     stop.wait(2)
         finally:
-            stream.close();market.close()
+            stream.close();market.close();research_client.close()
             for client in candclients:client.close()
 
 

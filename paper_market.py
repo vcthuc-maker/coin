@@ -32,6 +32,13 @@ class PublicMarket:
         self.meta={};self.meta_ts=0;self.last_call=0.;self.blocked_until=0.;self.rest_quotes={};self.rest_markets={};self.rest_ts=0
     def get(self,path,params=None):
         if not path.startswith('/api/v1/contract/'):raise ValueError('public contract endpoints only')
+        j=self._public_get(path,params)
+        if not isinstance(j,dict) or j.get('success') is not True:raise RuntimeError('Public API response unsuccessful')
+        return j['data']
+    def get_spot(self,path,params=None):
+        if path not in ('/api/v3/klines','/api/v3/ticker/24hr','/api/v3/exchangeInfo'):raise ValueError('public Spot market endpoints only')
+        return self._public_get(path,params)
+    def _public_get(self,path,params=None):
         global _BLOCKED_UNTIL
         for attempt in range(2):
             reserve_request()
@@ -44,9 +51,7 @@ class PublicMarket:
             except ValueError:delay=60
             with _REST_LOCK:_BLOCKED_UNTIL=max(_BLOCKED_UNTIL,time.monotonic()+delay)
             raise RuntimeError('HTTP 429 — shared REST backoff')
-        r.raise_for_status();j=r.json()
-        if not isinstance(j,dict) or j.get('success') is not True:raise RuntimeError('Public API response unsuccessful')
-        return j['data']
+        r.raise_for_status();return r.json()
     def refresh_meta(self,now):
         if self.meta and now-self.meta_ts<3600:return
         try:raw=self.get('/api/v1/contract/detail/country')

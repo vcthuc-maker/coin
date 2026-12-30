@@ -41,7 +41,7 @@ def public_snapshot(data, now=None):
                 if isinstance(g.get(k),dict):row[k]=fields(g[k],'n total wins win_rate lower mean pf censor days coins net_usdt net_pct_sum')
             profiles=g.get('training_profiles',{})
             if isinstance(profiles,dict):
-                row['training_profiles']={name:fields(m,'n total wins win_rate lower mean pf censor days coins') for name,m in profiles.items() if name in ('standard','selective','strict') and isinstance(m,dict)}
+                row['training_profiles']={name:fields(m,'n total wins win_rate lower mean pf censor days coins') for name,m in profiles.items() if name in ('standard','selective','strict','v12_early','v12_volume','v12_low_cost','v12_postpump','v12_context') and isinstance(m,dict)}
             summary['groups'].append(row)
         summary['events']=[fields(e,'ts group action reason') for e in adaptive.get('events',[])[-10:]]
         account['adaptive_summary']=summary
@@ -59,6 +59,8 @@ def public_snapshot(data, now=None):
     # Errors can contain system-specific paths and must not be uploaded.
     f=a.get('feed',{})
     account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth engine_revision focus_limit pending_limit pending_active capacity_reason quality_ready quality_cooling quality_rotations')
+    if isinstance(f.get('daily_research'),dict):
+        account['feed']['daily_research']=fields(f['daily_research'],'state total done failed end archive_dates')
     if isinstance(f.get('decision_counts'),dict):
         account['feed']['decision_counts']={k:v for k,v in list(f['decision_counts'].items())[:24] if isinstance(k,str) and number(v) and v>=0}
     counts_fields='signals completed missed missing pending measured positive negative flat paired mean_net_pct pf'

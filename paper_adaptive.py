@@ -23,6 +23,7 @@ RETRY=7*86400
 VALIDITY=30*86400
 MAX_ROWS=12000
 PROFILE_NAMES={'standard':'Chọn lọc 85+','selective':'Chặt 90+','strict':'Rất chặt 95+'}
+V12_PROFILE_NAMES={'v12_early':'Nền trước pump','v12_volume':'Dòng tiền tăng','v12_low_cost':'Spread thấp','v12_postpump':'Sau pump xác nhận','v12_context':'Bối cảnh top gainer đã kiểm chứng'}
 REGIMES={'BULL','BEAR','MIXED'}
 STRATEGIES={'prepump','pump','continuation','recovery','postpump','predump','breakdown','downtrend'}
 LOW_RISK='Tập thử rủi ro thấp'
@@ -54,6 +55,21 @@ def profiles(score,x,side):
         ('strict',95,.10,.65,1.8),
     ):
         if score>=min_score and x['spread']<=max_spread and dominance>=min_share and x['rvol']>=min_rvol:result.append(name)
+    return result
+
+def research_profiles(score,x,side):
+    # New, predeclared branches. Only V12 forward forecasts can acquire these labels.
+    base=profiles(score,x,side)
+    if not base:return []
+    result=list(base)
+    b,s,pb,ps=(x[k] for k in ('buy_usdt60','sell_usdt60','prev_buy_usdt60','prev_sell_usdt60'))
+    share=min(b/(b+s),pb/(pb+ps)) if side=='LONG' else min(s/(b+s),ps/(pb+ps))
+    change=x.get('change24');rvol=x['rvol'];spread=x['spread']
+    if side=='LONG' and numeric(change) and -3<=change<=15 and spread<=.25 and rvol>=1.5:result.append('v12_early')
+    if rvol>=2 and share>=.60 and spread<=.25:result.append('v12_volume')
+    if spread<=.10 and share>=.55:result.append('v12_low_cost')
+    if side=='SHORT' and numeric(change) and change>=15 and share>=.62 and spread<=.20:result.append('v12_postpump')
+    if side=='LONG' and x.get('gainer_context') is True and spread<=.25:result.append('v12_context')
     return result
 
 def init_group(now):
@@ -111,7 +127,7 @@ def forecast_rows(db,now):
         rows.append(f)
     return rows
 
-def review(db,state,now,frozen=False,force=False):
+def review(db,state,now,frozen=False,force=False,auto=False):
     """Mutates only caller-owned state, which is persisted atomically with ledger."""
     if not isinstance(state,dict) or state.get('revision')!=REVISION:state=fresh_state(now)
     state['frozen']=bool(frozen)
@@ -131,7 +147,7 @@ def review(db,state,now,frozen=False,force=False):
     for key,g in groups.items():
         rows=buckets.get(key,[])
         if g['stage']=='collect':
-            reports={p:metrics(cohort(rows,p,g['training_from'],now)) for p in PROFILE_NAMES}
+            reports={p:metrics(cohort(rows,p,g['training_from'],now)) for p in (list(PROFILE_NAMES)+list(V12_PROFILE_NAMES) if auto else PROFILE_NAMES)}
             g['training_profiles']=reports
             if frozen or now<g['retry_at']:continue
             good=[p for p,m in reports.items() if qualified(m)]

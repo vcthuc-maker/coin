@@ -11,7 +11,7 @@ from paper_cloudfile import CloudReader, source_url
 VN=ZoneInfo('Asia/Ho_Chi_Minh')
 DOWNLOAD='https://github.com/vcthuc-maker/coin/archive/refs/heads/main.zip'
 README='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_ONEDRIVE.md'
-UPDATE='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_V111.md'
+UPDATE='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_V12.md'
 
 def strategy_name(key):return paper.STRATEGY_LABELS.get(key,'V1 / chưa phân nhóm')
 
@@ -53,7 +53,7 @@ def render():
     col1,col2=st.columns(2)
     col1.link_button('Tải bộ phần mềm Windows',DOWNLOAD,use_container_width=True)
     col2.link_button('Hướng dẫn cài / đồng bộ web / chuyển máy',README,use_container_width=True)
-    st.link_button('Cập nhật Windows V11.1 Research (giữ nguyên sổ và mẫu V10)',UPDATE)
+    st.link_button('Cập nhật Windows V12 MEXC Research (giữ nguyên sổ và mẫu V10)',UPDATE)
     try:data=paper.read_snapshot()
     except Exception as e:st.warning('Không đọc được nhật ký cục bộ: '+str(e)[:120]);data=None
     origin='Worker cục bộ';remote=False;sync_message=None
@@ -103,10 +103,11 @@ def render():
     st.caption(f"WS: {'đang nhận' if feed.get('ws') else 'chưa ổn định'} · Hợp đồng: {feed.get('universe',0)} · Coin trọng tâm: {len(feed.get('focus_coins',[]))} · Có đặc trưng: {feed.get('complete_features',0)} · {a.get('last_reason','')}")
     if feed.get('market_regime'):
         st.caption('Thị trường MEXC theo tỷ lệ coin giảm 24H: '+feed['market_regime']+' · Chỉ là trạng thái mô tả, không phải lệnh.')
-    if feed.get('engine_revision') in (11,12):
-        v111=feed.get('engine_revision')==12
-        st.markdown('**V11.1 Research — tiến độ thu mẫu**' if v111 else '**V11 Research — tiến độ thu mẫu**')
-        if not v111:st.info('Worker vẫn chạy V11; có bản V11.1 tối ưu thu dòng lệnh và thống kê bỏ lỡ.')
+    if feed.get('engine_revision') in (11,12,13):
+        v111=feed.get('engine_revision') in (12,13)
+        label={11:'V11',12:'V11.1',13:'V12'}[feed['engine_revision']]
+        st.markdown(f'**{label} Research — tiến độ thu mẫu**')
+        if feed['engine_revision']!=13:st.info('Worker chưa chạy V12 MEXC Research; cập nhật Windows để chạy nghiên cứu top gainer tự động.')
         cols=st.columns(4)
         cols[0].metric('Coin trọng tâm / giới hạn',f"{len(feed.get('focus_coins',[]))}/{feed.get('focus_limit',0)}")
         cols[1].metric('Kiểm chứng đang chạy',f"{feed.get('pending_active',0)}/{feed.get('pending_limit',0)}")
@@ -127,10 +128,10 @@ def render():
             qcols[1].metric('Coin tạm nhường suất',feed.get('quality_cooling',0))
             qcols[2].metric('Đã xoay coin yếu (phiên chạy)',feed.get('quality_rotations',0))
             own=feed.get('engine_24h',{})
-            qcols[3].metric('Mẫu V11.1 đủ hồ sơ khi khớp',own.get('paired',0))
+            qcols[3].metric(f'Mẫu {label} đủ hồ sơ khi khớp',own.get('paired',0))
             st.caption('Coin đủ thanh khoản có giá mới, spread ≤0,5%, ≥20 deal và ≥1.500 USDT trong 3 phút. Chưa đồng nghĩa đạt tín hiệu.')
             if own:
-                st.write('**Chỉ tín hiệu phát bằng bộ thu V11.1 trong 24H**')
+                st.write(f'**Chỉ tín hiệu phát bằng bộ thu {label} trong 24H**')
                 cols=st.columns(4)
                 for col,label,key in zip(cols,('Phát','Hoàn tất','Bỏ lỡ','Lãi ròng / lỗ ròng'),('signals','completed','missed','positive')):
                     col.metric(label,f"{own.get('positive',0)} / {own.get('negative',0)}" if key=='positive' else own.get(key,0))
@@ -138,13 +139,13 @@ def render():
                 strategy=feed.get('engine_strategy_24h',{})
                 if strategy:
                     st.dataframe(pd.DataFrame([{'Chiến lược':strategy_name(k),'Phát':v.get('signals',0),'Đo được':v.get('measured',0),'Đủ hồ sơ':v.get('paired',0),'Lãi':v.get('positive',0),'Lỗ':v.get('negative',0),'PnL TB %':v.get('mean_net_pct'),'PF':v.get('pf'),'Bỏ lỡ':v.get('missed',0)} for k,v in strategy.items()]),hide_index=True,use_container_width=True)
-            with st.expander('V11.1 — Nguyên nhân bỏ lỡ điểm vào 24H'):
+            with st.expander(f'{label} — Nguyên nhân bỏ lỡ điểm vào 24H'):
                 all_miss=feed.get('entry_miss_24h',{});new_miss=feed.get('engine_miss_24h',{})
                 if all_miss:
-                    st.dataframe(pd.DataFrame([{'Nguyên nhân':paper.MISS_LABELS.get(k,k),'Tất cả V10':v,'Riêng V11.1':new_miss.get(k,0)} for k,v in all_miss.items()]),hide_index=True,use_container_width=True)
+                    st.dataframe(pd.DataFrame([{'Nguyên nhân':paper.MISS_LABELS.get(k,k),'Tất cả V10':v,f'Riêng {label}':new_miss.get(k,0)} for k,v in all_miss.items()]),hide_index=True,use_container_width=True)
                 else:st.caption('Chưa có tín hiệu bỏ lỡ trong cửa sổ này.')
                 st.caption('Bỏ lỡ không phải lệnh thua; không gán lại nguyên nhân của bản ghi cũ.')
-            with st.expander('V11.1 — Chẩn đoán dòng lệnh MEXC'):
+            with st.expander(f'{label} — Chẩn đoán dòng lệnh MEXC'):
                 labels={'metadata':'Thiếu quy mô hợp đồng','schema':'Sai cấu trúc','fields':'Thiếu giá/khối lượng/hướng/thời gian','self_trade':'Tự khớp','flag':'Cờ M thiếu/sai','future':'Thời gian tương lai','before_sub':'Trước đăng ký','stale':'Quá trễ'}
                 rejects=feed.get('flow_rejects',{})
                 if rejects:st.dataframe(pd.DataFrame([{'Nguyên nhân':labels.get(k,k),'Bản tin bị loại':v} for k,v in rejects.items()]),hide_index=True,use_container_width=True)
@@ -158,7 +159,54 @@ def render():
         with st.expander('Tại sao chưa tạo thêm mẫu?'):
             st.dataframe(pd.DataFrame([{'Trạng thái hiện tại':k,'Số coin':v} for k,v in feed.get('decision_counts',{}).items()]),hide_index=True,use_container_width=True)
             st.caption('Ảnh chụp trạng thái, không phải số mẫu độc lập; không cộng các lần làm mới.')
-    else:st.info('Chưa nhận heartbeat V11/V11.1. Cài bản cập nhật Windows để tăng tốc thu mẫu.')
+    else:st.info('Chưa nhận heartbeat V11/V11.1/V12. Cài bản cập nhật Windows để tăng tốc thu mẫu.')
+    if feed.get('engine_revision')==13:
+        st.markdown('**V12 — MEXC Spot + Futures: nghiên cứu top gainer tự động**')
+        d=feed.get('daily_research',{})
+        states={'waiting':'Chờ dữ liệu MEXC ổn định','collecting':'Đang tải nến lịch sử','complete':'Đã hoàn thành lượt nghiên cứu','disk_low':'Tạm dừng nghiên cứu: còn dưới 2 GB trống','retry':'Đang chờ thử lại API'}
+        cols=st.columns(3)
+        cols[0].metric('Trạng thái',states.get(d.get('state'),'Chờ báo cáo'))
+        cols[1].metric('Cặp đã xử lý',f"{d.get('done',0)}/{d.get('total',0)}")
+        cols[2].metric('Cặp thiếu / lỗi',d.get('failed',0))
+        st.caption('Nghiên cứu tự động 30 ngày nến UTC đã đóng; tối đa 60 cặp thanh khoản + 40 cặp nghiên cứu ca trên mỗi thị trường. Mẫu hiện niêm yết có thiên lệch sống sót. Không cộng vào mẫu giao dịch hay tự mở vị thế.')
+        if not remote:
+            from paper_gainers import read, SEED
+            report=read(paper.DB.parent/'gainers_v12.json')
+            with st.expander('Kết quả lịch sử — Top gainer, đối chứng và kiểm định ngoài mẫu',expanded=True):
+                if report.get('panel'):
+                    st.caption('Lần hoàn thành: '+stamp(report.get('generated_at'))+' VN. Top 5 trong panel và tăng ≥10% ngày; không phải top toàn sàn. Kiểm tra 70% ngày đầu / 30% cuối.')
+                    summary=[]
+                    for market,p in report['panel'].items():
+                        b=p['test_baseline']; h=p.get('holdout') or {}
+                        summary.append({'Thị trường':market,'Cặp panel':p['panel'],'Ngày đủ dữ liệu':p['valid_days'],'Tỷ lệ nền kiểm định %':b.get('precision_pct'),'Giả thuyết chọn':p.get('selected'),'Mẫu ngoài tập học':h.get('n',0),'Tỷ lệ đúng ngoài tập học %':h.get('precision_pct'),'Vượt nền nghiên cứu':p.get('research_pass',False)})
+                    st.dataframe(pd.DataFrame(summary),hide_index=True,use_container_width=True)
+                    for market,p in report['panel'].items():
+                        st.write(market+' — các đợt tăng mạnh trong panel')
+                        if p.get('winners'):
+                            st.dataframe(pd.DataFrame([{**r,'prior':str(r.get('prior'))} for r in p['winners'][-30:]]),hide_index=True,use_container_width=True)
+                        case=report.get('cases',{}).get(market,{})
+                        st.caption(f"Nhóm ca riêng: {case.get('symbols',0)} cặp, {case.get('strong_days',0)} ngày-cặp tăng ≥10%; không dùng làm mẫu đối chứng.")
+                        if case.get('events'):st.dataframe(pd.DataFrame([{**r,'prior':str(r.get('prior'))} for r in case['events'][-30:]]),hide_index=True,use_container_width=True)
+                    st.caption('Proxy ngày tiếp theo vào giá mở, ra giá đóng, chi phí giả định 0,50%; không có spread/funding lịch sử. Tín hiệu lịch sử chỉ gợi ý ưu tiên theo dõi; không phải lãi/lỗ khớp lệnh. V12 vẫn phải vượt tập kiểm chứng báo giá tương lai.')
+                else:st.info('Chưa có báo cáo nến hoàn chỉnh. Worker tự xử lý từng cặp khi nguồn dữ liệu ổn định.')
+            with st.expander('Top gainer MEXC đã lưu trong GitHub trước nâng cấp'):
+                rows=[]
+                seed=read(SEED)
+                for snap in seed.get('snapshots',[]):
+                    for market in ('spot','futures'):
+                        for r in snap.get(market,[])[:3]:
+                            rows.append({'UTC':snap['collected_at_utc'],'Thị trường':market.upper(),'Coin':r['coin'],'Hạng':r['rank'],'Tăng 24H %':r['change24_pct']})
+                if rows:st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
+                st.caption('Ảnh chụp 24H lăn, không phải nến ngày. Spot đã sửa đơn vị tỷ lệ → %. Không suy ra lợi nhuận giao dịch.')
+                comparison=seed.get('comparison',{})
+                if comparison:
+                    st.write('Đối chiếu nhóm top 10 tăng ≥10% với ảnh chụp trước 24–48 giờ')
+                    counts=[]
+                    for market,v in comparison.get('summary',{}).items():
+                        counts.append({'Thị trường':market,'Quan sát ghép':v['n'],'Top đạt':v['hits'],'Trước đó -3% đến 15%':v['pre'],'Trong số đó thành top':v['preHits'],'Trước đó ≥15%':v['rise'],'Trong số đó thành top ':v['riseHits']})
+                    st.dataframe(pd.DataFrame(counts),hide_index=True,use_container_width=True)
+                    st.caption('Mỗi coin × ảnh chụp là một quan sát; không phải các mẫu độc lập. Chỉ coin có ở cả hai thời điểm, không có lệnh mô phỏng.')
+        else:st.caption('Web nhận tiến độ rút gọn; bảng nghiên cứu chi tiết nằm tại dashboard Windows.')
     if feed.get('collector_revision',0)>=2:
         total=len(feed.get('focus_coins',[]))
         cols=st.columns(4)
@@ -201,12 +249,12 @@ def render():
             monitor=g.get('monitor') or {}
             actual=g.get('actual') or {}
             rows.append({'Chiến lược':strategy_name(strategy),'Thị trường':regime,'Trạng thái':{'collect':'Thu mẫu','validate':'Kiểm chứng mới','active':'Đã đạt'}[g['stage']],
-                         'Bộ lọc':{'standard':'Chọn lọc 85+','selective':'Chặt 90+','strict':'Rất chặt 95+'}.get(g.get('profile')),'Mẫu học':training.get('n',0),'Lời học %':percent(training.get('win_rate')),'PnL TB học %':training.get('mean'),'Ngày học':training.get('days',0),'Coin học':training.get('coins',0),'Thiếu chuỗi học %':percent(training.get('censor')),'Mẫu tương lai':validation.get('n',0),'Lời tương lai %':percent(validation.get('win_rate')),
+                         'Bộ lọc':{**paper.adaptive_model.PROFILE_NAMES,**paper.adaptive_model.V12_PROFILE_NAMES}.get(g.get('profile')),'Mẫu học':training.get('n',0),'Lời học %':percent(training.get('win_rate')),'PnL TB học %':training.get('mean'),'Ngày học':training.get('days',0),'Coin học':training.get('coins',0),'Thiếu chuỗi học %':percent(training.get('censor')),'Mẫu tương lai':validation.get('n',0),'Lời tương lai %':percent(validation.get('win_rate')),
                          'Cận dưới %':percent(validation.get('lower')),'PnL TB tương lai %':validation.get('mean'),'PF tương lai':validation.get('pf'),
                          'Lời theo dõi %':percent(monitor.get('win_rate')),'Lệnh sổ gần nhất (≤10)':actual.get('n',0),'PnL các lệnh đó USD':actual.get('net_usdt'),'Lý do':g.get('reason')})
         if rows:st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
         else:st.info('Đang chờ tín hiệu có đủ dữ liệu để bắt đầu thu mẫu; chưa tạo thành tích giả.')
-        with st.expander('So sánh 3 bộ lọc trên từng nhóm (không đếm lặp thành mẫu mới)'):
+        with st.expander('So sánh các bộ lọc trên từng nhóm (không đếm lặp thành mẫu mới)'):
             profiles=[]
             for g in groups:
                 for name,m in g.get('training_profiles',{}).items():
@@ -308,7 +356,7 @@ def render():
                     st.caption('Trạng thái thoát không chứng minh nguyên nhân thị trường; hãy xem nhật ký từng tín hiệu.')
             summary=[{'Chiều':paper.direction(r),'Chiến lược':strategy_name(r.get('strategy')),'Phiên bản':r.get('strategy_version',1),'Kết quả ≥2,2%':r.get('target_net',r.get('target',0)),'Stop':r.get('stop',0),'Trailing cũ':r.get('trail',0),'Thoát dòng tiền':r.get('flow_exit',0),'Bảo vệ lợi nhuận':r.get('protect',0),'Thiếu dữ liệu quản lý':r.get('data_exit',0),'Hết hạn':r.get('timeout',0),'Bỏ lỡ giá':r.get('missed_entry',0),'Thiếu chuỗi':r.get('missing_gap',0),'Đang kiểm chứng':r.get('open',0)+r.get('queued',0)} for r in stats]
             st.dataframe(pd.DataFrame(summary),hide_index=True,use_container_width=True)
-        rows=[{'Coin':f['coin'],'Chiều':paper.direction(f),'Chiến lược':strategy_name(f.get('strategy')),'Phiên bản':f.get('strategy_version',1),'Nhóm V10':f.get('adaptive_group'),'Bộ lọc đạt khi khớp':', '.join(f.get('adaptive_profiles') or []),'Quyết định vào':f.get('entry_decision'),'Bộ thu':{11:'V11',12:'V11.1'}.get(f.get('collector_engine'),'Chưa ghi phiên bản'),'Spread lúc bỏ lỡ %':f.get('miss_spread_pct'),'Giá lệch lúc bỏ lỡ %':f.get('miss_price_move_pct'),'Báo VN':stamp(f['signal_ts']),'Điểm':f['score'],'Kết quả':f['status'],'PnL mô phỏng %':f.get('return_pct'),'Đã mở vị thế giả lập':f.get('paper_opened',False),'Số mẫu lúc báo':f.get('calibration',{}).get('n')} for f in data.get('forecasts',[])]
+        rows=[{'Coin':f['coin'],'Chiều':paper.direction(f),'Chiến lược':strategy_name(f.get('strategy')),'Phiên bản':f.get('strategy_version',1),'Nhóm V10':f.get('adaptive_group'),'Bộ lọc đạt khi khớp':', '.join(f.get('adaptive_profiles') or []),'Quyết định vào':f.get('entry_decision'),'Bộ thu':{11:'V11',12:'V11.1',13:'V12'}.get(f.get('collector_engine'),'Chưa ghi phiên bản'),'Spread lúc bỏ lỡ %':f.get('miss_spread_pct'),'Giá lệch lúc bỏ lỡ %':f.get('miss_price_move_pct'),'Báo VN':stamp(f['signal_ts']),'Điểm':f['score'],'Kết quả':f['status'],'PnL mô phỏng %':f.get('return_pct'),'Đã mở vị thế giả lập':f.get('paper_opened',False),'Số mẫu lúc báo':f.get('calibration',{}).get('n')} for f in data.get('forecasts',[])]
         if rows:st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
         if remote:st.caption('Website hiển thị tối đa 100 giao dịch và 100 dự báo gần nhất (có thể ít hơn do giới hạn kích thước); chỉ số tổng hợp vẫn tính toàn bộ sổ.')
         st.caption('V9.6–V10: +2,2% ròng là mốc đánh giá, không phải lệnh chốt tự động; bảo vệ lợi nhuận bắt đầu tại +1,5% ròng. V9.4–V9.5 áp dụng mức cũ. Đếm tần suất theo lợi nhuận ròng khi kết thúc kiểm chứng. V9.3 trở về trước giữ quy tắc cũ. Mất chuỗi >40 giây: missing_gap, không tính thắng/thua. Điểm không phải xác suất thắng.')

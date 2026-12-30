@@ -27,14 +27,14 @@ from validation_v3 import (
     collect_events, temporal_split, report_rows, report_groups, evaluate, summarize,
 )
 
-st.set_page_config(page_title="Pre-Pump & Dump Scanner | 4 Exchanges", layout="wide")
-st.title("🔎 Pre-Pump & Dump Scanner — 4 sàn")
-st.caption("Binance • Bybit • OKX • MEXC | V11.1 Research: Survival100 · chọn coin theo chất lượng dòng lệnh, 18–40 coin, tối đa 20 dự báo; giữ nguyên mô hình kiểm chứng V10 và sổ mô phỏng. Đồng bộ OneDrive/Google Drive hoặc GitHub. Không đặt lệnh thật.")
+st.set_page_config(page_title="Pre-Pump & Dump Scanner | MEXC", layout="wide")
+st.title("🔎 Pre-Pump & Dump Scanner — MEXC")
+st.caption("V12 Research: Survival100 · nghiên cứu MEXC Spot + Futures, chọn lọc tự động trên dữ liệu kiểm chứng; giữ nguyên sổ mô phỏng. Đồng bộ OneDrive/Google Drive hoặc GitHub. Không đặt lệnh thật.")
 _okx_lock = threading.Lock()
 _okx_last_request = [0.0]
 
 BASE = {"binance": "https://fapi.binance.com", "bybit": "https://api.bybit.com",
-        "okx": "https://www.okx.com", "mexc": "https://contract.mexc.com"}
+        "okx": "https://www.okx.com", "mexc": "https://api.mexc.com"}
 # Block obvious traditional-asset derivatives; this is NOT a verified crypto-only registry.
 EXCLUDE = ("XAU", "XAG", "OIL", "GOLD", "SILVER", "EUR", "GBP", "JPY",
            "USOIL", "UKOIL", "SOXS", "QQQ", "SPY", "SHELL", "STOCK")
@@ -341,7 +341,7 @@ def aggregate_coin_signals(frame):
 
 with st.sidebar:
     st.header("Cấu hình quét")
-    selected = st.multiselect("Sàn", list(BASE), default=list(BASE))
+    selected = st.multiselect("Sàn", ["mexc"], default=["mexc"])
     top = st.slider("Hợp đồng thanh khoản cao mỗi sàn", 5, 60, 15, 5)
     st.caption("Quét thêm tối đa 50% số hợp đồng giảm 24H; giữ nguyên mẫu thanh khoản cao.")
     minimum = st.number_input("Turnover 24h tối thiểu (USDT)", min_value=0,
@@ -353,7 +353,7 @@ with st.sidebar:
 st.info("V2.2: Đo thời gian nén liên tục trên nến 1H và phát hiện breakout xảy ra trong 4 nến 1H đã đóng. "
         "Hai nhóm: tích lũy lâu chưa breakout và vừa breakout có điều kiện tiếp diễn. "
         "Đây là điểm quy tắc chưa backtest, KHÔNG phải xác suất pump hay lời khuyên mua bán.")
-st.caption("V2.3: bảng đầu tiên xếp hạng theo coin, gộp quan sát đa sàn và đánh dấu bất đồng. "
+st.caption("Bảng đầu tiên xếp hạng theo coin MEXC. "
            "Dữ liệu giới hạn 100–130 nến; chưa đo Spot CVD, OI hay xác suất 4H. "
            "Chưa bảo đảm lọc hết tài sản phi crypto.")
 if st.button("🔄 QUÉT NGAY", type="primary"):
@@ -566,17 +566,22 @@ def _render_mexc_live():
     except (OSError, ValueError):
         _top_data = None
     _top_data = _newest_mexc_snapshot("data/mexc_top_gainers/latest.json", _top_data)
+    if _top_data and _top_data.get("spot_pct_version")!=2:_top_data=None
     from mexc_top_gainers import _rank, _merged, early_watch
+    if st.session_state.get("_spot_pct_version")!=2:
+        st.session_state.pop("_live_top_history",None)
+        st.session_state.pop("_early_crossings",None)
+        st.session_state["_spot_pct_version"]=2
     _live_ts, _live_markets, _live_errors = _live_top_tickers()
     if _live_errors:
         st.warning("API trực tiếp: " + " | ".join(_live_errors))
     if any(_live_markets.values()):
         # History has no collected_at_utc; use raw remote history if available.
         _history = _remote_mexc_snapshot("data/mexc_top_gainers/history.json") or {}
-        _samples = {int(item["ts"]): item for item in _history.get("snapshots", [])
+        _samples = {int(item["ts"]): item for item in (_history.get("snapshots", []) if _history.get("spot_pct_version")==2 else [])
                     if 0 < _live_ts - int(item["ts"]) <= 1800}
         for item in st.session_state.get("_live_top_history", []):
-            if 0 < _live_ts - int(item["ts"]) <= 1800:
+            if item.get("spot_pct_version")==2 and 0 < _live_ts - int(item["ts"]) <= 1800:
                 _samples[int(item["ts"])] = item
         _saved_events = list((_top_data or {}).get("early_events", []))
         _saved_events += st.session_state.get("_early_crossings", [])
@@ -736,11 +741,11 @@ def _render_mexc_live():
         st.caption(f"Quét ticker toàn thị trường; phân tích nến tối đa {len(_pairs)} cặp mỗi lượt. Danh sách chi tiết thay đổi theo phút.")
         _ranked = _rank({f"{market}:{coin}": row for market, values in _live_markets.items()
                          for coin, row in values.items()}, list(_samples.values()), _live_ts)
-        _samples[_live_ts] = {"ts": _live_ts, "markets": {
+        _samples[_live_ts] = {"ts": _live_ts, "spot_pct_version":2,"markets": {
             market: {coin: {"price": row["price"], "change24_pct": row["change24_pct"], "turnover24_usdt":row["turnover24_usdt"]}
                      for coin, row in values.items()} for market, values in _live_markets.items()}}
         st.session_state["_live_top_history"] = sorted(_samples.values(), key=lambda x: x["ts"])[-125:]
-        _top_data = {"collected_at_utc": pd.Timestamp(_live_ts, unit="s", tz="UTC").isoformat(),
+        _top_data = {"spot_pct_version":2,"collected_at_utc": pd.Timestamp(_live_ts, unit="s", tz="UTC").isoformat(),
                      "spot_universe": len(_live_markets.get("SPOT", {})),
                      "futures_universe": len(_live_markets.get("FUTURES", {})),
                      "spot_top30": [x for x in _ranked if x["market"] == "SPOT"],

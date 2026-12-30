@@ -1,3 +1,7 @@
+## V12 MEXC Research — bản cập nhật Windows
+
+Tập trung MEXC Spot + Futures, nghiên cứu top gainer 30 ngày tự động, bảng đối chứng, tự chọn bộ lọc forward có kiểm chứng và bảo toàn sổ cũ. [Hướng dẫn nâng cấp V12](SURVIVAL100_V12.md).
+
 > **Survival100 V11.1 Research:** [Cập nhật Windows an toàn, giữ dữ liệu và tối ưu dòng lệnh](SURVIVAL100_V111.md). V11.1 ưu tiên coin có dữ liệu dùng được, tách nguyên nhân bỏ lỡ, đo riêng bộ thu mới; giữ mô hình V10 và sổ mô phỏng. Backtest OHLCV độc lập vẫn có trong V11.
 
 # Pre-Pump Scanner Web

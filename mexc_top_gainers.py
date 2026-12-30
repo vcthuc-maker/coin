@@ -82,7 +82,7 @@ def _spot_markets():
             continue
         rows[base] = {
             "market": "SPOT", "coin": base, "pair": symbol,
-            "price": price, "change24_pct": change,
+            "price": price, "change24_pct": change * 100,
             "turnover24_usdt": turnover,
         }
     return rows
@@ -454,7 +454,7 @@ def run(now=None):
 
     markets = {"SPOT": spot, "FUTURES": futures}
     old_history = _read(HISTORY, {"snapshots": []})
-    history = old_history.get("snapshots", []) if isinstance(old_history, dict) else []
+    history = old_history.get("snapshots", []) if isinstance(old_history, dict) and old_history.get("spot_pct_version")==2 else []
     history = [s for s in history if 0 < now - int(s.get("ts", now)) <= 4 * 3600]
     history.append({"ts": now, "markets": {
         market: {coin: {"price": row["price"], "change24_pct": row["change24_pct"], "turnover24_usdt": row["turnover24_usdt"]}
@@ -464,6 +464,7 @@ def run(now=None):
     history = history[-MAX_HISTORY:]
 
     previous = _read(LATEST, {})
+    if previous.get("spot_pct_version")!=2:previous={}
     ranked = _rank(
         {f"{market}:{coin}": row for market, values in markets.items()
          for coin, row in values.items()}, history[:-1], now
@@ -473,6 +474,7 @@ def run(now=None):
     alerts = _new_alerts(ranked, previous, now)
     alert_log = (previous.get("alert_log", []) + alerts)[-500:]
     payload = {
+        "spot_pct_version": 2,
         "collected_at_utc": datetime.fromtimestamp(now, timezone.utc).isoformat(),
         "spot_universe": len(spot), "futures_universe": len(futures),
         "spot_top30": [x for x in ranked if x["market"] == "SPOT"],
@@ -486,7 +488,7 @@ def run(now=None):
         "top_keys": [f'{x["market"]}:{x["coin"]}' for x in ranked],
         "note": "Top 30 theo % thay đổi 24H của từng thị trường. 5M là chênh lệch snapshot thực; không dự báo pump.",
     }
-    _write(HISTORY, {"snapshots": history})
+    _write(HISTORY, {"spot_pct_version":2,"snapshots": history})
     _write(LATEST, payload)
     # V5 checkpoint rides the existing data/mexc_top_gainers commit. Failure here
     # must never stop the legacy radar or its historical snapshots.
