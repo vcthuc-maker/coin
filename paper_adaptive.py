@@ -9,11 +9,11 @@ import json, math
 
 VERSION=10
 REVISION=1
-TARGET_WIN=.75
+TARGET_WIN=.70
 MIN_SAMPLE=40
 MIN_DAYS=5
 MIN_COINS=8
-MIN_LOWER=.60
+MIN_LOWER=.54  # 28/40 wins has 95% Wilson lower bound 54.57%
 MIN_MEAN=.10  # percentage points of net return per signal
 MIN_PF=1.3
 MAX_CENSOR=.10
@@ -76,8 +76,11 @@ def init_group(now):
     return {'stage':'collect','profile':None,'training_from':now,'selected_at':None,'activated_at':None,
             'retry_at':0,'reason':'Thu thập dữ liệu mới, chưa sử dụng số dư','training':None,'validation':None,'monitor':None}
 
+def policy():
+    return {'target_win':TARGET_WIN,'min_lower':MIN_LOWER}
+
 def fresh_state(now):
-    return {'revision':REVISION,'started_at':now,'reviewed_at':0,'frozen':False,'groups':{},'events':[]}
+    return {'revision':REVISION,'policy':policy(),'started_at':now,'reviewed_at':0,'frozen':False,'groups':{},'events':[]}
 
 def metrics(rows):
     """PnL > 0 is a winning signal; zero is nonwinning. Missing is explicit.
@@ -131,6 +134,11 @@ def review(db,state,now,frozen=False,force=False,auto=False):
     """Mutates only caller-owned state, which is persisted atomically with ledger."""
     if not isinstance(state,dict) or state.get('revision')!=REVISION:state=fresh_state(now)
     state['frozen']=bool(frozen)
+    # Re-evaluate the existing cohorts once under the new policy, without resetting
+    # old history, changing dates, or reviving previously retired groups.
+    if state.get('policy')!=policy():
+        state['policy']=policy();force=True
+        event(state,'ALL',now,'policy','Chuẩn V12.1: tỷ lệ lời ≥70%, cận dưới Wilson ≥54%; giữ nguyên mẫu cũ')
     if not force and state['reviewed_at'] and now-state['reviewed_at']<REVIEW:return state
     state['reviewed_at']=now
     buckets={}
@@ -167,7 +175,7 @@ def review(db,state,now,frozen=False,force=False,auto=False):
                 if qualified(m):
                     g.update(stage='active',activated_at=now,last_verified_at=now,reason='Đạt ngưỡng mẫu tương lai; cho phép thử vốn thấp')
                     event(state,key,now,'activate',g['profile'])
-                else:retreat(state,key,g,now,'Mẫu tương lai không đạt 75% / hiệu quả ròng / độ tin cậy')
+                else:retreat(state,key,g,now,f'Mẫu tương lai không đạt {TARGET_WIN:.0%} / hiệu quả ròng / độ tin cậy')
         elif g['stage']=='active':
             samples=cohort(rows,g['profile'],g['activated_at'],now)
             samples=sorted(samples,key=lambda r:(r['completed_at'],r['entry_ts']))[-30:]
@@ -186,12 +194,13 @@ def review(db,state,now,frozen=False,force=False,auto=False):
                 recent=cohort(rows,g['profile'],g.get('last_verified_at',g['activated_at']),now)
                 renewal=metrics(sorted(recent,key=lambda r:(r['completed_at'],r['entry_ts']))[-60:])
                 if qualified(renewal):
-                    g['last_verified_at']=now;event(state,key,now,'renew','Mẫu mới đạt lại chuẩn 75%')
+                    g['last_verified_at']=now;event(state,key,now,'renew',f'Mẫu mới đạt lại chuẩn {TARGET_WIN:.0%}')
                 else:retreat(state,key,g,now,'Hết 30 ngày, chưa tái xác nhận trên đủ mẫu mới')
     return state
 
 def permit(state,key,eligible,now):
     if not valid_group(key) or not isinstance(state,dict) or state.get('revision')!=REVISION:return None
+    if state.get('policy')!=policy():return None
     g=state.get('groups',{}).get(key,{})
     # Periodic review is mandatory. Missing/stale state can never open a trade.
     reviewed=state.get('reviewed_at')
@@ -211,5 +220,5 @@ def public_view(state):
         rows.append({'group':key,'stage':g['stage'],'profile':g.get('profile'),'reason':g['reason'],
                      'training':g.get('training'),'validation':g.get('validation'),'monitor':g.get('monitor'),
                      'training_profiles':g.get('training_profiles',{}),'actual':g.get('actual')})
-    return {'revision':REVISION,'started_at':state['started_at'],'reviewed_at':state['reviewed_at'],
+    return {'revision':REVISION,'policy':state.get('policy',{'target_win':.75,'min_lower':.60}),'started_at':state['started_at'],'reviewed_at':state['reviewed_at'],
             'frozen':state.get('frozen',False),'groups':rows,'events':state.get('events',[])[-10:]}

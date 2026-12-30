@@ -80,7 +80,7 @@ def stats(rows,rule=None):
     return {'n':len(chosen),'hits':hits,'precision_pct':round(100*hits/len(chosen),2) if chosen else None,
             'recall_pct':round(100*hits/base,2) if base else None,
             'days':len({r['day'] for r in chosen}),'coins':len({r['coin'] for r in chosen}),
-            'mean_next_day_pct':round(sum(r['return_pct'] for r in chosen)/len(chosen),3) if chosen else None}
+            'mean_target_day_return_pct':round(sum(r['return_pct'] for r in chosen)/len(chosen),3) if chosen else None}
 
 def next_day_proxy(bar):
     if not bar:return None

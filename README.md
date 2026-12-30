@@ -1,3 +1,7 @@
+## V12.1 MEXC — chuẩn kiểm chứng 70%
+
+Bản điều chỉnh nhanh giữ nguyên sổ và nghiên cứu V12, tỷ lệ lời tối thiểu 70% và cận dưới Wilson 54%. [Hướng dẫn cập nhật Windows V12.1](SURVIVAL100_V121.md).
+
 ## V12 MEXC Research — bản cập nhật Windows
 
 Tập trung MEXC Spot + Futures, nghiên cứu top gainer 30 ngày tự động, bảng đối chứng, tự chọn bộ lọc forward có kiểm chứng và bảo toàn sổ cũ. [Hướng dẫn nâng cấp V12](SURVIVAL100_V12.md).

@@ -18,7 +18,7 @@ LOG=logging.getLogger('survival100')
 CANDLE_WORKERS=4
 FOCUS_DWELL=420
 COLLECTOR_REVISION=7
-ENGINE_REVISION=13  # V12; strategy_version remains 10
+ENGINE_REVISION=14  # V12.1; strategy_version remains 10
 
 @contextlib.contextmanager
 def single_worker(path):
@@ -304,7 +304,7 @@ def run(once=False):
                     if sync_task is not None and sync_task.done():
                         try:last_sync=sync_task.result();sync_error=None;LOG.info('Web snapshot synced')
                         except SyncError as exc:sync_error=str(exc);sync_due=max(sync_due,now+exc.retry);LOG.warning('Web sync: %s',sync_error)
-                        except Exception:sync_error='Lỗi đồng bộ không xác định';sync_due=max(sync_due,now+300);LOG.warning('Web sync failed')
+                        except Exception as exc:sync_error='Lỗi đồng bộ ('+type(exc).__name__+'); kiểm tra worker.log';sync_due=max(sync_due,now+300);LOG.warning('Web sync failed (%s): %s',type(exc).__name__,str(exc)[:160])
                         sync_task=None
                     changes=[m['change24_pct'] for m in markets.values() if paper.n(m.get('change24_pct')) is not None and (m.get('turnover24_usdt') or 0)>=paper.MIN_TURNOVER_USDT]
                     breadth=sum(v<0 for v in changes)/len(changes) if changes else None

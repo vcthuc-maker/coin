@@ -34,6 +34,8 @@ def public_snapshot(data, now=None):
     adaptive=a.get('adaptive_summary')
     if isinstance(adaptive,dict):
         summary=fields(adaptive,'revision started_at reviewed_at frozen')
+        if isinstance(adaptive.get('policy'),dict):
+            summary['policy']=fields(adaptive['policy'],'target_win min_lower')
         summary['groups']=[]
         for g in adaptive.get('groups',[])[:24]:
             row=fields(g,'group stage profile reason')
@@ -126,6 +128,8 @@ def validate(d):
     adaptive=a.get('adaptive_summary')
     if adaptive is not None:
         if not isinstance(adaptive,dict) or adaptive.get('revision')!=1 or not isinstance(adaptive.get('groups'),list) or len(adaptive['groups'])>24:raise ValueError('Invalid adaptive summary')
+        policy=adaptive.get('policy')
+        if policy is not None and (not isinstance(policy,dict) or not all(number(policy.get(k)) and 0<policy[k]<=1 for k in ('target_win','min_lower')) or policy['min_lower']>policy['target_win']):raise ValueError('Invalid adaptive policy')
         if not isinstance(adaptive.get('events',[]),list) or len(adaptive.get('events',[]))>10:raise ValueError('Invalid adaptive event list')
         for g in adaptive['groups']:
             if not isinstance(g,dict) or g.get('stage') not in ('collect','validate','active') or not isinstance(g.get('group'),str) or not isinstance(g.get('reason'),str):raise ValueError('Invalid adaptive group')
@@ -145,6 +149,19 @@ def encode(data):
         body=PREFIX+json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False)
         if len(body.encode('utf-8'))<=MAX_BODY:return body
         data={**data,'trades':data['trades'][:max(10,len(data['trades'])//2)],'forecasts':data['forecasts'][:max(10,len(data['forecasts'])//2)],'curve':data['curve'][::2],'trade_report':data.get('trade_report',[])[:max(5,len(data.get('trade_report',[]))//2)]}
+    # V12 has 8 overlapping profiles per group. If history trimming alone is
+    # insufficient, map the public view to a compact summary; the local ledger
+    # and full reports are not modified. Preserve chosen/validation/monitor metrics.
+    a=data.get('account',{});adaptive=a.get('adaptive_summary')
+    if isinstance(adaptive,dict):
+        groups=[]
+        for g in adaptive.get('groups',[]):
+            profiles=g.get('training_profiles',{});best=max(profiles,key=lambda k:profiles[k].get('n',0),default=None) if isinstance(profiles,dict) else None
+            keep={k:v for k,v in profiles.items() if k in (best,g.get('profile'))} if isinstance(profiles,dict) else {}
+            groups.append({**g,'training_profiles':keep})
+        data={**data,'account':{**a,'adaptive_summary':{**adaptive,'groups':groups,'compact_profiles':True}}}
+        body=PREFIX+json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False)
+        if len(body.encode('utf-8'))<=MAX_BODY:return body
     raise ValueError('Snapshot exceeds publication cap')
 
 def decode(release):

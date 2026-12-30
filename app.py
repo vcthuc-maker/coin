@@ -29,7 +29,7 @@ from validation_v3 import (
 
 st.set_page_config(page_title="Pre-Pump & Dump Scanner | MEXC", layout="wide")
 st.title("🔎 Pre-Pump & Dump Scanner — MEXC")
-st.caption("V12 Research: Survival100 · nghiên cứu MEXC Spot + Futures, chọn lọc tự động trên dữ liệu kiểm chứng; giữ nguyên sổ mô phỏng. Đồng bộ OneDrive/Google Drive hoặc GitHub. Không đặt lệnh thật.")
+st.caption("V12.1 Research: Survival100 · nghiên cứu MEXC Spot + Futures, chọn lọc tự động trên dữ liệu kiểm chứng; giữ nguyên sổ mô phỏng. Đồng bộ OneDrive/Google Drive hoặc GitHub. Không đặt lệnh thật.")
 _okx_lock = threading.Lock()
 _okx_last_request = [0.0]
 

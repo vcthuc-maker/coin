@@ -547,7 +547,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         a['loss_pause_seconds']=loss_pause(db,now)
         if adaptive:
             frozen=(Path(path or DB).parent/'adaptive-freeze.flag').exists()
-            a['adaptive']=adaptive_model.review(db,a.get('adaptive'),now,frozen,force=a['closed']!=closed_before,auto=a['feed'].get('engine_revision')==13)
+            a['adaptive']=adaptive_model.review(db,a.get('adaptive'),now,frozen,force=a['closed']!=closed_before,auto=a['feed'].get('engine_revision') in (13,14))
         pending=[json.loads(x[0]) for x in db.execute("SELECT payload FROM forecasts WHERE status IN ('queued','open') ORDER BY ts")]
         for f in pending:
             q=quote(quotes.get(f['coin']),now)
@@ -585,7 +585,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                         px=price_in(q,direction(f));f.update(status='open',entry=px,entry_ts=q['ts'],last_ts=q['ts'],qty=1.,notional=px,fee_in=px*FEE,funding_usdt=0.,fund_rate=debit_rate(q,direction(f)),max_gap=0)
                         if adaptive:
                             key=adaptive_model.group(fresh_strategy,a['feed'].get('market_regime'))
-                            eligible=(adaptive_model.research_profiles if f.get('collector_engine')==13 and a['feed'].get('engine_revision')==13 else adaptive_model.profiles)(fresh_score,fresh_x,direction(f))
+                            eligible=(adaptive_model.research_profiles if f.get('collector_engine') in (13,14) and a['feed'].get('engine_revision') in (13,14) else adaptive_model.profiles)(fresh_score,fresh_x,direction(f))
                             paired=[p for p in eligible if p in f.get('adaptive_signal_profiles',[])] if key==f.get('adaptive_group') else []
                             f['adaptive_profiles']=paired
                             granted=adaptive_model.permit(a['adaptive'],key,paired,now) if paired else None
@@ -634,7 +634,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
             cal=calibration(db,score,now,strategy);mode=permission(score,cal)
             if adaptive:
                 key=adaptive_model.group(strategy,a['feed'].get('market_regime'))
-                eligible=(adaptive_model.research_profiles if a['feed'].get('engine_revision')==13 else adaptive_model.profiles)(score,x,strategy_side(strategy))
+                eligible=(adaptive_model.research_profiles if a['feed'].get('engine_revision') in (13,14) else adaptive_model.profiles)(score,x,strategy_side(strategy))
                 granted=adaptive_model.permit(a['adaptive'],key,eligible,now)
                 mode=adaptive_model.LOW_RISK if granted else None
             if len(a['candidates'])<12:a['candidates'].append({'coin':coin,'score':score,'strategy':strategy,'side':strategy_side(strategy),'reason':why,'features':{k:n(v) for k,v in x.items() if isinstance(v,(float,int)) and not isinstance(v,bool)},'calibration':cal})
@@ -648,7 +648,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
             elif available<=0:d.update(status='Đủ số tín hiệu đang kiểm chứng')
             else:
                 f={'id':f'{coin}:{now}','model':MODEL,'strategy':strategy,'side':side,'strategy_version':STRATEGY_VERSION,'signal_ts':now,'coin':coin,'signal_quote_ts':q['ts'],'signal_price':price_in(q,side),'score':score,'reason':why,'calibration':cal,'mode':mode,'status':'queued','paper_opened':False,'entry_decision':'Chờ báo giá mới','exit_policy':exit_policy(x,strategy),'spread_limit_pct':spread_limit(x,side),'reentry_of':reentry_of}
-                if a['feed'].get('engine_revision') in (11,12,13):
+                if a['feed'].get('engine_revision') in (11,12,13,14):
                     f['collector_engine']=a['feed']['engine_revision']
                 if adaptive:
                     a['adaptive']['groups'].setdefault(key,adaptive_model.init_group(a['adaptive']['started_at']))
@@ -663,7 +663,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                 d.update(status='Đang giữ vị thế',reason=p['hold_state']['reason'])
         a['strategy_version']=STRATEGY_VERSION
         a['decisions']=list(decisions.values())[:48]
-        if a['feed'].get('engine_revision') in (11,12,13):
+        if a['feed'].get('engine_revision') in (11,12,13,14):
             a['feed'].update(pending_limit=limit,pending_active=pending_count+max(0,limit-pending_count)-available,
                              decision_counts=dict(Counter(d.get('status','Chờ') for d in decisions.values())))
         # Save one bounded decision snapshot each five minutes, local only.
@@ -779,12 +779,12 @@ def read_snapshot(path=None,now=None):
               AND json_extract(payload,'$.return_pct')<0 GROUP BY 1,2,3
         """):
             strategy_stats[(strategy,version)].setdefault('loss_by_exit',{})[status]=count
-        if a.get('feed',{}).get('engine_revision') in (11,12,13):
+        if a.get('feed',{}).get('engine_revision') in (11,12,13,14):
             recent=[json.loads(raw) for raw, in db.execute("""SELECT payload FROM forecasts
                 WHERE ts>=? AND ts<=? AND json_extract(payload,'$.strategy_version')=?""",
                 (now-86400,now,STRATEGY_VERSION))]
             a['feed']['research_24h']=research_counts(recent)
-            if a['feed']['engine_revision'] in (12,13):
+            if a['feed']['engine_revision'] in (12,13,14):
                 own=[f for f in recent if f.get('collector_engine')==a['feed']['engine_revision']]
                 a['feed']['engine_24h']=research_counts(own)
                 a['feed']['entry_miss_24h']=miss_counts(recent)
