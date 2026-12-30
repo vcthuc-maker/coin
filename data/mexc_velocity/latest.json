@@ -1,27 +1,37 @@
 {
-  "collected_at_utc": "2026-12-30T01:11:06+00:00",
-  "universe_size": 953,
+  "collected_at_utc": "2026-12-30T06:38:14+00:00",
+  "universe_size": 1054,
   "history_intervals": 1,
   "rows": [
     {
-      "coin": "SOLC/USDT",
+      "coin": "BANANA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001345,
+      "giá": 5.136,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 53.18,
-      "turnover 24H USDT": 296802
+      "24H %": 61.4,
+      "turnover 24H USDT": 5846305
     },
     {
       "coin": "GEN/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.03006,
+      "giá": 0.0362,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 37.38,
-      "turnover 24H USDT": 130611
+      "24H %": 65.44,
+      "turnover 24H USDT": 211301
+    },
+    {
+      "coin": "YB/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.07135,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 28.95,
+      "turnover 24H USDT": 339371
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
