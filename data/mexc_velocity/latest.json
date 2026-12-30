@@ -1,77 +1,17 @@
 {
-  "collected_at_utc": "2026-12-30T15:46:00+00:00",
-  "universe_size": 1061,
+  "collected_at_utc": "2026-12-30T21:41:55+00:00",
+  "universe_size": 1059,
   "history_intervals": 1,
   "rows": [
     {
-      "coin": "BANANA/USDT",
+      "coin": "ENJ/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 4.504,
+      "giá": 0.02475,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 41.54,
-      "turnover 24H USDT": 8893002
-    },
-    {
-      "coin": "RED/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.12089,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 58.06,
-      "turnover 24H USDT": 8908194
-    },
-    {
-      "coin": "ACU/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.11477,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 49.07,
-      "turnover 24H USDT": 1624597
-    },
-    {
-      "coin": "BAN/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.10677,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 43.04,
-      "turnover 24H USDT": 1005264
-    },
-    {
-      "coin": "SOLC/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001347,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 53.41,
-      "turnover 24H USDT": 305165
-    },
-    {
-      "coin": "COLLECT/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.04049,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 27.93,
-      "turnover 24H USDT": 565076
-    },
-    {
-      "coin": "AGENC/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.002391,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 45.26,
-      "turnover 24H USDT": 126673
+      "24H %": 59.16,
+      "turnover 24H USDT": 2657863
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
