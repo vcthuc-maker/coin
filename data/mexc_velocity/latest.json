@@ -1,17 +1,27 @@
 {
-  "collected_at_utc": "2026-12-29T19:54:39+00:00",
-  "universe_size": 1058,
+  "collected_at_utc": "2026-12-30T01:11:06+00:00",
+  "universe_size": 953,
   "history_intervals": 1,
   "rows": [
     {
       "coin": "SOLC/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.00116,
+      "giá": 0.001345,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 32.11,
-      "turnover 24H USDT": 269461
+      "24H %": 53.18,
+      "turnover 24H USDT": 296802
+    },
+    {
+      "coin": "GEN/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.03006,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 37.38,
+      "turnover 24H USDT": 130611
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
