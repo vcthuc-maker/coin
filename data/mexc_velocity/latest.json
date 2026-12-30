@@ -1,57 +1,77 @@
 {
-  "collected_at_utc": "2026-12-30T07:55:27+00:00",
-  "universe_size": 1059,
-  "history_intervals": 2,
+  "collected_at_utc": "2026-12-30T15:46:00+00:00",
+  "universe_size": 1061,
+  "history_intervals": 1,
   "rows": [
     {
       "coin": "BANANA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 5.705,
+      "giá": 4.504,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 79.28,
-      "turnover 24H USDT": 7034612
+      "24H %": 41.54,
+      "turnover 24H USDT": 8893002
+    },
+    {
+      "coin": "RED/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.12089,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 58.06,
+      "turnover 24H USDT": 8908194
+    },
+    {
+      "coin": "ACU/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.11477,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 49.07,
+      "turnover 24H USDT": 1624597
     },
     {
       "coin": "BAN/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0957,
+      "giá": 0.10677,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 28.21,
-      "turnover 24H USDT": 965024
+      "24H %": 43.04,
+      "turnover 24H USDT": 1005264
     },
     {
       "coin": "SOLC/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001212,
+      "giá": 0.001347,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 38.04,
-      "turnover 24H USDT": 292724
+      "24H %": 53.41,
+      "turnover 24H USDT": 305165
     },
     {
-      "coin": "YB/USDT",
+      "coin": "COLLECT/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0712,
+      "giá": 0.04049,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 28.68,
-      "turnover 24H USDT": 517321
+      "24H %": 27.93,
+      "turnover 24H USDT": 565076
     },
     {
-      "coin": "GEN/USDT",
+      "coin": "AGENC/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0353,
+      "giá": 0.002391,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 61.33,
-      "turnover 24H USDT": 247881
+      "24H %": 45.26,
+      "turnover 24H USDT": 126673
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
