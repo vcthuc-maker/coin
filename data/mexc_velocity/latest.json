@@ -1,37 +1,57 @@
 {
-  "collected_at_utc": "2026-12-30T06:38:14+00:00",
-  "universe_size": 1054,
-  "history_intervals": 1,
+  "collected_at_utc": "2026-12-30T07:55:27+00:00",
+  "universe_size": 1059,
+  "history_intervals": 2,
   "rows": [
     {
       "coin": "BANANA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 5.136,
+      "giá": 5.705,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 61.4,
-      "turnover 24H USDT": 5846305
+      "24H %": 79.28,
+      "turnover 24H USDT": 7034612
     },
     {
-      "coin": "GEN/USDT",
+      "coin": "BAN/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.0362,
+      "giá": 0.0957,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 65.44,
-      "turnover 24H USDT": 211301
+      "24H %": 28.21,
+      "turnover 24H USDT": 965024
+    },
+    {
+      "coin": "SOLC/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.001212,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 38.04,
+      "turnover 24H USDT": 292724
     },
     {
       "coin": "YB/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.07135,
+      "giá": 0.0712,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 28.95,
-      "turnover 24H USDT": 339371
+      "24H %": 28.68,
+      "turnover 24H USDT": 517321
+    },
+    {
+      "coin": "GEN/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.0353,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 61.33,
+      "turnover 24H USDT": 247881
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
