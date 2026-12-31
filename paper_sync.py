@@ -40,10 +40,19 @@ def public_snapshot(data, now=None):
         for g in adaptive.get('groups',[])[:24]:
             row=fields(g,'group stage profile reason')
             for k in ('training','validation','monitor','actual'):
-                if isinstance(g.get(k),dict):row[k]=fields(g[k],'n total wins win_rate lower mean pf censor days coins net_usdt net_pct_sum')
+                if isinstance(g.get(k),dict):row[k]=fields(g[k],'n total wins win_rate lower mean pf censor days coins net_usdt net_pct_sum stress_mean positive_days blocks edge_vs_standard baseline_n baseline_censor day_mean')
             profiles=g.get('training_profiles',{})
             if isinstance(profiles,dict):
                 row['training_profiles']={name:fields(m,'n total wins win_rate lower mean pf censor days coins') for name,m in profiles.items() if name in ('standard','selective','strict','v12_early','v12_volume','v12_low_cost','v12_postpump','v12_context') and isinstance(m,dict)}
+            shadow=g.get('v13_shadow')
+            if isinstance(shadow,dict):
+                row['v13_shadow']=fields(shadow,'stage profile reason started_at selected_at')
+                for k in ('training','validation'):
+                    if isinstance(shadow.get(k),dict):row['v13_shadow'][k]=fields(shadow[k],'n total wins win_rate lower mean pf censor days coins stress_mean positive_days blocks edge_vs_standard baseline_n baseline_censor day_mean')
+                from paper_v13 import PROFILE_NAMES as V13_PROFILES
+                reports=shadow.get('reports',{})
+                if isinstance(reports,dict):
+                    row['v13_shadow']['reports']={k:fields(v,'n win_rate mean pf days coins blocks stress_mean edge_vs_standard baseline_n') for k,v in reports.items() if k in V13_PROFILES and isinstance(v,dict)}
             summary['groups'].append(row)
         summary['events']=[fields(e,'ts group action reason') for e in adaptive.get('events',[])[-10:]]
         account['adaptive_summary']=summary
@@ -60,7 +69,15 @@ def public_snapshot(data, now=None):
     account['decisions']=[fields(r,'coin status reason score strategy side change24 turnover r3 r5 alert observed_ts spread spread_limit_pct pump_rise_pct pump_drawdown_pct') for r in a.get('decisions',[])[:48]]
     # Errors can contain system-specific paths and must not be uploaded.
     f=a.get('feed',{})
-    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth engine_revision focus_limit pending_limit pending_active capacity_reason quality_ready quality_cooling quality_rotations')
+    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth engine_revision focus_limit pending_limit pending_active capacity_reason quality_ready quality_cooling quality_rotations v13_ready')
+    if isinstance(f.get('v13_guard'),dict):
+        guard=f['v13_guard'];g=fields(guard,'state ts age universe snapshots previous_gap_seconds')
+        for name in ('coverage','reference_age_s'):
+            coverage=guard.get(name)
+            if isinstance(coverage,dict):g[name]=fields(coverage,'1 3 5 15 60')
+        for k in ('up','down'):
+            if isinstance(guard.get(k),list):g[k]=[fields(r,'coin change_pct') for r in guard[k][:5] if isinstance(r,dict)]
+        account['feed']['v13_guard']=g
     if isinstance(f.get('daily_research'),dict):
         account['feed']['daily_research']=fields(f['daily_research'],'state total done failed end archive_dates')
     if isinstance(f.get('decision_counts'),dict):
@@ -158,7 +175,11 @@ def encode(data):
         for g in adaptive.get('groups',[]):
             profiles=g.get('training_profiles',{});best=max(profiles,key=lambda k:profiles[k].get('n',0),default=None) if isinstance(profiles,dict) else None
             keep={k:v for k,v in profiles.items() if k in (best,g.get('profile'))} if isinstance(profiles,dict) else {}
-            groups.append({**g,'training_profiles':keep})
+            row={**g,'training_profiles':keep}
+            if isinstance(row.get('v13_shadow'),dict):
+                sh=row['v13_shadow']
+                row['v13_shadow']={k:v for k,v in sh.items() if k!='reports'}
+            groups.append(row)
         data={**data,'account':{**a,'adaptive_summary':{**adaptive,'groups':groups,'compact_profiles':True}}}
         body=PREFIX+json.dumps(data,ensure_ascii=False,separators=(',',':'),allow_nan=False)
         if len(body.encode('utf-8'))<=MAX_BODY:return body

@@ -1,3 +1,7 @@
+## Survival100 V13 — Adaptive Price Action & Local Guard
+
+[Hướng dẫn cập nhật Windows V13](SURVIVAL100_V13.md): giữ nguyên V12.1, tận dụng ticker cục bộ, bốn challenger Price Action trên nến đã đóng và kiểm chứng tương lai có đối chứng/stress chi phí. Không giao dịch thật và không tự sửa mã nguồn. V4 vẫn là nghiên cứu xác suất riêng.
+
 ## V12.1 MEXC — chuẩn kiểm chứng 70%
 
 Bản điều chỉnh nhanh giữ nguyên sổ và nghiên cứu V12, tỷ lệ lời tối thiểu 70% và cận dưới Wilson 54%. [Hướng dẫn cập nhật Windows V12.1](SURVIVAL100_V121.md).
