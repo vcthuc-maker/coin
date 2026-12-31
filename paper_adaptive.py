@@ -6,6 +6,8 @@ paper ledger may allocate funds. Never changes stops, leverage or risk size.
 """
 from __future__ import annotations
 import json, math
+import paper_v13 as v13_model
+V13_PROFILE_NAMES=v13_model.PROFILE_NAMES
 
 VERSION=10
 REVISION=1
@@ -72,6 +74,69 @@ def research_profiles(score,x,side):
     if side=='LONG' and x.get('gainer_context') is True and spread<=.25:result.append('v12_context')
     return result
 
+def v13_profiles(score,x,side):
+    base=research_profiles(score,x,side)
+    return base+v13_model.profiles(x,side) if base else []
+
+def v13_report(rows,profile,start,now):
+    # Every challenger and comparator comes from the same post-upgrade era.
+    eligible=[r for r in rows if r.get('collector_engine')==15]
+    chosen=cohort(eligible,profile,start,now)
+    baseline=cohort(eligible,'standard',start,now)
+    valid=lambda rs:[r for r in rs if r.get('status') in COMPLETED and numeric(r.get('return_pct'))]
+    return {**metrics(chosen),**v13_model.robustness(valid(chosen),valid(baseline)),
+            'baseline_censor':metrics(baseline)['censor']}
+
+def v13_qualified(m):
+    return (qualified(m) and v13_model.robust_qualified(m)
+            and numeric(m.get('baseline_censor')) and m['baseline_censor']<=MAX_CENSOR)
+
+def profile_qualified(profile,m):
+    return v13_qualified(m) if profile in V13_PROFILE_NAMES else qualified(m)
+
+def shadow_reset(now,reason,retry=0):
+    return {'stage':'collect','profile':None,'started_at':now,'selected_at':None,
+            'retry_at':now+retry,'reason':reason,'training':None,'validation':None,'reports':{}}
+
+def shadow_review(state,key,g,rows,now,frozen):
+    """Maintain a separate challenger even while the legacy champion is active.
+    A failed challenger doesn't disable a proven incumbent or reuse its holdout.
+    """
+    shadow=g.setdefault('v13_shadow',shadow_reset(now,'Thu mẫu mới V13'))
+    if shadow['stage']=='collect':
+        reports={p:v13_report(rows,p,shadow['started_at'],now) for p in V13_PROFILE_NAMES}
+        shadow['reports']=reports
+        if frozen or now<shadow['retry_at']:return
+        good=[p for p,m in reports.items() if v13_qualified(m) and p!=g.get('profile')]
+        if not good:return
+        p=max(good,key=lambda p:(reports[p]['stress_mean'],reports[p]['edge_vs_standard'],reports[p]['lower'],p))
+        shadow.update(stage='validate',profile=p,selected_at=now,training=reports[p],validation=None,
+                      reason='Challenger V13 đã chọn — chờ cohort tương lai')
+        event(state,key,now,'v13_select',p)
+        return
+    p=shadow['profile'];start=shadow['selected_at']
+    report=v13_report(rows,p,start,now);shadow['validation']=report
+    if frozen:return
+    enough=(report['n']>=v13_model.MIN_NEW_SAMPLES and report['days']>=v13_model.MIN_NEW_DAYS
+            and report['coins']>=v13_model.MIN_NEW_COINS and report['blocks']>=v13_model.MIN_NEW_BLOCKS)
+    if now-start>=VALIDITY or (report['total']>=v13_model.MIN_NEW_SAMPLES and report['censor']>MAX_CENSOR) or (enough and not v13_qualified(report)):
+        g['v13_shadow']=shadow_reset(now,'Challenger không đạt hoặc hết hạn — thu mẫu mới',RETRY)
+        event(state,key,now,'v13_reject',p);return
+    if not enough:return
+    if g.get('stage')=='active':
+        incumbent=v13_report(rows,g['profile'],start,now)
+        if incumbent['n']<v13_model.MIN_NEW_SAMPLES or incumbent['days']<v13_model.MIN_NEW_DAYS or incumbent['coins']<v13_model.MIN_NEW_COINS or incumbent['censor']>MAX_CENSOR:
+            shadow['reason']='Chờ đủ mẫu đối chứng của bộ lọc đang hoạt động';return
+        if p==g['profile'] or report['mean']<incumbent['mean']+v13_model.MIN_EDGE_PCT:
+            g['v13_shadow']=shadow_reset(now,'Không vượt bộ lọc đang hoạt động — giữ nguyên',RETRY)
+            event(state,key,now,'v13_reject',p);return
+    # Same paper gate, same risk and exit policy; all validation statistics retained.
+    g.update(stage='active',profile=p,training=shadow['training'],validation=report,
+             activated_at=now,last_verified_at=now,selected_at=start,monitor=None,actual=None,
+             reason='V13 đạt kiểm chứng tương lai + đối chứng + stress chi phí')
+    event(state,key,now,'v13_promote',p)
+    g['v13_shadow']=shadow_reset(now,'Tiếp tục tìm challenger mới sau khi kích hoạt',RETRY)
+
 def init_group(now):
     return {'stage':'collect','profile':None,'training_from':now,'selected_at':None,'activated_at':None,
             'retry_at':0,'reason':'Thu thập dữ liệu mới, chưa sử dụng số dư','training':None,'validation':None,'monitor':None}
@@ -130,7 +195,7 @@ def forecast_rows(db,now):
         rows.append(f)
     return rows
 
-def review(db,state,now,frozen=False,force=False,auto=False):
+def review(db,state,now,frozen=False,force=False,auto=False,v13=False):
     """Mutates only caller-owned state, which is persisted atomically with ledger."""
     if not isinstance(state,dict) or state.get('revision')!=REVISION:state=fresh_state(now)
     state['frozen']=bool(frozen)
@@ -154,6 +219,9 @@ def review(db,state,now,frozen=False,force=False,auto=False):
             actual.setdefault(key,[]).append(r)
     for key,g in groups.items():
         rows=buckets.get(key,[])
+        if g.get('profile') in V13_PROFILE_NAMES and not v13:
+            continue  # old worker cannot authorize new research labels
+        if v13:shadow_review(state,key,g,rows,now,frozen)
         if g['stage']=='collect':
             reports={p:metrics(cohort(rows,p,g['training_from'],now)) for p in (list(PROFILE_NAMES)+list(V12_PROFILE_NAMES) if auto else PROFILE_NAMES)}
             g['training_profiles']=reports
@@ -188,12 +256,14 @@ def review(db,state,now,frozen=False,force=False,auto=False):
                 retreat(state,key,g,now,'Sổ giả lập suy giảm — khóa nhóm, quay lại kiểm chứng')
             elif m['total']>=20 and m['censor']>MAX_CENSOR:
                 retreat(state,key,g,now,'Dữ liệu theo dõi thiếu chuỗi — khóa nhóm')
-            elif m['n']>=20 and (m['win_rate']<TARGET_WIN or m['mean']<=0 or (m['pf'] is not None and m['pf']<1)):
+            elif m['n']>=20 and (m['win_rate']<TARGET_WIN or m['mean']<=(v13_model.EXTRA_COST_PCT if g.get('profile') in V13_PROFILE_NAMES else 0) or (m['pf'] is not None and m['pf']<1)):
                 retreat(state,key,g,now,'Mẫu theo dõi suy giảm — khóa nhóm, quay lại kiểm chứng')
             elif now-g.get('last_verified_at',g['activated_at'])>=VALIDITY:
                 recent=cohort(rows,g['profile'],g.get('last_verified_at',g['activated_at']),now)
                 renewal=metrics(sorted(recent,key=lambda r:(r['completed_at'],r['entry_ts']))[-60:])
-                if qualified(renewal):
+                if g.get('profile') in V13_PROFILE_NAMES:
+                    renewal=v13_report(rows,g['profile'],g.get('last_verified_at',g['activated_at']),now)
+                if profile_qualified(g['profile'],renewal):
                     g['last_verified_at']=now;event(state,key,now,'renew',f'Mẫu mới đạt lại chuẩn {TARGET_WIN:.0%}')
                 else:retreat(state,key,g,now,'Hết 30 ngày, chưa tái xác nhận trên đủ mẫu mới')
     return state
@@ -209,7 +279,7 @@ def permit(state,key,eligible,now):
     if not numeric(g.get('activated_at')) or g['activated_at']>now:return None
     verified=g.get('last_verified_at',g['activated_at'])
     if not numeric(verified) or not 0<=now-verified<VALIDITY:return None
-    if not isinstance(g.get('validation'),dict) or not qualified(g['validation']):return None
+    if not isinstance(g.get('validation'),dict) or not profile_qualified(g['profile'],g['validation']):return None
     return {'adaptive_profile':g['profile'],'adaptive_activated_at':g['activated_at']}
 
 def public_view(state):
@@ -219,6 +289,6 @@ def public_view(state):
     for key,g in sorted(state.get('groups',{}).items()):
         rows.append({'group':key,'stage':g['stage'],'profile':g.get('profile'),'reason':g['reason'],
                      'training':g.get('training'),'validation':g.get('validation'),'monitor':g.get('monitor'),
-                     'training_profiles':g.get('training_profiles',{}),'actual':g.get('actual')})
+                     'training_profiles':g.get('training_profiles',{}),'actual':g.get('actual'),'v13_shadow':g.get('v13_shadow')})
     return {'revision':REVISION,'policy':state.get('policy',{'target_win':.75,'min_lower':.60}),'started_at':state['started_at'],'reviewed_at':state['reviewed_at'],
             'frozen':state.get('frozen',False),'groups':rows,'events':state.get('events',[])[-10:]}

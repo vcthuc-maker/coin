@@ -9,6 +9,7 @@ from paper_survival import n,pos,quote
 from continuous_tracker import crypto_candidate
 
 from paper_capacity import MAX_FOCUS
+from paper_v13 import features as research_features
 
 REST='https://api.mexc.com'; WS='wss://contract.mexc.com/edge'
 LOG=logging.getLogger('survival100')
@@ -76,7 +77,7 @@ class PublicMarket:
         if not markets:raise RuntimeError('Empty valid market snapshot')
         self.rest_markets=markets;self.rest_quotes=quotes;self.rest_ts=now;return now,markets,quotes
     def candle(self,coin,now):
-        raw=self.get('/api/v1/contract/kline/'+self.meta[coin]['symbol'],{'interval':'Min1','start':now-70*60,'end':now})
+        raw=self.get('/api/v1/contract/kline/'+self.meta[coin]['symbol'],{'interval':'Min1','start':now-370*60,'end':now})
         return candle_features(raw,now,explain=True)
     def close(self):self.http.close()
 
@@ -99,8 +100,9 @@ def candle_features(raw,now,*,explain=False):
     def invalid(reason):
         if explain:raise CandleUnavailable(reason)
         return None
-    try: rows=sorted({int(t):(int(t),float(o),float(h),float(l),float(c),float(a)) for t,o,h,l,c,a in zip(raw['time'],raw['open'],raw['high'],raw['low'],raw['close'],raw['amount']) if int(t)+60<=now}.values())[-65:]
+    try: history=sorted({int(t):(int(t),float(o),float(h),float(l),float(c),float(a)) for t,o,h,l,c,a in zip(raw['time'],raw['open'],raw['high'],raw['low'],raw['close'],raw['amount']) if int(t)+60<=now}.values())
     except (KeyError,TypeError,ValueError,OverflowError):return invalid('Nến: phản hồi thiếu trường hoặc dữ liệu lỗi')
+    rows=history[-65:]  # preserve exact V12 signal semantics
     if len(rows)<65:return invalid(f'Nến: chỉ {len(rows)}/65 nến đã đóng')
     if not 0<=now-rows[-1][0]-60<=180:return invalid(f'Nến cuối cũ {now-rows[-1][0]-60} giây')
     if any(b[0]-a[0]!=60 for a,b in zip(rows,rows[1:])):return invalid('Nến: có khoảng trống 1M trong 65 nến')
@@ -130,7 +132,7 @@ def candle_features(raw,now,*,explain=False):
     for i in range(max(peak_i+1,len(rows)-3),len(rows)):
         pivot=min(r[3] for r in rows[i-5:i])
         if rows[i][4]<pivot and c[4]<pivot:broken=pivot
-    return {**d,'ema5':ema(5),'ema10':ema(10),'ema30':ema(30),'atr_pct':atr/c[4]*100,'closed_ts':c[0]+60,'base_width':(high/low-1)*100,'distance':(c[4]/high-1)*100,'rvol':vol/baseline,'volume5m':vol,'held':sum(r[4]>=high for r in rows[-3:]),'wick':(c[2]-max(c[1],c[4]))/max(c[2]-c[3],c[4]*1e-9),'lower_wick':(min(c[1],c[4])-c[3])/max(c[2]-c[3],c[4]*1e-9),'close_price':c[4],'base_high':high,'base_low':low,'recent_high':max(r[2] for r in rows[-15:]),'recent_low':min(r[3] for r in rows[-5:]),'ema_expanding':False,'pump_peak':peak,'pump_peak_ts':rows[peak_i][0]+60,'pump_rise_pct':(peak/trough-1)*100,'pump_break_level':broken}
+    return {**d,**research_features(history,now),'ema5':ema(5),'ema10':ema(10),'ema30':ema(30),'atr_pct':atr/c[4]*100,'closed_ts':c[0]+60,'base_width':(high/low-1)*100,'distance':(c[4]/high-1)*100,'rvol':vol/baseline,'volume5m':vol,'held':sum(r[4]>=high for r in rows[-3:]),'wick':(c[2]-max(c[1],c[4]))/max(c[2]-c[3],c[4]*1e-9),'lower_wick':(min(c[1],c[4])-c[3])/max(c[2]-c[3],c[4]*1e-9),'close_price':c[4],'base_high':high,'base_low':low,'recent_high':max(r[2] for r in rows[-15:]),'recent_low':min(r[3] for r in rows[-5:]),'ema_expanding':False,'pump_peak':peak,'pump_peak_ts':rows[peak_i][0]+60,'pump_rise_pct':(peak/trough-1)*100,'pump_break_level':broken}
 
 
 class FlowBuffer:

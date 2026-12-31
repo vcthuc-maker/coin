@@ -18,7 +18,8 @@ LOG=logging.getLogger('survival100')
 CANDLE_WORKERS=4
 FOCUS_DWELL=420
 COLLECTOR_REVISION=7
-ENGINE_REVISION=14  # V12.1; strategy_version remains 10
+ENGINE_REVISION=15  # V13; strategy_version remains 10
+from paper_v13 import LocalGuard
 
 @contextlib.contextmanager
 def single_worker(path):
@@ -150,6 +151,8 @@ def build_candidates(focus,markets,quotes,flows,candles,hist,now):
         oi5=paper.ret(m.get('oi_contracts'),history_metric(hist,c,now,5,'oi_contracts'))
         funding=q.get('funding');p=m['price']
         out[c]={**flow,'r3':paper.ret(p,history_metric(hist,c,now,3)),'r5':paper.ret(p,history_metric(hist,c,now,5)),'r15':bar.get('15m'),'r1':bar.get('1m'),'r60':bar.get('60m'),'ema5':bar.get('ema5'),'ema10':bar.get('ema10'),'ema30':bar.get('ema30'),'bid':q['bid'],'ask':q['ask'],'base_low_distance':paper.ret(p,bar.get('base_low')),'resistance_distance':paper.ret(bar.get('recent_high'),p),'lower_wick':bar.get('lower_wick'),'atr_pct':bar.get('atr_pct'),'support_distance':paper.ret(p,bar.get('recent_low')),'dip_pct':paper.ret(p,bar.get('recent_high')),'bounce_pct':paper.ret(p,bar.get('recent_low')),'rvol':bar.get('rvol'),'volume5':bar.get('volume5m'),'base_width':bar.get('base_width'),'distance':paper.ret(p,bar.get('base_high')),'wick':bar.get('wick'),'oi5':oi5,'funding':funding*100 if funding is not None else None,'btc5':btc5,'change24':m.get('change24_pct'),'turnover':m.get('turnover24_usdt'),'spread':q['spread'],'candle_fresh':0<=now-bar['closed_ts']<=180,'flow_fresh':True,'quote_fresh':True,'pump_rise_pct':bar.get('pump_rise_pct'),'pump_peak':bar.get('pump_peak'),'pump_age_min':(now-bar['pump_peak_ts'])/60 if bar.get('pump_peak_ts') else None,'pump_break_level':bar.get('pump_break_level'),'close_price':bar.get('close_price')}
+        out[c].update({k:v for k,v in bar.items() if k.startswith('v13_')})
+        if 'v13_asof' in out[c]:out[c]['v13_observed_at']=now
         peak=paper.pos(bar.get('pump_peak'))
         out[c]['pump_drawdown_pct']=(1-q['ask']/peak)*100 if peak else None
     return out
@@ -238,13 +241,15 @@ def run(once=False):
             if warning:LOG.warning(warning)
         market=PublicMarket();candclients=[PublicMarket() for _ in range(CANDLE_WORKERS)];scheduler=CandleScheduler(candclients);governor=Capacity();quality=FocusQuality();stream=StreamFeed();stream.start()
         research=Research(paper.DB.parent/'gainers_v12.json');research_client=PublicMarket();research_task=None;research_due=0;research_state=research.status();
-        hist=collections.deque(maxlen=100);candles={};focus=[];focus_since={};watch=[];watch_due=0;rest_due=0;focus_due=0;last_hist=0;last_view=0;last_backup=0;backup_due=0;last_track=0;rest_task=None;err=None;last_backup_error=None;sync_due=0;sync_task=None;last_sync=0;sync_error=None;journal_task=None;backup_task=None;extra=[]
+        local_guard=LocalGuard();hist=collections.deque(maxlen=100);candles={};focus=[];focus_since={};watch=[];watch_due=0;rest_due=0;focus_due=0;last_hist=0;last_view=0;last_backup=0;backup_due=0;last_track=0;rest_task=None;err=None;last_backup_error=None;sync_due=0;sync_task=None;last_sync=0;sync_error=None;journal_task=None;backup_task=None;extra=[]
         try:
             with concurrent.futures.ThreadPoolExecutor(max_workers=1+CANDLE_WORKERS) as pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as sync_pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as journal_pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as backup_pool, concurrent.futures.ThreadPoolExecutor(max_workers=1) as research_pool:
                 while not stop.is_set():
                     now=int(time.time())
                     if rest_task and rest_task.done():
-                        try:rest_task.result();err=None
+                        try:
+                            observed_ts,observed_markets,_=rest_task.result();err=None
+                            local_guard.observe(observed_ts,observed_markets)
                         except Exception as exc:err=f'{type(exc).__name__}: {str(exc)[:120]}';LOG.warning('REST data: %s',err)
                         rest_task=None
                     if now>=rest_due and rest_task is None:rest_task=pool.submit(market.refresh,now);rest_due=now+15
@@ -323,6 +328,7 @@ def run(once=False):
                     rejects=collections.Counter()
                     for d in health.get('flow_detail',{}).values():rejects.update(d.get('rejects',{}))
                     telemetry.update(engine_revision=ENGINE_REVISION, daily_research=research_state,
+                                     v13_guard=local_guard.summary(now),v13_ready=sum('v13_asof' in x for x in candidates.values()),
                                      flow_rejects=dict(rejects),quality_ready=usable_flow,
                                      quality_cooling=len(quality.cooldown),quality_rotations=quality.rotations,
                                      focus_limit=governor.limit,pending_limit=governor.pending_limit(),
