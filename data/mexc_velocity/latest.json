@@ -1,47 +1,57 @@
 {
-  "collected_at_utc": "2026-12-31T01:58:57+00:00",
-  "universe_size": 1062,
+  "collected_at_utc": "2026-12-31T09:13:36+00:00",
+  "universe_size": 939,
   "history_intervals": 1,
   "rows": [
     {
       "coin": "ENJ/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.02019,
+      "giá": 0.02198,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 29.83,
-      "turnover 24H USDT": 4974566
+      "24H %": 41.35,
+      "turnover 24H USDT": 8952569
     },
     {
-      "coin": "PROVE/USDT",
+      "coin": "MINA/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.1315,
+      "giá": 0.04543,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 32.82,
-      "turnover 24H USDT": 556018
+      "24H %": 26.79,
+      "turnover 24H USDT": 1951702
+    },
+    {
+      "coin": "TURBO/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.0005947,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 32.12,
+      "turnover 24H USDT": 383389
+    },
+    {
+      "coin": "PUNCH/USDT",
+      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
+      "giá": 0.001188,
+      "5m %": null,
+      "15m %": null,
+      "1H %": null,
+      "24H %": 30.98,
+      "turnover 24H USDT": 110797
     },
     {
       "coin": "CLAWDE/USDT",
       "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001061,
+      "giá": 0.001327,
       "5m %": null,
       "15m %": null,
       "1H %": null,
-      "24H %": 27.06,
-      "turnover 24H USDT": 103289
-    },
-    {
-      "coin": "PINO/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.001968,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 26.8,
-      "turnover 24H USDT": 103781
+      "24H %": 58.92,
+      "turnover 24H USDT": 100919
     }
   ],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
