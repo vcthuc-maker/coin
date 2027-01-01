@@ -17,3 +17,13 @@ jobs:
       - run: python -m unittest discover -s tests -p 'test_*.py' -v
       - run: python -m py_compile paper_survival.py paper_market.py paper_worker.py paper_ui.py paper_sync.py dump_scanner.py UPDATE_PAPER_V95.py UPDATE_PAPER_V96.py UPDATE_PAPER_V97.py paper_adaptive.py UPDATE_PAPER_V10.py paper_capacity.py paper_research.py UPDATE_PAPER_V11.py UPDATE_PAPER_V111.py UPDATE_PAPER_V12.py UPDATE_PAPER_V121.py paper_gainers.py paper_v13.py paper_campaign.py paper_dashboard.py UPDATE_PAPER_V13_INDEPENDENT.py
       - run: python -m unittest -v test_paper_survival test_paper_sync test_paper_cloudfile test_paper_short test_dump_scanner test_continuous_tracker test_paper_v96 test_paper_v97 test_paper_v10 test_paper_v11 test_paper_v111 test_paper_v12 test_paper_v121 test_paper_v13 test_paper_campaign
+  windows-paper-tests:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - run: python -m unittest -v test_paper_campaign test_paper_v13

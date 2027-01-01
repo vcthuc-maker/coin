@@ -1,6 +1,7 @@
 """V13 campaign regression tests: no network or real money."""
 import copy, json, sqlite3, tempfile, time, unittest
 from pathlib import Path
+from contextlib import closing
 from unittest.mock import patch
 import httpx
 import paper_survival as p
@@ -47,7 +48,7 @@ class CampaignTests(unittest.TestCase):
             self.assertEqual(db.execute('SELECT COUNT(*) FROM trades').fetchone()[0],0)
             self.assertEqual(db.execute('SELECT COUNT(*) FROM equity').fetchone()[0],1)
             a['cash']=98.;p.save_account(db,a)
-        with sqlite3.connect(archive) as db:
+        with closing(sqlite3.connect(archive)) as db:
             self.assertEqual(db.execute('SELECT COUNT(*) FROM trades').fetchone()[0],1)
             old=json.loads(db.execute('SELECT payload FROM account').fetchone()[0])
             self.assertEqual(old['cash'],99.083);self.assertIn('OLD',old['positions'])
