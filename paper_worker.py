@@ -20,6 +20,7 @@ FOCUS_DWELL=420
 COLLECTOR_REVISION=7
 ENGINE_REVISION=15  # V13; strategy_version remains 10
 from paper_v13 import LocalGuard
+from paper_campaign import prepare as prepare_v13
 
 @contextlib.contextmanager
 def single_worker(path):
@@ -239,6 +240,10 @@ def run(once=False):
         elif sync_token:
             warning=check_resume(sync_token,paper.read_snapshot())
             if warning:LOG.warning(warning)
+        # Once the existing local/remote account has been verified, archive and
+        # initialize a separate $100 campaign exactly once. No network orders.
+        account,archive,imported=prepare_v13(paper.DB)
+        if archive:LOG.info('V13 campaign initialized; verified archive=%s; retained V13 research=%s',archive,imported)
         market=PublicMarket();candclients=[PublicMarket() for _ in range(CANDLE_WORKERS)];scheduler=CandleScheduler(candclients);governor=Capacity();quality=FocusQuality();stream=StreamFeed();stream.start()
         research=Research(paper.DB.parent/'gainers_v12.json');research_client=PublicMarket();research_task=None;research_due=0;research_state=research.status();
         local_guard=LocalGuard();hist=collections.deque(maxlen=100);candles={};focus=[];focus_since={};watch=[];watch_due=0;rest_due=0;focus_due=0;last_hist=0;last_view=0;last_backup=0;backup_due=0;last_track=0;rest_task=None;err=None;last_backup_error=None;sync_due=0;sync_task=None;last_sync=0;sync_error=None;journal_task=None;backup_task=None;extra=[]

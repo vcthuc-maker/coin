@@ -27,9 +27,16 @@ from validation_v3 import (
     collect_events, temporal_split, report_rows, report_groups, evaluate, summarize,
 )
 
-st.set_page_config(page_title="Pre-Pump & Dump Scanner | MEXC", layout="wide")
-st.title("🔎 Pre-Pump & Dump Scanner — MEXC")
-st.caption("V12.1 Research: Survival100 · nghiên cứu MEXC Spot + Futures, chọn lọc tự động trên dữ liệu kiểm chứng; giữ nguyên sổ mô phỏng. Đồng bộ OneDrive/Google Drive hoặc GitHub. Không đặt lệnh thật.")
+st.set_page_config(page_title="Survival100 V13 | MEXC", layout="wide")
+view=st.sidebar.radio("Màn hình",("Survival100 V13","Công cụ nghiên cứu thị trường"))
+if view=="Survival100 V13":
+    @st.fragment(run_every=15)
+    def _v13_dashboard():
+        render_paper_survival()
+    _v13_dashboard()
+    st.stop()
+st.title("Công cụ nghiên cứu thị trường — MEXC")
+st.caption("Quan sát dữ liệu công khai; không thuộc sổ giao dịch V13.")
 _okx_lock = threading.Lock()
 _okx_last_request = [0.0]
 
@@ -408,8 +415,6 @@ def _render_market_guard():
     from mexc_market_guard import detect, remember, snapshot, prune, candle_priority, load, LATEST, HISTORY
     import time
     now, markets, error = _guard_live_tickers()
-    render_paper_survival()
-    st.divider()
     _v5_checkpoint = _remote_mexc_snapshot("data/mexc_top_gainers/tracker_v5.json")
     try:
         try:

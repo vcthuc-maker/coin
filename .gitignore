@@ -16,3 +16,6 @@ Survival100-public.json
 
 .portable-python/
 .venv_previous_*/
+
+# Local-only backups can contain the complete account and config.
+update-backups/

@@ -1,5 +1,7 @@
 # Survival100 V13 — Adaptive Price Action & Local Guard
 
+> **Bản hiện hành:** [V13 độc lập — mở sổ 100 USD mới](SURVIVAL100_V13_INDEPENDENT.md). Các lệnh cập nhật bên dưới lưu cho lịch sử, không dùng để hạ cấp.
+
 Worker engine_revision=15, strategy_version=10, adaptive revision=1. Chỉ mô phỏng LONG/SHORT 1x, vốn giả định $100, không giao dịch thật, không API key đặt lệnh, không tự sửa mã nguồn. Không reset sổ SQLite, vị thế, forecast, lịch sử, mẫu cũ hay cấu hình cloud. Giữ bộ lọc và giới hạn rủi ro V12.1, bao gồm mục tiêu PnL dương 70%, Wilson 54%, PF >=1,3, drawdown, phí, stop, kích thước vị thế và cổng dữ liệu.
 
 ## Cập nhật Windows một lần (từ V12.1)

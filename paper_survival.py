@@ -527,6 +527,10 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         if now<=a['last_step']:return a
         if not a.get('account_id'):a['account_id']=uuid.uuid4().hex
         a['last_step']=now;a['heartbeat']=now;a['feed']=dict(feed or {});mark(a,quotes,now)
+        v13_only=a.get('campaign')=='v13-independent-1'
+        if v13_only:
+            adaptive=True
+            allow_new=allow_new and a['feed'].get('engine_revision')==15
         closed_before=a['closed']
         # Manage existing positions first. Stops fill at the actual next observed quote, not stop price.
         for coin,p in list(a['positions'].items()):
@@ -547,12 +551,12 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         a['loss_pause_seconds']=loss_pause(db,now)
         if adaptive:
             frozen=(Path(path or DB).parent/'adaptive-freeze.flag').exists()
-            a['adaptive']=adaptive_model.review(db,a.get('adaptive'),now,frozen,force=a['closed']!=closed_before,auto=a['feed'].get('engine_revision') in (13,14,15),v13=a['feed'].get('engine_revision')==15)
+            a['adaptive']=adaptive_model.review(db,a.get('adaptive'),now,frozen,force=a['closed']!=closed_before,auto=a['feed'].get('engine_revision') in (13,14,15),v13=a['feed'].get('engine_revision')==15,v13_only=v13_only)
         pending=[json.loads(x[0]) for x in db.execute("SELECT payload FROM forecasts WHERE status IN ('queued','open') ORDER BY ts")]
         for f in pending:
             q=quote(quotes.get(f['coin']),now)
             if f['status']=='queued':
-                if f.get('strategy_version')!=STRATEGY_VERSION:
+                if f.get('strategy_version')!=STRATEGY_VERSION or (v13_only and f.get('collector_engine')!=15):
                     f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Phiên bản tín hiệu cũ; không mở lệnh mới';f['entry_miss_code']='old_version'
                 elif now-f['signal_ts']>QUOTE_MAX_AGE:
                     f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Không có báo giá tiếp theo trong 20 giây';f['entry_miss_code']='quote_timeout'
@@ -598,7 +602,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                             if fresh_mode=='Tập thử rủi ro thấp':f['mode']=fresh_mode if f.get('mode') else None
                         f['spread_limit_pct']=entry_limit;f['entry_spread_pct']=q['spread']
                         f['paper_opened']=bool(allow_new and not a['loss_pause_seconds'] and confirmed and open_pos(a,f,q,now))
-                        f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else 'V10: chỉ kiểm chứng, chưa đạt cổng thích nghi' if adaptive and not confirmed else 'Tín hiệu không còn xác nhận ở báo giá mới' if not confirmed else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
+                        f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else ('V13: chỉ kiểm chứng, chưa đạt cổng thích nghi' if v13_only else 'V10: chỉ kiểm chứng, chưa đạt cổng thích nghi') if adaptive and not confirmed else 'Tín hiệu không còn xác nhận ở báo giá mới' if not confirmed else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
                         mark(a,quotes,now)
                 save_forecast(db,f);continue
             if not q or q['ts']<=f['last_ts']:
@@ -642,7 +646,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
             if coin in a['positions']:d.update(status='Đang giữ vị thế')
             elif not allow_new:d.update(status='Khóa dữ liệu')
             elif state!='strong':d.update(status='Chờ dòng bán xác nhận' if side=='SHORT' else 'Chờ dòng mua xác nhận',reason=state_reason)
-            elif adaptive and (not key or not eligible):d.update(status='Chưa đạt hồ sơ V10',reason='Thiếu phân loại thị trường hoặc chưa đạt bộ lọc 85+ mới')
+            elif adaptive and (not key or not eligible):d.update(status='Chưa đạt hồ sơ V13' if v13_only else 'Chưa đạt hồ sơ V10',reason='Thiếu phân loại thị trường hoặc chưa đạt bộ lọc 85+ mới')
             elif not ready:d.update(status='Đang kiểm chứng / chờ xác nhận hồi phục')
             elif db.execute("SELECT 1 FROM forecasts WHERE coin=? AND status IN ('open','queued') LIMIT 1",(coin,)).fetchone():d.update(status='Đang kiểm chứng')
             elif available<=0:d.update(status='Đủ số tín hiệu đang kiểm chứng')
@@ -657,7 +661,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                              adaptive_signal_profile=granted['adaptive_profile'] if granted else None,
                              adaptive_signal_activated_at=granted['adaptive_activated_at'] if granted else None)
                 save_forecast(db,f);available-=1
-                d.update(status=('Chờ giá để thử lại sau hồi phục' if reentry_of else 'Chờ giá để thử lệnh') if mode and not a['loss_pause_seconds'] and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+(' | V10: chưa đạt kiểm chứng tương lai' if adaptive and not mode else ' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
+                d.update(status=('Chờ giá để thử lại sau hồi phục' if reentry_of else 'Chờ giá để thử lệnh') if mode and not a['loss_pause_seconds'] and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+((' | V13: chưa đạt kiểm chứng tương lai' if v13_only else ' | V10: chưa đạt kiểm chứng tương lai') if adaptive and not mode else ' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
         for coin,p in a['positions'].items():
             if p.get('hold_state'):
                 d=decisions.setdefault(coin,{'coin':coin})
@@ -679,7 +683,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         elif a['daily_lock']:a['last_reason']='Tạm ngừng vào lệnh cho đến ngày UTC tiếp theo'
         elif a['loss_pause_seconds']:a['last_reason']='Tạm nghỉ mở lệnh sau 3 lệnh lỗ liên tiếp; vẫn kiểm chứng và quản lý vị thế'
         elif not allow_new:a['last_reason']='Thiếu dữ liệu mới: khóa mở lệnh, chỉ quản lý vị thế có giá quan sát'
-        elif adaptive and not a['positions'] and not any(g['stage']=='active' for g in a['adaptive']['groups'].values()):a['last_reason']='V10: giữ tiền mặt, chạy dự báo kiểm chứng độc lập; chưa có nhóm đạt chuẩn'
+        elif adaptive and not a['positions'] and not any(g['stage']=='active' for g in a['adaptive']['groups'].values()):a['last_reason']=('V13' if v13_only else 'V10')+': giữ tiền mặt, chạy dự báo kiểm chứng độc lập; chưa có nhóm đạt chuẩn'
         elif not ranked and not a['positions']:a['last_reason']='Giữ tiền mặt: chưa có tín hiệu đồng thuận đủ điều kiện'
         save_account(db,a);return a
 

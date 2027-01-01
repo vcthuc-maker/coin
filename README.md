@@ -1,6 +1,8 @@
-## Survival100 V13 — Adaptive Price Action & Local Guard
+## Survival100 V13 — Sổ mô phỏng độc lập
 
-[Hướng dẫn cập nhật Windows V13](SURVIVAL100_V13.md): giữ nguyên V12.1, tận dụng ticker cục bộ, bốn challenger Price Action trên nến đã đóng và kiểm chứng tương lai có đối chứng/stress chi phí. Không giao dịch thật và không tự sửa mã nguồn. V4 vẫn là nghiên cứu xác suất riêng.
+[Hướng dẫn cập nhật và chạy V13 độc lập](SURVIVAL100_V13_INDEPENDENT.md). Bắt đầu sổ vốn ảo 100 USD một lần; sao lưu đầy đủ sổ cũ, giữ mẫu nghiên cứu V13 hợp lệ, chỉ hồ sơ V13 qua kiểm chứng tương lai được phép mở lệnh. Dashboard mặc định gọn và chỉ xem sổ mới. Không giao dịch thật.
+
+## Lịch sử phát triển (tham khảo)
 
 ## V12.1 MEXC — chuẩn kiểm chứng 70%
 

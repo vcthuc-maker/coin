@@ -179,6 +179,8 @@ def retreat(state,key,g,now,reason):
     # Never repeatedly reuse the failed holdout or fall back to an unproven model.
     old=g.get('profile');g['last_retired']={'profile':old,'training':g.get('training'),'validation':g.get('validation'),'monitor':g.get('monitor'),'actual':g.get('actual')}
     g.update(stage='collect',profile=None,training_from=now,selected_at=None,activated_at=None,retry_at=now+RETRY,reason=reason,training=None,training_profiles={},validation=None,monitor=None,actual=None)
+    if state.get('v13_only'):
+        g['v13_shadow']=shadow_reset(now,'V13 khóa nhóm — thu cohort mới',RETRY)
     g['last_disabled_profile']=old
     event(state,key,now,'disable',reason)
 
@@ -195,10 +197,13 @@ def forecast_rows(db,now):
         rows.append(f)
     return rows
 
-def review(db,state,now,frozen=False,force=False,auto=False,v13=False):
+def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=False):
     """Mutates only caller-owned state, which is persisted atomically with ledger."""
     if not isinstance(state,dict) or state.get('revision')!=REVISION:state=fresh_state(now)
     state['frozen']=bool(frozen)
+    if v13_only:
+        state['v13_only']=True
+        v13=True
     # Re-evaluate the existing cohorts once under the new policy, without resetting
     # old history, changing dates, or reviving previously retired groups.
     if state.get('policy')!=policy():
@@ -207,7 +212,8 @@ def review(db,state,now,frozen=False,force=False,auto=False,v13=False):
     if not force and state['reviewed_at'] and now-state['reviewed_at']<REVIEW:return state
     state['reviewed_at']=now
     buckets={}
-    for f in forecast_rows(db,now):buckets.setdefault(f['adaptive_group'],[]).append(f)
+    for f in forecast_rows(db,now):
+        if not v13_only or f.get('collector_engine')==15:buckets.setdefault(f['adaptive_group'],[]).append(f)
     groups=state['groups']
     for k in buckets:
         if k not in groups:groups[k]=init_group(state['started_at'])
@@ -215,13 +221,17 @@ def review(db,state,now,frozen=False,force=False,auto=False,v13=False):
     actual={}
     for (raw,) in db.execute("""SELECT payload FROM trades WHERE ts>=? AND json_extract(payload,'$.strategy_version')=? AND json_extract(payload,'$.adaptive_revision')=? ORDER BY ts DESC LIMIT ?""",(now-WINDOW,VERSION,REVISION,MAX_ROWS)):
         r=json.loads(raw);key=r.get('adaptive_group')
-        if valid_group(key) and numeric(r.get('net_pct')) and numeric(r.get('net_usdt')) and numeric(r.get('closed_at')) and r['closed_at']<=now:
+        if (not v13_only or r.get('adaptive_profile') in V13_PROFILE_NAMES) and valid_group(key) and numeric(r.get('net_pct')) and numeric(r.get('net_usdt')) and numeric(r.get('closed_at')) and r['closed_at']<=now:
             actual.setdefault(key,[]).append(r)
     for key,g in groups.items():
         rows=buckets.get(key,[])
+        if v13_only and g.get('profile') is not None and g.get('profile') not in V13_PROFILE_NAMES:
+            g.update(init_group(now))
         if g.get('profile') in V13_PROFILE_NAMES and not v13:
             continue  # old worker cannot authorize new research labels
         if v13:shadow_review(state,key,g,rows,now,frozen)
+        if v13_only and g['stage']!='active':
+            continue  # only the V13 challenger can activate this campaign
         if g['stage']=='collect':
             reports={p:metrics(cohort(rows,p,g['training_from'],now)) for p in (list(PROFILE_NAMES)+list(V12_PROFILE_NAMES) if auto else PROFILE_NAMES)}
             g['training_profiles']=reports
@@ -276,6 +286,7 @@ def permit(state,key,eligible,now):
     reviewed=state.get('reviewed_at')
     if not numeric(reviewed) or not 0<=now-reviewed<=2*REVIEW:return None
     if g.get('stage')!='active' or g.get('profile') not in eligible:return None
+    if state.get('v13_only') and g.get('profile') not in V13_PROFILE_NAMES:return None
     if not numeric(g.get('activated_at')) or g['activated_at']>now:return None
     verified=g.get('last_verified_at',g['activated_at'])
     if not numeric(verified) or not 0<=now-verified<VALIDITY:return None

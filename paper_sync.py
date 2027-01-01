@@ -28,7 +28,7 @@ def number(v):
 def public_snapshot(data, now=None):
     """Allowlist only fields the remote UI needs. No arbitrary logs or host paths."""
     a=data['account']
-    account=fields(a,'initial account_id cash equity equity_complete peak daily_lock halt halt_reason fees funding realized last_reason heartbeat closed wins strategy_version loss_pause_seconds')
+    account=fields(a,'initial account_id cash equity equity_complete peak daily_lock halt halt_reason fees funding realized last_reason heartbeat closed wins strategy_version loss_pause_seconds campaign campaign_started_at previous_account_id previous_heartbeat previous_closed')
     if not ID_RE.fullmatch(str(account.get('account_id',''))):
         raise ValueError('Account identity not initialized')
     adaptive=a.get('adaptive_summary')
@@ -101,7 +101,7 @@ def public_snapshot(data, now=None):
             row['post_exit']['points']={str(m):fields(post['points'][str(m)],'ts exit_pct entry_pct') for m in (15,30,60,120) if str(m) in post.get('points',{})}
     forecasts=[]
     for f in data.get('forecasts',[])[:100]:
-        row=fields(f,'coin signal_ts score status return_pct paper_opened strategy strategy_version entry_decision entry_miss_code miss_spread_pct miss_price_move_pct collector_engine side adaptive_group adaptive_profile adaptive_profiles')
+        row=fields(f,'coin signal_ts score status return_pct paper_opened strategy strategy_version entry_decision entry_miss_code miss_spread_pct miss_price_move_pct collector_engine side adaptive_group adaptive_profile adaptive_profiles imported_research')
         row['calibration']=fields(f.get('calibration',{}),'n')
         forecasts.append(row)
     # Preserve chronological range but bound publication. Always include final point.
@@ -212,6 +212,22 @@ def _status(r):
         raise SyncError('GitHub từ chối quyền hoặc giới hạn API (HTTP '+str(status)+')',max(300,retry))
     raise SyncError('GitHub HTTP '+str(status),300 if status in (401,404,422) else INTERVAL)
 
+def campaign_rollover(prior, local):
+    """A single, explicitly authorized V13 reset may supersede its own old summary.
+    Never replace an unrelated account, a newer predecessor or a V13 campaign.
+    """
+    if not isinstance(local,dict):return False
+    old=prior.get('account',{});new=local.get('account',{})
+    return bool(new.get('campaign')=='v13-independent-1' and not old.get('campaign')
+        and ID_RE.fullmatch(str(new.get('account_id','')))
+        and ID_RE.fullmatch(str(old.get('account_id','')))
+        and new['account_id']!=old['account_id']
+        and new.get('previous_account_id')==old['account_id']
+        and all(number(new.get(k)) for k in ('campaign_started_at','previous_heartbeat','previous_closed'))
+        and number(prior.get('ts')) and number(local.get('ts')) and number(old.get('closed'))
+        and 0<prior['ts']<=new['previous_heartbeat']<=new['campaign_started_at']<=local['ts']
+        and 0<=old['closed']<=new['previous_closed'])
+
 def publish(token,data,*,client=None,now=None):
     if not token:raise SyncError('Chưa cấu hình token đồng bộ')
     data=validate(public_snapshot(data,now))
@@ -227,9 +243,10 @@ def publish(token,data,*,client=None,now=None):
             _status(r);old=r.json()
             try:prior=decode(old)
             except Exception:raise SyncError('Release đã tồn tại nhưng không đúng định dạng; không ghi đè',3600) from None
-            if prior['account']['account_id']!=data['account']['account_id']:raise SyncError('Khác tài khoản đã đồng bộ. Hãy dừng worker và khôi phục đúng bản sao lưu.',3600)
+            rollover=campaign_rollover(prior,data)
+            if not rollover and prior['account']['account_id']!=data['account']['account_id']:raise SyncError('Khác tài khoản đã đồng bộ. Hãy dừng worker và khôi phục đúng bản sao lưu.',3600)
             if prior['ts']>=data['ts']:raise SyncError('Snapshot cũ hoặc trùng; không ghi đè dữ liệu mới hơn.',INTERVAL)
-            if prior['account']['closed']>data['account']['closed']:raise SyncError('Số giao dịch đã đóng thấp hơn bản online; cần khôi phục bản mới nhất hoặc xác minh thủ công.',3600)
+            if not rollover and prior['account']['closed']>data['account']['closed']:raise SyncError('Số giao dịch đã đóng thấp hơn bản online; cần khôi phục bản mới nhất hoặc xác minh thủ công.',3600)
             r=client.patch(f"{API}/{int(old['id'])}",json={'body':body,'make_latest':'false'})
         _status(r)
         # Validate returned release, including identity and exact snapshot heartbeat.
@@ -250,6 +267,7 @@ def check_resume(token,local,client=None):
         if not r.is_success:return 'Chưa xác minh được bản online; giữ dữ liệu cục bộ.'
         try:prior=decode(r.json())
         except Exception:raise SyncError('Bản online tồn tại nhưng không hợp lệ; không khởi động worker để tránh ghi đè.') from None
+        if campaign_rollover(prior,local):return None
         if not local or local['account'].get('account_id')!=prior['account']['account_id']:
             raise SyncError('Bản online thuộc tài khoản khác hoặc thiếu DB. Khôi phục đúng backup trước khi chạy worker.')
         if local['account']['closed']<prior['account']['closed']:

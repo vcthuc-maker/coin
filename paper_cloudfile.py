@@ -11,7 +11,7 @@ import re
 import httpx
 from paper_backup import configured as backup_folder
 from paper_survival import MODEL,read_snapshot,DB
-from paper_sync import public_snapshot,validate,encode,PREFIX,MAX_BODY,SyncError
+from paper_sync import public_snapshot,validate,encode,PREFIX,MAX_BODY,SyncError,campaign_rollover
 
 ROOT=Path(__file__).resolve().parent
 LOCAL_CONFIG=ROOT/'paper_public_file_config.json'
@@ -55,7 +55,7 @@ def setup_file(folder):
 
 def check_file_resume(path,local):
     with Path(path).open('rb') as f:prior=parse_file(f.read(MAX_BODY+1))
-    if prior is None:return
+    if prior is None or campaign_rollover(prior,local):return
     if not local or local['account'].get('account_id')!=prior['account']['account_id']:
         raise SyncError('File cloud thuộc tài khoản khác hoặc thiếu DB. Khôi phục đúng backup; không ghi đè.')
     if local['account']['closed']<prior['account']['closed']:raise SyncError('Backup có ít giao dịch hơn file cloud. Khôi phục bản mới nhất.')
@@ -75,8 +75,9 @@ def publish_file(path,data,now=None):
         with path.open('r+b') as f:
             prior=parse_file(f.read(MAX_BODY+1))
             if prior:
-                if prior['account']['account_id']!=snap['account']['account_id']:raise SyncError('File cloud thuộc tài khoản khác; không ghi đè.',3600)
-                if prior['ts']>=snap['ts'] or prior['account']['closed']>snap['account']['closed']:raise SyncError('Bản xuất cũ hoặc số giao dịch giảm; không ghi đè.',300)
+                rollover=campaign_rollover(prior,snap)
+                if not rollover and prior['account']['account_id']!=snap['account']['account_id']:raise SyncError('File cloud thuộc tài khoản khác; không ghi đè.',3600)
+                if prior['ts']>=snap['ts'] or (not rollover and prior['account']['closed']>snap['account']['closed']):raise SyncError('Bản xuất cũ hoặc số giao dịch giảm; không ghi đè.',300)
             f.seek(0);f.write(buf);f.truncate();f.flush();os.fsync(f.fileno())
         return snap['synced_at']
     except SyncError:raise
