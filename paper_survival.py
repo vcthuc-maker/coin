@@ -527,10 +527,11 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         if now<=a['last_step']:return a
         if not a.get('account_id'):a['account_id']=uuid.uuid4().hex
         a['last_step']=now;a['heartbeat']=now;a['feed']=dict(feed or {});mark(a,quotes,now)
+        v14=a['feed'].get('engine_revision')==16
         v13_only=a.get('campaign')=='v13-independent-1'
         if v13_only:
             adaptive=True
-            allow_new=allow_new and a['feed'].get('engine_revision')==15
+            allow_new=allow_new and a['feed'].get('engine_revision') in (15,16) and (v14 or not (a.get('adaptive') or {}).get('v14'))
         closed_before=a['closed']
         # Manage existing positions first. Stops fill at the actual next observed quote, not stop price.
         for coin,p in list(a['positions'].items()):
@@ -551,12 +552,12 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         a['loss_pause_seconds']=loss_pause(db,now)
         if adaptive:
             frozen=(Path(path or DB).parent/'adaptive-freeze.flag').exists()
-            a['adaptive']=adaptive_model.review(db,a.get('adaptive'),now,frozen,force=a['closed']!=closed_before,auto=a['feed'].get('engine_revision') in (13,14,15),v13=a['feed'].get('engine_revision')==15,v13_only=v13_only)
+            a['adaptive']=adaptive_model.review(db,a.get('adaptive'),now,frozen,force=a['closed']!=closed_before,auto=a['feed'].get('engine_revision') in (13,14,15,16),v13=a['feed'].get('engine_revision') in (15,16),v13_only=v13_only,v14=v14)
         pending=[json.loads(x[0]) for x in db.execute("SELECT payload FROM forecasts WHERE status IN ('queued','open') ORDER BY ts")]
         for f in pending:
             q=quote(quotes.get(f['coin']),now)
             if f['status']=='queued':
-                if f.get('strategy_version')!=STRATEGY_VERSION or (v13_only and f.get('collector_engine')!=15):
+                if f.get('strategy_version')!=STRATEGY_VERSION or (v13_only and f.get('collector_engine')!=(16 if v14 else 15)):
                     f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Phiên bản tín hiệu cũ; không mở lệnh mới';f['entry_miss_code']='old_version'
                 elif now-f['signal_ts']>QUOTE_MAX_AGE:
                     f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Không có báo giá tiếp theo trong 20 giây';f['entry_miss_code']='quote_timeout'
@@ -589,7 +590,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                         px=price_in(q,direction(f));f.update(status='open',entry=px,entry_ts=q['ts'],last_ts=q['ts'],qty=1.,notional=px,fee_in=px*FEE,funding_usdt=0.,fund_rate=debit_rate(q,direction(f)),max_gap=0)
                         if adaptive:
                             key=adaptive_model.group(fresh_strategy,a['feed'].get('market_regime'))
-                            eligible=(adaptive_model.v13_profiles if f.get('collector_engine')==15 and a['feed'].get('engine_revision')==15 else adaptive_model.research_profiles if f.get('collector_engine') in (13,14,15) and a['feed'].get('engine_revision') in (13,14,15) else adaptive_model.profiles)(fresh_score,fresh_x,direction(f))
+                            eligible=(adaptive_model.v14_profiles if v14 and f.get('collector_engine')==16 else adaptive_model.v13_profiles if f.get('collector_engine')==15 and a['feed'].get('engine_revision')==15 else adaptive_model.research_profiles if f.get('collector_engine') in (13,14,15) and a['feed'].get('engine_revision') in (13,14,15) else adaptive_model.profiles)(fresh_score,fresh_x,direction(f))
                             paired=[p for p in eligible if p in f.get('adaptive_signal_profiles',[])] if key==f.get('adaptive_group') else []
                             f['adaptive_profiles']=paired
                             granted=adaptive_model.permit(a['adaptive'],key,paired,now) if paired else None
@@ -602,7 +603,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                             if fresh_mode=='Tập thử rủi ro thấp':f['mode']=fresh_mode if f.get('mode') else None
                         f['spread_limit_pct']=entry_limit;f['entry_spread_pct']=q['spread']
                         f['paper_opened']=bool(allow_new and not a['loss_pause_seconds'] and confirmed and open_pos(a,f,q,now))
-                        f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else ('V13: chỉ kiểm chứng, chưa đạt cổng thích nghi' if v13_only else 'V10: chỉ kiểm chứng, chưa đạt cổng thích nghi') if adaptive and not confirmed else 'Tín hiệu không còn xác nhận ở báo giá mới' if not confirmed else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
+                        f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else (('V14' if v14 else 'V13')+': chỉ kiểm chứng, chưa đạt cổng thích nghi' if v13_only else 'V10: chỉ kiểm chứng, chưa đạt cổng thích nghi') if adaptive and not confirmed else 'Tín hiệu không còn xác nhận ở báo giá mới' if not confirmed else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
                         mark(a,quotes,now)
                 save_forecast(db,f);continue
             if not q or q['ts']<=f['last_ts']:
@@ -638,7 +639,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
             cal=calibration(db,score,now,strategy);mode=permission(score,cal)
             if adaptive:
                 key=adaptive_model.group(strategy,a['feed'].get('market_regime'))
-                eligible=(adaptive_model.v13_profiles if a['feed'].get('engine_revision')==15 else adaptive_model.research_profiles if a['feed'].get('engine_revision') in (13,14) else adaptive_model.profiles)(score,x,strategy_side(strategy))
+                eligible=(adaptive_model.v14_profiles if v14 else adaptive_model.v13_profiles if a['feed'].get('engine_revision')==15 else adaptive_model.research_profiles if a['feed'].get('engine_revision') in (13,14) else adaptive_model.profiles)(score,x,strategy_side(strategy))
                 granted=adaptive_model.permit(a['adaptive'],key,eligible,now)
                 mode=adaptive_model.LOW_RISK if granted else None
             if len(a['candidates'])<12:a['candidates'].append({'coin':coin,'score':score,'strategy':strategy,'side':strategy_side(strategy),'reason':why,'features':{k:n(v) for k,v in x.items() if isinstance(v,(float,int)) and not isinstance(v,bool)},'calibration':cal})
@@ -646,29 +647,29 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
             if coin in a['positions']:d.update(status='Đang giữ vị thế')
             elif not allow_new:d.update(status='Khóa dữ liệu')
             elif state!='strong':d.update(status='Chờ dòng bán xác nhận' if side=='SHORT' else 'Chờ dòng mua xác nhận',reason=state_reason)
-            elif adaptive and (not key or not eligible):d.update(status='Chưa đạt hồ sơ V13' if v13_only else 'Chưa đạt hồ sơ V10',reason='Thiếu phân loại thị trường hoặc chưa đạt bộ lọc 85+ mới')
+            elif adaptive and (not key or not eligible):d.update(status=('Chưa đạt hồ sơ V14' if v14 else 'Chưa đạt hồ sơ V13') if v13_only else 'Chưa đạt hồ sơ V10',reason='Thiếu phân loại thị trường hoặc chưa đạt bộ lọc '+('70+' if v14 else '85+'))
             elif not ready:d.update(status='Đang kiểm chứng / chờ xác nhận hồi phục')
             elif db.execute("SELECT 1 FROM forecasts WHERE coin=? AND status IN ('open','queued') LIMIT 1",(coin,)).fetchone():d.update(status='Đang kiểm chứng')
             elif available<=0:d.update(status='Đủ số tín hiệu đang kiểm chứng')
             else:
                 f={'id':f'{coin}:{now}','model':MODEL,'strategy':strategy,'side':side,'strategy_version':STRATEGY_VERSION,'signal_ts':now,'coin':coin,'signal_quote_ts':q['ts'],'signal_price':price_in(q,side),'score':score,'reason':why,'calibration':cal,'mode':mode,'status':'queued','paper_opened':False,'entry_decision':'Chờ báo giá mới','exit_policy':exit_policy(x,strategy),'spread_limit_pct':spread_limit(x,side),'reentry_of':reentry_of}
-                if a['feed'].get('engine_revision') in (11,12,13,14,15):
+                if a['feed'].get('engine_revision') in (11,12,13,14,15,16):
                     f['collector_engine']=a['feed']['engine_revision']
                 if adaptive:
                     group_state=a['adaptive']['groups'].setdefault(key,adaptive_model.init_group(a['adaptive']['started_at']))
-                    if a['feed'].get('engine_revision')==15:group_state.setdefault('v13_shadow',adaptive_model.shadow_reset(now,'Thu mẫu mới V13'))
+                    if a['feed'].get('engine_revision') in (15,16):group_state.setdefault('v13_shadow',adaptive_model.shadow_reset(now,'Thu mẫu mới '+('V14' if v14 else 'V13')))
                     f.update(adaptive_revision=adaptive_model.REVISION,adaptive_group=key,adaptive_signal_profiles=eligible,
                              adaptive_signal_profile=granted['adaptive_profile'] if granted else None,
                              adaptive_signal_activated_at=granted['adaptive_activated_at'] if granted else None)
                 save_forecast(db,f);available-=1
-                d.update(status=('Chờ giá để thử lại sau hồi phục' if reentry_of else 'Chờ giá để thử lệnh') if mode and not a['loss_pause_seconds'] and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+((' | V13: chưa đạt kiểm chứng tương lai' if v13_only else ' | V10: chưa đạt kiểm chứng tương lai') if adaptive and not mode else ' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
+                d.update(status=('Chờ giá để thử lại sau hồi phục' if reentry_of else 'Chờ giá để thử lệnh') if mode and not a['loss_pause_seconds'] and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+(((' | V14' if v14 else ' | V13')+': chưa đạt kiểm chứng tương lai' if v13_only else ' | V10: chưa đạt kiểm chứng tương lai') if adaptive and not mode else ' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
         for coin,p in a['positions'].items():
             if p.get('hold_state'):
                 d=decisions.setdefault(coin,{'coin':coin})
                 d.update(status='Đang giữ vị thế',reason=p['hold_state']['reason'])
         a['strategy_version']=STRATEGY_VERSION
         a['decisions']=list(decisions.values())[:48]
-        if a['feed'].get('engine_revision') in (11,12,13,14,15):
+        if a['feed'].get('engine_revision') in (11,12,13,14,15,16):
             a['feed'].update(pending_limit=limit,pending_active=pending_count+max(0,limit-pending_count)-available,
                              decision_counts=dict(Counter(d.get('status','Chờ') for d in decisions.values())))
         # Save one bounded decision snapshot each five minutes, local only.
@@ -683,7 +684,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         elif a['daily_lock']:a['last_reason']='Tạm ngừng vào lệnh cho đến ngày UTC tiếp theo'
         elif a['loss_pause_seconds']:a['last_reason']='Tạm nghỉ mở lệnh sau 3 lệnh lỗ liên tiếp; vẫn kiểm chứng và quản lý vị thế'
         elif not allow_new:a['last_reason']='Thiếu dữ liệu mới: khóa mở lệnh, chỉ quản lý vị thế có giá quan sát'
-        elif adaptive and not a['positions'] and not any(g['stage']=='active' for g in a['adaptive']['groups'].values()):a['last_reason']=('V13' if v13_only else 'V10')+': giữ tiền mặt, chạy dự báo kiểm chứng độc lập; chưa có nhóm đạt chuẩn'
+        elif adaptive and not a['positions'] and not any(g['stage']=='active' for g in a['adaptive']['groups'].values()):a['last_reason']=('V14' if v14 else 'V13' if v13_only else 'V10')+': giữ tiền mặt, chạy dự báo kiểm chứng độc lập; chưa có nhóm đạt chuẩn'
         elif not ranked and not a['positions']:a['last_reason']='Giữ tiền mặt: chưa có tín hiệu đồng thuận đủ điều kiện'
         save_account(db,a);return a
 
@@ -784,14 +785,18 @@ def read_snapshot(path=None,now=None):
               AND json_extract(payload,'$.return_pct')<0 GROUP BY 1,2,3
         """):
             strategy_stats[(strategy,version)].setdefault('loss_by_exit',{})[status]=count
-        if a.get('feed',{}).get('engine_revision') in (11,12,13,14,15):
+        if a.get('feed',{}).get('engine_revision') in (11,12,13,14,15,16):
             recent=[json.loads(raw) for raw, in db.execute("""SELECT payload FROM forecasts
                 WHERE ts>=? AND ts<=? AND json_extract(payload,'$.strategy_version')=?""",
                 (now-86400,now,STRATEGY_VERSION))]
             a['feed']['research_24h']=research_counts(recent)
-            if a['feed']['engine_revision'] in (12,13,14,15):
+            if a['feed']['engine_revision'] in (12,13,14,15,16):
                 own=[f for f in recent if f.get('collector_engine')==a['feed']['engine_revision']]
                 a['feed']['engine_24h']=research_counts(own)
+                if a['feed']['engine_revision']==16:
+                    # Rolling result windows, not holding periods.
+                    final=[json.loads(raw) for raw, in db.execute("SELECT payload FROM forecasts WHERE ts>=? AND json_extract(payload,'$.collector_engine')=16 AND json_extract(payload,'$.completed_at')>=?",(now-26*3600,now-86400))]
+                    a['feed']['v14_windows']={str(h):research_counts([f for f in final if now-h*3600<=f['completed_at']<=now]) for h in (1,4,24)}
                 a['feed']['entry_miss_24h']=miss_counts(recent)
                 a['feed']['engine_miss_24h']=miss_counts(own)
                 a['feed']['engine_strategy_24h']={k:research_counts([f for f in own if f.get('strategy')==k])

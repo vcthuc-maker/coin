@@ -33,14 +33,14 @@ def public_snapshot(data, now=None):
         raise ValueError('Account identity not initialized')
     adaptive=a.get('adaptive_summary')
     if isinstance(adaptive,dict):
-        summary=fields(adaptive,'revision started_at reviewed_at frozen')
+        summary=fields(adaptive,'revision started_at reviewed_at frozen v14 profile_reviewed_at')
         if isinstance(adaptive.get('policy'),dict):
             summary['policy']=fields(adaptive['policy'],'target_win min_lower')
         summary['groups']=[]
         for g in adaptive.get('groups',[])[:24]:
             row=fields(g,'group stage profile reason')
             for k in ('training','validation','monitor','actual'):
-                if isinstance(g.get(k),dict):row[k]=fields(g[k],'n total wins win_rate lower mean pf censor days coins net_usdt net_pct_sum stress_mean positive_days blocks edge_vs_standard baseline_n baseline_censor day_mean')
+                if isinstance(g.get(k),dict):row[k]=fields(g[k],'n total wins win_rate lower mean pf censor days coins net_usdt net_pct_sum stress_mean positive_days blocks edge_vs_standard baseline_n baseline_censor day_mean hour_mean positive_blocks')
             profiles=g.get('training_profiles',{})
             if isinstance(profiles,dict):
                 row['training_profiles']={name:fields(m,'n total wins win_rate lower mean pf censor days coins') for name,m in profiles.items() if name in ('standard','selective','strict','v12_early','v12_volume','v12_low_cost','v12_postpump','v12_context') and isinstance(m,dict)}
@@ -48,11 +48,11 @@ def public_snapshot(data, now=None):
             if isinstance(shadow,dict):
                 row['v13_shadow']=fields(shadow,'stage profile reason started_at selected_at')
                 for k in ('training','validation'):
-                    if isinstance(shadow.get(k),dict):row['v13_shadow'][k]=fields(shadow[k],'n total wins win_rate lower mean pf censor days coins stress_mean positive_days blocks edge_vs_standard baseline_n baseline_censor day_mean')
+                    if isinstance(shadow.get(k),dict):row['v13_shadow'][k]=fields(shadow[k],'n total wins win_rate lower mean pf censor days coins stress_mean positive_days blocks edge_vs_standard baseline_n baseline_censor day_mean hour_mean positive_blocks')
                 from paper_v13 import PROFILE_NAMES as V13_PROFILES
                 reports=shadow.get('reports',{})
                 if isinstance(reports,dict):
-                    row['v13_shadow']['reports']={k:fields(v,'n win_rate mean pf days coins blocks stress_mean edge_vs_standard baseline_n') for k,v in reports.items() if k in V13_PROFILES and isinstance(v,dict)}
+                    row['v13_shadow']['reports']={k:fields(v,'n win_rate mean pf days coins blocks stress_mean edge_vs_standard baseline_n hour_mean positive_blocks') for k,v in reports.items() if k in V13_PROFILES and isinstance(v,dict)}
             summary['groups'].append(row)
         summary['events']=[fields(e,'ts group action reason') for e in adaptive.get('events',[])[-10:]]
         account['adaptive_summary']=summary
@@ -85,6 +85,8 @@ def public_snapshot(data, now=None):
     counts_fields='signals completed missed missing pending measured positive negative flat paired mean_net_pct pf'
     for key in ('research_24h','engine_24h'):
         if isinstance(f.get(key),dict):account['feed'][key]=fields(f[key],counts_fields)
+    if isinstance(f.get('v14_windows'),dict):
+        account['feed']['v14_windows']={h:fields(m,counts_fields) for h,m in f['v14_windows'].items() if h in ('1','4','24') and isinstance(m,dict)}
     for key in ('entry_miss_24h','engine_miss_24h','flow_rejects'):
         allowed=MISS_LABELS.keys() if key!='flow_rejects' else {'metadata','schema','fields','self_trade','flag','future','before_sub','stale'}
         if isinstance(f.get(key),dict):account['feed'][key]={k:v for k,v in f[key].items() if k in allowed and number(v) and v>=0}

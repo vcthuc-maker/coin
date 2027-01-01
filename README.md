@@ -1,3 +1,9 @@
+## Survival100 V14 Adaptive — 70 điểm, rà soát mỗi 1H
+
+[Hướng dẫn cập nhật tại chỗ từ V13](SURVIVAL100_V14.md). Giữ nguyên sổ mô phỏng hiện tại; bỏ cổng số ngày, giữ cổng chất lượng và kiểm chứng tương lai. Không giao dịch thật.
+
+## Lịch sử V13 (tham khảo)
+
 ## Survival100 V13 — Sổ mô phỏng độc lập
 
 [Hướng dẫn cập nhật và chạy V13 độc lập](SURVIVAL100_V13_INDEPENDENT.md). Bắt đầu sổ vốn ảo 100 USD một lần; sao lưu đầy đủ sổ cũ, giữ mẫu nghiên cứu V13 hợp lệ, chỉ hồ sơ V13 qua kiểm chứng tương lai được phép mở lệnh. Dashboard mặc định gọn và chỉ xem sổ mới. Không giao dịch thật.

@@ -27,16 +27,16 @@ from validation_v3 import (
     collect_events, temporal_split, report_rows, report_groups, evaluate, summarize,
 )
 
-st.set_page_config(page_title="Survival100 V13 | MEXC", layout="wide")
-view=st.sidebar.radio("Màn hình",("Survival100 V13","Công cụ nghiên cứu thị trường"))
-if view=="Survival100 V13":
+st.set_page_config(page_title="Survival100 V14 Adaptive | MEXC", layout="wide")
+view=st.sidebar.radio("Màn hình",("Survival100 V14 Adaptive","Công cụ nghiên cứu thị trường"))
+if view=="Survival100 V14 Adaptive":
     @st.fragment(run_every=15)
     def _v13_dashboard():
         render_paper_survival()
     _v13_dashboard()
     st.stop()
 st.title("Công cụ nghiên cứu thị trường — MEXC")
-st.caption("Quan sát dữ liệu công khai; không thuộc sổ giao dịch V13.")
+st.caption("Quan sát dữ liệu công khai; không thuộc sổ giao dịch mô phỏng.")
 _okx_lock = threading.Lock()
 _okx_last_request = [0.0]
 
