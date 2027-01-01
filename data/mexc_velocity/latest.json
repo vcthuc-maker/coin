@@ -1,39 +1,8 @@
 {
-  "collected_at_utc": "2027-01-01T11:28:20+00:00",
-  "universe_size": 1025,
+  "collected_at_utc": "2027-01-01T18:59:23+00:00",
+  "universe_size": 1072,
   "history_intervals": 1,
-  "rows": [
-    {
-      "coin": "BICO/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.011319,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 69.04,
-      "turnover 24H USDT": 2164820
-    },
-    {
-      "coin": "SOLC/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.002031,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 29.36,
-      "turnover 24H USDT": 361240
-    },
-    {
-      "coin": "US/USDT",
-      "trạng thái": "ĐÃ TĂNG NÓNG — KHÔNG MUA ĐUỔI",
-      "giá": 0.002831,
-      "5m %": null,
-      "15m %": null,
-      "1H %": null,
-      "24H %": 41.4,
-      "turnover 24H USDT": 1464577
-    }
-  ],
+  "rows": [],
   "coverage_notice": "5m/15m/1H values are snapshot-to-snapshot changes, not candle high/low.",
   "threshold_new_count": 0,
   "threshold_recent_count": 0
