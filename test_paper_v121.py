@@ -62,7 +62,7 @@ class V121(unittest.TestCase):
 
     def test_worker_version_and_policy_public_snapshot(self):
         from paper_worker import ENGINE_REVISION
-        self.assertIn(ENGINE_REVISION,(14,15,16))  # retain legacy heartbeat coverage below
+        self.assertIn(ENGINE_REVISION,(14,15,16,17))  # retain legacy heartbeat coverage below
         with tempfile.TemporaryDirectory() as td:
             path=Path(td)/'ledger.db';t=int(time.time())-60
             for delta in (0,2):

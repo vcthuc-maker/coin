@@ -1,3 +1,9 @@
+## Survival100 V15 Adaptive — bảo vệ lợi nhuận qua rung lắc
+
+[Hướng dẫn cập nhật tại chỗ từ V14](SURVIVAL100_V15.md). Sàn bảo vệ theo ATR, xác nhận rung lắc 15 giây có sàn cứng và tái vào lệnh có điều kiện; giữ nguyên sổ và kiểm chứng mới trước khi cấp quyền thử. Chỉ mô phỏng.
+
+## Lịch sử V14 (tham khảo)
+
 ## Survival100 V14 Adaptive — 70 điểm, rà soát mỗi 1H
 
 [Hướng dẫn cập nhật tại chỗ từ V13](SURVIVAL100_V14.md). Giữ nguyên sổ mô phỏng hiện tại; bỏ cổng số ngày, giữ cổng chất lượng và kiểm chứng tương lai. Không giao dịch thật.

@@ -30,6 +30,7 @@ BUY_MIN=200.; BUY_DROP=.60; PROFIT_GIVEBACK=.030; PROFIT_FLOOR=.001
 SPREAD_BASE_PCT=.20; SPREAD_MAX_PCT=.50; COST_STOP_FRACTION=.45
 LOSS_STREAK=3; LOSS_PAUSE=1800
 PROFIT_ARM_V96=.015; PROFIT_GIVEBACK_V96=.015; PROFIT_FLOOR_V96=.0015
+V15_PROTECT_CONFIRM=15; V15_MAX_GIVEBACK=.025; V15_REENTRY_WAIT=60
 REENTRY_WAIT=300; POST_MINUTES=(15,30,60,120); POST_TOLERANCE=60
 MAX_POS=2; MAX_EXPOSURE=.40; MAX_TRADE=.25; RISK=.005; EXPLORE_RISK=.0025
 DAILY_DD=.025; MAX_DD=.10; MIN_NOTIONAL=5.; MIN_CAL=25; MAX_PENDING=8
@@ -325,11 +326,15 @@ def size_position(a,q,mode,stop=STOP,side='LONG'):
     return qty,notional,fee,contracts
 
 
-def exit_policy(x,strategy):
+def exit_policy(x,strategy,*,v15=False):
     # Freeze the initial risk at signal time; never widen a live stop.
     stop=risk_stop(x,strategy_side(strategy))
     base,limit=HOLD_POLICY[strategy]
-    return {'stop':stop,'base_hold':base,'max_hold':limit,'trend_follow':True,'profit_guard_v96':True}
+    policy={'stop':stop,'base_hold':base,'max_hold':limit,'trend_follow':True,'profit_guard_v96':True}
+    if v15:
+        atr=max(0.,n(x.get('atr_pct')) or 0.)/100
+        policy.update(profit_guard_v15=True,profit_giveback=min(V15_MAX_GIVEBACK,max(PROFIT_GIVEBACK_V96,2.5*atr)))
+    return policy
 
 def trend_intact(x,value):
     if not x or not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):return False
@@ -404,6 +409,41 @@ def entry_flow_trend(x,now,side='LONG',strategy=None):
         return 'neutral','SHORT sau pump: cần bán ≥60% cả hai cửa sổ và GTGD bán không giảm',details
     return state,reason+'; đồng thuận hai cửa sổ 60 giây',details
 
+def v15_profit_exit(record,value,state,now):
+    # Hard floor remains immediate. Only fresh market evidence can justify a
+    # brief delay of the soft floor; no floor can loosen as the peak increases.
+    peak=record.get('peak_net',-1)
+    if peak<PROFIT_ARM_V96:return None
+    width=n(record['exit_policy'].get('profit_giveback'))
+    width=min(V15_MAX_GIVEBACK,max(PROFIT_GIVEBACK_V96,width if width is not None else PROFIT_GIVEBACK_V96))
+    hard=max(PROFIT_FLOOR_V96,peak*.35 if peak>=TARGET else 0.)
+    soft=max(hard,peak-width)
+    record['hold_state'].update(profit_floor=soft,profit_hard_floor=hard,profit_giveback=width)
+    def clear():
+        for k in ('protect_since','protect_last','protect_count'):record.pop(k,None)
+    if value<=hard:
+        clear();return 'Bảo vệ lợi nhuận: chạm sàn cứng V15'
+    if value>soft:
+        clear();return None
+    if state not in ('strong','neutral'):
+        clear();return 'Bảo vệ lợi nhuận: suy yếu hoặc thiếu dữ liệu V15'
+    ts=n(record.get('last_ts'))
+    if ts is None or not 0<=now-ts<=QUOTE_MAX_AGE:
+        clear();return 'Bảo vệ lợi nhuận: không có báo giá đủ mới V15'
+    last=record.get('protect_last')
+    if last is not None and (ts<last or ts-last>QUOTE_MAX_AGE):
+        clear();return 'Bảo vệ lợi nhuận: gián đoạn báo giá V15'
+    if last is None:
+        record.update(protect_since=ts,protect_last=ts,protect_count=1)
+    elif ts>last:
+        record['protect_last']=ts;record['protect_count']+=1
+    elapsed=ts-record['protect_since']
+    record['hold_state']['protect_seconds']=elapsed
+    if elapsed>=V15_PROTECT_CONFIRM and record['protect_count']>=2:
+        clear();return 'Bảo vệ lợi nhuận: xác nhận rung lắc không hồi ≥15 giây V15'
+    return None
+
+
 def follow_exit(record,value,elapsed,x,now):
     """V9.4: confirm weakening over distinct windows; hard guards remain separate."""
     policy=record['exit_policy'];peak=record.get('peak_net',-1)
@@ -421,10 +461,12 @@ def follow_exit(record,value,elapsed,x,now):
         if duration>=FLOW_CONFIRM and record.get('weak_count',0)>=3:return 'flow_exit',reason+' (xác nhận ≥15 giây)'
     else:
         record.pop('weak_since',None);record.pop('weak_last',None);record.pop('weak_count',None)
-    # Independent profit giveback guard: only armed after previously observed
-    # >=2.2% net; no automatic close at 2.2% or fixed 0.9pp trail.
+    # Each stored policy retains its own guard; V15 uses the two-floor confirmation.
     modern=policy.get('profit_guard_v96',False)
-    if peak>=(PROFIT_ARM_V96 if modern else TARGET):
+    if policy.get('profit_guard_v15'):
+        protect=v15_profit_exit(record,value,state,now)
+        if protect:return 'protect',protect
+    elif peak>=(PROFIT_ARM_V96 if modern else TARGET):
         floor=max(PROFIT_FLOOR_V96,peak-PROFIT_GIVEBACK_V96,peak*.35 if peak>=TARGET else 0.) if modern else max(PROFIT_FLOOR,peak-PROFIT_GIVEBACK)
         record['hold_state']['profit_floor']=floor
         if value<=floor:return 'protect','Bảo vệ lợi nhuận: giảm mạnh từ đỉnh'
@@ -464,10 +506,33 @@ def recovery_confirmed(x,score,q,trade):
             and x['r60']>=0 and x['buy_share']>=.60 and x['cvd_ratio']>=.20
             and price_in(q)>=trade['exit']*1.0035)
 
-def cooldown_check(db,coin,x,score,q,now,side='LONG'):
+def profit_recovery_confirmed(x,score,q,trade,side):
+    if (not (trade.get('exit_policy') or {}).get('profit_guard_v15')
+            or trade.get('exit_code') not in ('protect','flow_exit')
+            or not (n(trade.get('net_usdt')) or 0)>0
+            or trade.get('reentry_of') or direction(trade)!=side or score<85):return False
+    previous=pos(trade.get('exit'))
+    values=[n(x.get(k)) for k in ('r1','r3','r5','r15','r60','buy_share','cvd_ratio')]
+    if previous is None or any(v is None for v in values):return False
+    r1,r3,r5,r15,r60,share,cvd=values
+    if side=='SHORT':
+        return (r1<=-.15 and r3<=-.5 and r5<=-.6 and r15<0 and r60<=0
+                and share<=.40 and cvd<=-.20 and price_in(q,side)<=previous*.9965)
+    return (r1>=.15 and r3>=.5 and r5>=.6 and r15>0 and r60>=0
+            and share>=.60 and cvd>=.20 and price_in(q,side)>=previous*1.0035)
+
+
+def cooldown_check(db,coin,x,score,q,now,side='LONG',*,v15=False):
     recent=db.execute('SELECT payload FROM forecasts WHERE coin=? AND ts>=? ORDER BY ts DESC LIMIT 1',(coin,now-HORIZON)).fetchone()
     row=db.execute("SELECT payload FROM trades WHERE ts>=? AND json_extract(payload,'$.coin')=? ORDER BY ts DESC LIMIT 1",(now-HORIZON,coin)).fetchone()
     t=json.loads(row[0]) if row else None;last=json.loads(recent[0]) if recent else None
+    if (v15 and t and (t.get('exit_policy') or {}).get('profit_guard_v15')
+            and t.get('exit_code') in ('protect','flow_exit') and (n(t.get('net_usdt')) or 0)>0):
+        # Even if the original forecast is older than HORIZON, use the recent
+        # closing timestamp. Never reopen immediately or retry a retry.
+        if now-t['closed_at']>=V15_REENTRY_WAIT and not (last and last['signal_ts']>t['closed_at']) and profit_recovery_confirmed(x,score,q,t,side):
+            return True,t['id']
+        return False,None
     if not t or not str(t.get('exit_reason','')).startswith('Cắt lỗ'):return not recent,None
     if side=='SHORT' or direction(t)!='LONG':return not recent,None
     if (t.get('reentry_of') or (last and last['signal_ts']>t['closed_at']) or now-t['closed_at']<REENTRY_WAIT):return False,None
@@ -498,18 +563,19 @@ def open_pos(a,f,q,now):
     qty,value,fee,contracts=made;a['cash']-=value+fee;a['fees']+=fee
     a['positions'][f['coin']]={'id':f['id'],'coin':f['coin'],'opened':now,'entry':price_in(q,side),'side':side,'qty':qty,'notional':value,'fee_in':fee,'contracts':contracts,'funding_usdt':0.,'fund_rate':debit_rate(q,side),'last_ts':q['ts'],'mark':price_out(q,side),'mark_ts':q['ts'],'peak_net':-1.,'mode':f['mode'],'score':f['score'],'reason':f['reason'],'strategy':f.get('strategy','legacy'),'strategy_version':f.get('strategy_version',1),'gap':0,'exit_policy':f.get('exit_policy'),'reentry_of':f.get('reentry_of'),'entry_spread_pct':q['spread'],'spread_limit_pct':f.get('spread_limit_pct'),'worst_net':0.}
     p=a['positions'][f['coin']]
+    if f.get('collector_engine') is not None:p['collector_engine']=f['collector_engine']
     if f.get('adaptive_profile'):
         p.update({k:f[k] for k in ('adaptive_revision','adaptive_group','adaptive_profile','adaptive_activated_at')})
     p['worst_net']=net_return(p,q);p['peak_net']=p['worst_net']
     a['last_reason']='Mở vị thế giả lập '+f['coin'];return True
 
 
-def close_pos(db,a,coin,p,q,now,reason):
+def close_pos(db,a,coin,p,q,now,reason,exit_code=None):
     px=price_out(q,direction(p));gross=p['qty']*px;fee=gross*FEE
     returned=position_value(p,px)
     # Fully collateralized paper positions cannot create a negative cash balance.
     net=returned-p['notional']-p['fee_in'];a['cash']+=returned;a['fees']+=fee;a['funding']+=p['funding_usdt'];a['realized']+=net;a['closed']+=1;a['wins']+=int(net>0)
-    record={**p,'closed_at':now,'exit':px,'exit_spread_pct':q['spread'],'fee_out':fee,'net_usdt':net,'net_pct':net/(p['notional']+p['fee_in'])*100,'exit_reason':reason,'post_exit':{'last_ts':now,'samples':0,'max_gap':0,'high_pct':0.,'low_pct':0.,'points':{}}}
+    record={**p,'closed_at':now,'exit':px,'exit_spread_pct':q['spread'],'fee_out':fee,'net_usdt':net,'net_pct':net/(p['notional']+p['fee_in'])*100,'exit_reason':reason,'exit_code':exit_code,'post_exit':{'last_ts':now,'samples':0,'max_gap':0,'high_pct':0.,'low_pct':0.,'points':{}}}
     db.execute('INSERT OR REPLACE INTO trades VALUES (?,?,?)',(record['id'],now,dumps(record)))
     del a['positions'][coin];a['last_reason']=f'Đóng giả lập {coin}: {reason}'
 
@@ -527,11 +593,14 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         if now<=a['last_step']:return a
         if not a.get('account_id'):a['account_id']=uuid.uuid4().hex
         a['last_step']=now;a['heartbeat']=now;a['feed']=dict(feed or {});mark(a,quotes,now)
-        v14=a['feed'].get('engine_revision')==16
+        engine=a['feed'].get('engine_revision')
+        v15=engine==17
+        v14=engine in (16,17)
+        version='V15' if v15 else 'V14' if v14 else 'V13'
         v13_only=a.get('campaign')=='v13-independent-1'
         if v13_only:
             adaptive=True
-            allow_new=allow_new and a['feed'].get('engine_revision') in (15,16) and (v14 or not (a.get('adaptive') or {}).get('v14'))
+            allow_new=allow_new and engine in (15,16,17) and (v14 or not (a.get('adaptive') or {}).get('v14')) and (v15 or not (a.get('adaptive') or {}).get('v15'))
         closed_before=a['closed']
         # Manage existing positions first. Stops fill at the actual next observed quote, not stop price.
         for coin,p in list(a['positions'].items()):
@@ -545,19 +614,19 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
             if q['ts']<=p['last_ts']:continue
             p['gap']=max(p['gap'],q['ts']-p['last_ts']);charge_funding(p,q);p['last_ts']=q['ts'];value=net_return(p,q);p['peak_net']=max(value,p['peak_net']);reason=None
             if p.get('worst_net') is not None:p['worst_net']=min(value,p['worst_net'])
-            _,reason=exit_decision(p,value,now-p['opened'],candidates.get(coin),a['halt'] or a['daily_lock'],now=now)
-            if reason:close_pos(db,a,coin,p,q,now,reason)
+            code,reason=exit_decision(p,value,now-p['opened'],candidates.get(coin),a['halt'] or a['daily_lock'],now=now)
+            if reason:close_pos(db,a,coin,p,q,now,reason,code)
         update_post_exit(db,quotes,now)
         mark(a,quotes,now)
         a['loss_pause_seconds']=loss_pause(db,now)
         if adaptive:
             frozen=(Path(path or DB).parent/'adaptive-freeze.flag').exists()
-            a['adaptive']=adaptive_model.review(db,a.get('adaptive'),now,frozen,force=a['closed']!=closed_before,auto=a['feed'].get('engine_revision') in (13,14,15,16),v13=a['feed'].get('engine_revision') in (15,16),v13_only=v13_only,v14=v14)
+            a['adaptive']=adaptive_model.review(db,a.get('adaptive'),now,frozen,force=a['closed']!=closed_before,auto=a['feed'].get('engine_revision') in (13,14,15,16,17),v13=a['feed'].get('engine_revision') in (15,16,17),v13_only=v13_only,v14=v14,v15=v15)
         pending=[json.loads(x[0]) for x in db.execute("SELECT payload FROM forecasts WHERE status IN ('queued','open') ORDER BY ts")]
         for f in pending:
             q=quote(quotes.get(f['coin']),now)
             if f['status']=='queued':
-                if f.get('strategy_version')!=STRATEGY_VERSION or (v13_only and f.get('collector_engine')!=(16 if v14 else 15)):
+                if f.get('strategy_version')!=STRATEGY_VERSION or (v13_only and f.get('collector_engine')!=(17 if v15 else 16 if v14 else 15)):
                     f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Phiên bản tín hiệu cũ; không mở lệnh mới';f['entry_miss_code']='old_version'
                 elif now-f['signal_ts']>QUOTE_MAX_AGE:
                     f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Không có báo giá tiếp theo trong 20 giây';f['entry_miss_code']='quote_timeout'
@@ -584,13 +653,16 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                             save_forecast(db,f);continue
                         if f.get('reentry_of'):
                             prior=db.execute('SELECT payload FROM trades WHERE id=?',(f['reentry_of'],)).fetchone()
-                            if not prior or not recovery_confirmed(candidates[f['coin']],fresh_score,q,json.loads(prior[0])):
+                            trade=json.loads(prior[0]) if prior else None
+                            valid_retry=bool(trade and (profit_recovery_confirmed(fresh_x,fresh_score,q,trade,direction(f))
+                                if v15 and trade.get('exit_code') in ('protect','flow_exit') else recovery_confirmed(fresh_x,fresh_score,q,trade)))
+                            if not valid_retry:
                                 f.update(status='missed_entry',completed_at=now,entry_decision='Xác nhận hồi phục không còn đạt ở báo giá mới',entry_miss_code='recovery')
                                 save_forecast(db,f);continue
                         px=price_in(q,direction(f));f.update(status='open',entry=px,entry_ts=q['ts'],last_ts=q['ts'],qty=1.,notional=px,fee_in=px*FEE,funding_usdt=0.,fund_rate=debit_rate(q,direction(f)),max_gap=0)
                         if adaptive:
                             key=adaptive_model.group(fresh_strategy,a['feed'].get('market_regime'))
-                            eligible=(adaptive_model.v14_profiles if v14 and f.get('collector_engine')==16 else adaptive_model.v13_profiles if f.get('collector_engine')==15 and a['feed'].get('engine_revision')==15 else adaptive_model.research_profiles if f.get('collector_engine') in (13,14,15) and a['feed'].get('engine_revision') in (13,14,15) else adaptive_model.profiles)(fresh_score,fresh_x,direction(f))
+                            eligible=(adaptive_model.v14_profiles if v14 and f.get('collector_engine')==engine else adaptive_model.v13_profiles if f.get('collector_engine')==15 and a['feed'].get('engine_revision')==15 else adaptive_model.research_profiles if f.get('collector_engine') in (13,14,15) and a['feed'].get('engine_revision') in (13,14,15) else adaptive_model.profiles)(fresh_score,fresh_x,direction(f))
                             paired=[p for p in eligible if p in f.get('adaptive_signal_profiles',[])] if key==f.get('adaptive_group') else []
                             f['adaptive_profiles']=paired
                             granted=adaptive_model.permit(a['adaptive'],key,paired,now) if paired else None
@@ -603,7 +675,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                             if fresh_mode=='Tập thử rủi ro thấp':f['mode']=fresh_mode if f.get('mode') else None
                         f['spread_limit_pct']=entry_limit;f['entry_spread_pct']=q['spread']
                         f['paper_opened']=bool(allow_new and not a['loss_pause_seconds'] and confirmed and open_pos(a,f,q,now))
-                        f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else (('V14' if v14 else 'V13')+': chỉ kiểm chứng, chưa đạt cổng thích nghi' if v13_only else 'V10: chỉ kiểm chứng, chưa đạt cổng thích nghi') if adaptive and not confirmed else 'Tín hiệu không còn xác nhận ở báo giá mới' if not confirmed else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
+                        f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else (version+': chỉ kiểm chứng, chưa đạt cổng thích nghi' if v13_only else 'V10: chỉ kiểm chứng, chưa đạt cổng thích nghi') if adaptive and not confirmed else 'Tín hiệu không còn xác nhận ở báo giá mới' if not confirmed else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
                         mark(a,quotes,now)
                 save_forecast(db,f);continue
             if not q or q['ts']<=f['last_ts']:
@@ -643,33 +715,33 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                 granted=adaptive_model.permit(a['adaptive'],key,eligible,now)
                 mode=adaptive_model.LOW_RISK if granted else None
             if len(a['candidates'])<12:a['candidates'].append({'coin':coin,'score':score,'strategy':strategy,'side':strategy_side(strategy),'reason':why,'features':{k:n(v) for k,v in x.items() if isinstance(v,(float,int)) and not isinstance(v,bool)},'calibration':cal})
-            d=decisions[coin];side=strategy_side(strategy);ready,reentry_of=cooldown_check(db,coin,x,score,q,now,side);state,state_reason,_=entry_flow_trend(x,now,side,strategy)
+            d=decisions[coin];side=strategy_side(strategy);ready,reentry_of=cooldown_check(db,coin,x,score,q,now,side,v15=v15);state,state_reason,_=entry_flow_trend(x,now,side,strategy)
             if coin in a['positions']:d.update(status='Đang giữ vị thế')
             elif not allow_new:d.update(status='Khóa dữ liệu')
             elif state!='strong':d.update(status='Chờ dòng bán xác nhận' if side=='SHORT' else 'Chờ dòng mua xác nhận',reason=state_reason)
-            elif adaptive and (not key or not eligible):d.update(status=('Chưa đạt hồ sơ V14' if v14 else 'Chưa đạt hồ sơ V13') if v13_only else 'Chưa đạt hồ sơ V10',reason='Thiếu phân loại thị trường hoặc chưa đạt bộ lọc '+('70+' if v14 else '85+'))
+            elif adaptive and (not key or not eligible):d.update(status=('Chưa đạt hồ sơ '+version) if v13_only else 'Chưa đạt hồ sơ V10',reason='Thiếu phân loại thị trường hoặc chưa đạt bộ lọc '+('70+' if v14 else '85+'))
             elif not ready:d.update(status='Đang kiểm chứng / chờ xác nhận hồi phục')
             elif db.execute("SELECT 1 FROM forecasts WHERE coin=? AND status IN ('open','queued') LIMIT 1",(coin,)).fetchone():d.update(status='Đang kiểm chứng')
             elif available<=0:d.update(status='Đủ số tín hiệu đang kiểm chứng')
             else:
-                f={'id':f'{coin}:{now}','model':MODEL,'strategy':strategy,'side':side,'strategy_version':STRATEGY_VERSION,'signal_ts':now,'coin':coin,'signal_quote_ts':q['ts'],'signal_price':price_in(q,side),'score':score,'reason':why,'calibration':cal,'mode':mode,'status':'queued','paper_opened':False,'entry_decision':'Chờ báo giá mới','exit_policy':exit_policy(x,strategy),'spread_limit_pct':spread_limit(x,side),'reentry_of':reentry_of}
-                if a['feed'].get('engine_revision') in (11,12,13,14,15,16):
+                f={'id':f'{coin}:{now}','model':MODEL,'strategy':strategy,'side':side,'strategy_version':STRATEGY_VERSION,'signal_ts':now,'coin':coin,'signal_quote_ts':q['ts'],'signal_price':price_in(q,side),'score':score,'reason':why,'calibration':cal,'mode':mode,'status':'queued','paper_opened':False,'entry_decision':'Chờ báo giá mới','exit_policy':exit_policy(x,strategy,v15=v15),'spread_limit_pct':spread_limit(x,side),'reentry_of':reentry_of}
+                if a['feed'].get('engine_revision') in (11,12,13,14,15,16,17):
                     f['collector_engine']=a['feed']['engine_revision']
                 if adaptive:
                     group_state=a['adaptive']['groups'].setdefault(key,adaptive_model.init_group(a['adaptive']['started_at']))
-                    if a['feed'].get('engine_revision') in (15,16):group_state.setdefault('v13_shadow',adaptive_model.shadow_reset(now,'Thu mẫu mới '+('V14' if v14 else 'V13')))
+                    if a['feed'].get('engine_revision') in (15,16,17):group_state.setdefault('v13_shadow',adaptive_model.shadow_reset(now,'Thu mẫu mới '+version))
                     f.update(adaptive_revision=adaptive_model.REVISION,adaptive_group=key,adaptive_signal_profiles=eligible,
                              adaptive_signal_profile=granted['adaptive_profile'] if granted else None,
                              adaptive_signal_activated_at=granted['adaptive_activated_at'] if granted else None)
                 save_forecast(db,f);available-=1
-                d.update(status=('Chờ giá để thử lại sau hồi phục' if reentry_of else 'Chờ giá để thử lệnh') if mode and not a['loss_pause_seconds'] and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+(((' | V14' if v14 else ' | V13')+': chưa đạt kiểm chứng tương lai' if v13_only else ' | V10: chưa đạt kiểm chứng tương lai') if adaptive and not mode else ' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
+                d.update(status=('Chờ giá để thử lại sau hồi phục' if reentry_of else 'Chờ giá để thử lệnh') if mode and not a['loss_pause_seconds'] and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+(((' | '+version)+': chưa đạt kiểm chứng tương lai' if v13_only else ' | V10: chưa đạt kiểm chứng tương lai') if adaptive and not mode else ' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
         for coin,p in a['positions'].items():
             if p.get('hold_state'):
                 d=decisions.setdefault(coin,{'coin':coin})
                 d.update(status='Đang giữ vị thế',reason=p['hold_state']['reason'])
         a['strategy_version']=STRATEGY_VERSION
         a['decisions']=list(decisions.values())[:48]
-        if a['feed'].get('engine_revision') in (11,12,13,14,15,16):
+        if a['feed'].get('engine_revision') in (11,12,13,14,15,16,17):
             a['feed'].update(pending_limit=limit,pending_active=pending_count+max(0,limit-pending_count)-available,
                              decision_counts=dict(Counter(d.get('status','Chờ') for d in decisions.values())))
         # Save one bounded decision snapshot each five minutes, local only.
@@ -684,7 +756,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         elif a['daily_lock']:a['last_reason']='Tạm ngừng vào lệnh cho đến ngày UTC tiếp theo'
         elif a['loss_pause_seconds']:a['last_reason']='Tạm nghỉ mở lệnh sau 3 lệnh lỗ liên tiếp; vẫn kiểm chứng và quản lý vị thế'
         elif not allow_new:a['last_reason']='Thiếu dữ liệu mới: khóa mở lệnh, chỉ quản lý vị thế có giá quan sát'
-        elif adaptive and not a['positions'] and not any(g['stage']=='active' for g in a['adaptive']['groups'].values()):a['last_reason']=('V14' if v14 else 'V13' if v13_only else 'V10')+': giữ tiền mặt, chạy dự báo kiểm chứng độc lập; chưa có nhóm đạt chuẩn'
+        elif adaptive and not a['positions'] and not any(g['stage']=='active' for g in a['adaptive']['groups'].values()):a['last_reason']=(version if v13_only else 'V10')+': giữ tiền mặt, chạy dự báo kiểm chứng độc lập; chưa có nhóm đạt chuẩn'
         elif not ranked and not a['positions']:a['last_reason']='Giữ tiền mặt: chưa có tín hiệu đồng thuận đủ điều kiện'
         save_account(db,a);return a
 
@@ -743,6 +815,23 @@ def research_counts(rows):
             'mean_net_pct':sum(values)/len(values) if values else None,
             'pf':gross_positive/gross_negative if gross_negative else None}
 
+def protection_recovery_report(trades):
+    """Descriptive checkpoints after profitable protective exits; no hypothetical PnL."""
+    rows=[]
+    selected=[t for t in trades if str(t.get('exit_reason','')).startswith('Bảo vệ lợi nhuận') and (n(t.get('net_usdt')) or 0)>0]
+    for version in ('V14/cũ','V15'):
+        group=[t for t in selected if bool((t.get('exit_policy') or {}).get('profit_guard_v15'))==(version=='V15')]
+        if not group:continue
+        for m in POST_MINUTES:
+            values=[]
+            for t in group:
+                v=n(((t.get('post_exit') or {}).get('points') or {}).get(str(m),{}).get('exit_pct'))
+                if v is not None:values.append(v if direction(t)=='LONG' else -v)
+            rows.append({'Phiên bản':version,'Mốc':str(m)+' phút','Có dữ liệu':len(values),
+                         'Tổng lệnh':len(group),'Đi tiếp ≥0,35%':sum(v>=.35 for v in values)})
+    return rows
+
+
 def read_snapshot(path=None,now=None):
     """A missing DB is not an active $100 account. Dashboard never initializes one."""
     path=Path(path or DB)
@@ -785,18 +874,18 @@ def read_snapshot(path=None,now=None):
               AND json_extract(payload,'$.return_pct')<0 GROUP BY 1,2,3
         """):
             strategy_stats[(strategy,version)].setdefault('loss_by_exit',{})[status]=count
-        if a.get('feed',{}).get('engine_revision') in (11,12,13,14,15,16):
+        if a.get('feed',{}).get('engine_revision') in (11,12,13,14,15,16,17):
             recent=[json.loads(raw) for raw, in db.execute("""SELECT payload FROM forecasts
                 WHERE ts>=? AND ts<=? AND json_extract(payload,'$.strategy_version')=?""",
                 (now-86400,now,STRATEGY_VERSION))]
             a['feed']['research_24h']=research_counts(recent)
-            if a['feed']['engine_revision'] in (12,13,14,15,16):
+            if a['feed']['engine_revision'] in (12,13,14,15,16,17):
                 own=[f for f in recent if f.get('collector_engine')==a['feed']['engine_revision']]
                 a['feed']['engine_24h']=research_counts(own)
-                if a['feed']['engine_revision']==16:
+                if a['feed']['engine_revision'] in (16,17):
                     # Rolling result windows, not holding periods.
-                    final=[json.loads(raw) for raw, in db.execute("SELECT payload FROM forecasts WHERE ts>=? AND json_extract(payload,'$.collector_engine')=16 AND json_extract(payload,'$.completed_at')>=?",(now-26*3600,now-86400))]
-                    a['feed']['v14_windows']={str(h):research_counts([f for f in final if now-h*3600<=f['completed_at']<=now]) for h in (1,4,24)}
+                    final=[json.loads(raw) for raw, in db.execute("SELECT payload FROM forecasts WHERE ts>=? AND json_extract(payload,'$.collector_engine')=? AND json_extract(payload,'$.completed_at')>=?",(now-26*3600,a['feed']['engine_revision'],now-86400))]
+                    a['feed']['v15_windows' if a['feed']['engine_revision']==17 else 'v14_windows']={str(h):research_counts([f for f in final if now-h*3600<=f['completed_at']<=now]) for h in (1,4,24)}
                 a['feed']['entry_miss_24h']=miss_counts(recent)
                 a['feed']['engine_miss_24h']=miss_counts(own)
                 a['feed']['engine_strategy_24h']={k:research_counts([f for f in own if f.get('strategy')==k])
@@ -814,8 +903,14 @@ def pending_coins(path=None):
     if not path.exists():return []
     with connect(path) as db:
         a=load_account(db);active=list(a['positions'])+[x[0] for x in db.execute("SELECT coin FROM forecasts WHERE status IN ('open','queued') ORDER BY ts")]
-        # At most two extra focus coins, only recent stops, after all active obligations.
-        stopped=[json.loads(raw)['coin'] for (raw,) in db.execute("SELECT payload FROM trades WHERE ts>=? AND json_extract(payload,'$.exit_reason') LIKE 'Cắt lỗ%' ORDER BY ts DESC LIMIT 8",(int(time.time())-HORIZON,))]
+        # Preserve the same two-slot cap. V15 profitable protective exits also
+        # need fresh quotes/flow for a possible one-time recovery.
+        stopped=[json.loads(raw)['coin'] for (raw,) in db.execute("""SELECT payload FROM trades WHERE ts>=?
+            AND (json_extract(payload,'$.exit_reason') LIKE 'Cắt lỗ%' OR
+                 (json_extract(payload,'$.collector_engine')=17 AND json_extract(payload,'$.net_usdt')>0
+                  AND json_extract(payload,'$.exit_code') IN ('protect','flow_exit')
+                  AND json_extract(payload,'$.reentry_of') IS NULL))
+            ORDER BY ts DESC LIMIT 8""",(int(time.time())-HORIZON,))]
         return list(dict.fromkeys(active+list(dict.fromkeys(stopped))[:2]))
 
 

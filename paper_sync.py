@@ -33,7 +33,7 @@ def public_snapshot(data, now=None):
         raise ValueError('Account identity not initialized')
     adaptive=a.get('adaptive_summary')
     if isinstance(adaptive,dict):
-        summary=fields(adaptive,'revision started_at reviewed_at frozen v14 profile_reviewed_at')
+        summary=fields(adaptive,'revision started_at reviewed_at frozen v14 v15 profile_reviewed_at')
         if isinstance(adaptive.get('policy'),dict):
             summary['policy']=fields(adaptive['policy'],'target_win min_lower')
         summary['groups']=[]
@@ -58,8 +58,8 @@ def public_snapshot(data, now=None):
         account['adaptive_summary']=summary
     account['positions']={c:fields(p,'coin opened entry qty notional fee_in funding_usdt mark mark_ts mode score reason strategy strategy_version peak_net side entry_spread_pct spread_limit_pct worst_net adaptive_group adaptive_profile') for c,p in a['positions'].items()}
     for c,p in a['positions'].items():
-        if p.get('exit_policy'):account['positions'][c]['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow profit_guard_v96')
-        if p.get('hold_state'):account['positions'][c]['hold_state']=fields(p['hold_state'],'state reason buy_usdt60 prev_buy_usdt60 sell_usdt60 buy_share60 buy_ratio60 window_ts weak_seconds profit_floor prev_sell_usdt60 sell_share60 sell_ratio60')
+        if p.get('exit_policy'):account['positions'][c]['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow profit_guard_v96 profit_guard_v15 profit_giveback')
+        if p.get('hold_state'):account['positions'][c]['hold_state']=fields(p['hold_state'],'state reason buy_usdt60 prev_buy_usdt60 sell_usdt60 buy_share60 buy_ratio60 window_ts weak_seconds profit_floor profit_hard_floor profit_giveback protect_seconds prev_sell_usdt60 sell_share60 sell_ratio60')
     account['candidates']=[]
     for c in a.get('candidates',[])[:12]:
         row=fields(c,'coin score reason strategy side')
@@ -85,8 +85,9 @@ def public_snapshot(data, now=None):
     counts_fields='signals completed missed missing pending measured positive negative flat paired mean_net_pct pf'
     for key in ('research_24h','engine_24h'):
         if isinstance(f.get(key),dict):account['feed'][key]=fields(f[key],counts_fields)
-    if isinstance(f.get('v14_windows'),dict):
-        account['feed']['v14_windows']={h:fields(m,counts_fields) for h,m in f['v14_windows'].items() if h in ('1','4','24') and isinstance(m,dict)}
+    for key in ('v14_windows','v15_windows'):
+        if isinstance(f.get(key),dict):
+            account['feed'][key]={h:fields(m,counts_fields) for h,m in f[key].items() if h in ('1','4','24') and isinstance(m,dict)}
     for key in ('entry_miss_24h','engine_miss_24h','flow_rejects'):
         allowed=MISS_LABELS.keys() if key!='flow_rejects' else {'metadata','schema','fields','self_trade','flag','future','before_sub','stale'}
         if isinstance(f.get(key),dict):account['feed'][key]={k:v for k,v in f[key].items() if k in allowed and number(v) and v>=0}
@@ -96,7 +97,7 @@ def public_snapshot(data, now=None):
     account['feed']['backup_failed']=bool(f.get('backup_error'))
     trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version peak_net side entry_spread_pct spread_limit_pct worst_net exit_spread_pct adaptive_group adaptive_profile') for p in data.get('trades',[])[:100]]
     for row,p in zip(trades,data.get('trades',[])):
-        if p.get('exit_policy'):row['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow profit_guard_v96')
+        if p.get('exit_policy'):row['exit_policy']=fields(p['exit_policy'],'stop base_hold max_hold trend_follow profit_guard_v96 profit_guard_v15 profit_giveback')
         post=p.get('post_exit')
         if post:
             row['post_exit']=fields(post,'samples high_pct low_pct max_gap last_ts')

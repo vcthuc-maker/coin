@@ -86,9 +86,9 @@ def v14_profiles(score,x,side):
     base=research_profiles(score,x,side,minimum=V14_SCORE)
     return base+v13_model.profiles(x,side) if base else []
 
-def v13_report(rows,profile,start,now,*,v14=False):
+def v13_report(rows,profile,start,now,*,v14=False,v15=False):
     # Every challenger and comparator comes from the same post-upgrade era.
-    eligible=[r for r in rows if r.get('collector_engine')==(16 if v14 else 15)]
+    eligible=[r for r in rows if r.get('collector_engine')==(17 if v15 else 16 if v14 else 15)]
     if v14:
         # First observable event per coin/hour; deduplicate across every profile
         # before selecting the subset, including censored outcomes.
@@ -139,8 +139,9 @@ def shadow_review(state,key,g,rows,now,frozen):
     """
     v14=bool(state.get('v14'))
     retry=V14_RETRY if v14 else RETRY
-    version='V14' if v14 else 'V13'
-    report_for=lambda p,start:v13_report(rows,p,start,now,v14=v14)
+    v15=bool(state.get('v15'))
+    version='V15' if v15 else 'V14' if v14 else 'V13'
+    report_for=lambda p,start:v13_report(rows,p,start,now,v14=v14,v15=v15)
     qualify=v14_qualified if v14 else v13_qualified
     def sufficient(m):
         return (m['n']>=v13_model.MIN_NEW_SAMPLES and m['coins']>=v13_model.MIN_NEW_COINS
@@ -241,9 +242,17 @@ def forecast_rows(db,now):
         rows.append(f)
     return rows
 
-def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=False,v14=False):
+def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=False,v14=False,v15=False):
     """Mutates only caller-owned state, which is persisted atomically with ledger."""
     if not isinstance(state,dict) or state.get('revision')!=REVISION:state=fresh_state(now)
+    if v15 and not state.get('v15'):
+        old=state
+        state=fresh_state(now)
+        state.update(v15=True,v14=True,v14_history=old,profile_reviewed_at=0)
+        force=True
+        event(state,'ALL',now,'v15_upgrade','Chính sách thoát V15 mới; giữ sổ, kiểm chứng từ cohort 17 riêng')
+    if state.get('v15') and not v15:return state
+    if v15:v14=True
     if v14 and not state.get('v14'):
         # Do not use the old 85+ cohort as evidence for the 70+ population.
         # Archive its state without changing the ledger, raw forecasts or positions.
@@ -270,7 +279,7 @@ def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=F
     if profile_due:state['profile_reviewed_at']=now
     buckets={}
     for f in forecast_rows(db,now):
-        if not v13_only or f.get('collector_engine')==(16 if v14 else 15):buckets.setdefault(f['adaptive_group'],[]).append(f)
+        if not v13_only or f.get('collector_engine')==(17 if v15 else 16 if v14 else 15):buckets.setdefault(f['adaptive_group'],[]).append(f)
     groups=state['groups']
     for k in buckets:
         if k not in groups:groups[k]=init_group(state['started_at'])
@@ -278,6 +287,7 @@ def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=F
     actual={}
     for (raw,) in db.execute("""SELECT payload FROM trades WHERE ts>=? AND json_extract(payload,'$.strategy_version')=? AND json_extract(payload,'$.adaptive_revision')=? ORDER BY ts DESC LIMIT ?""",(now-WINDOW,VERSION,REVISION,MAX_ROWS)):
         r=json.loads(raw);key=r.get('adaptive_group')
+        if v15 and r.get('collector_engine')!=17:continue
         if (not v13_only or r.get('adaptive_profile') in V13_PROFILE_NAMES) and valid_group(key) and numeric(r.get('net_pct')) and numeric(r.get('net_usdt')) and numeric(r.get('closed_at')) and r['closed_at']<=now:
             actual.setdefault(key,[]).append(r)
     for key,g in groups.items():
@@ -329,7 +339,7 @@ def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=F
                 recent=cohort(rows,g['profile'],g.get('last_verified_at',g['activated_at']),now)
                 renewal=metrics(sorted(recent,key=lambda r:(r['completed_at'],r['entry_ts']))[-60:])
                 if g.get('profile') in V13_PROFILE_NAMES:
-                    renewal=v13_report(rows,g['profile'],g.get('last_verified_at',g['activated_at']),now,v14=v14)
+                    renewal=v13_report(rows,g['profile'],g.get('last_verified_at',g['activated_at']),now,v14=v14,v15=v15)
                 if profile_qualified(g['profile'],renewal,v14=v14):
                     g['last_verified_at']=now;event(state,key,now,'renew',f'Mẫu mới đạt lại chuẩn {TARGET_WIN:.0%}')
                 else:retreat(state,key,g,now,'Hết 30 ngày, chưa tái xác nhận trên đủ mẫu mới')
@@ -359,4 +369,4 @@ def public_view(state):
                      'training':g.get('training'),'validation':g.get('validation'),'monitor':g.get('monitor'),
                      'training_profiles':g.get('training_profiles',{}),'actual':g.get('actual'),'v13_shadow':g.get('v13_shadow')})
     return {'revision':REVISION,'policy':state.get('policy',{'target_win':.75,'min_lower':.60}),'started_at':state['started_at'],'reviewed_at':state['reviewed_at'],
-            'frozen':state.get('frozen',False),'v14':bool(state.get('v14')),'profile_reviewed_at':state.get('profile_reviewed_at'),'groups':rows,'events':state.get('events',[])[-10:]}
+            'frozen':state.get('frozen',False),'v14':bool(state.get('v14')),'v15':bool(state.get('v15')),'profile_reviewed_at':state.get('profile_reviewed_at'),'groups':rows,'events':state.get('events',[])[-10:]}

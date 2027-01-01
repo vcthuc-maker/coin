@@ -18,7 +18,7 @@ LOG=logging.getLogger('survival100')
 CANDLE_WORKERS=4
 FOCUS_DWELL=420
 COLLECTOR_REVISION=7
-ENGINE_REVISION=16  # V14; preserve ledger and strategy version 10
+ENGINE_REVISION=17  # V15; separate exits/forward cohort, preserve ledger and strategy version 10
 from paper_v13 import LocalGuard
 from paper_campaign import prepare as prepare_v13
 
