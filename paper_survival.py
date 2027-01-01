@@ -8,6 +8,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 import paper_adaptive as adaptive_model
+import paper_flow_study as flow_study
 from paper_capacity import MAX_RESEARCH_PENDING
 
 ROOT=Path(__file__).resolve().parent
@@ -106,6 +107,7 @@ def connect(path=None):
         db.execute('CREATE INDEX IF NOT EXISTS trades_ts ON trades(ts)')
         db.execute('CREATE TABLE IF NOT EXISTS equity (ts INTEGER PRIMARY KEY, value REAL NOT NULL, cash REAL NOT NULL, complete INTEGER NOT NULL)')
         db.execute('CREATE TABLE IF NOT EXISTS decision_log (ts INTEGER NOT NULL, coin TEXT NOT NULL, payload TEXT NOT NULL, PRIMARY KEY(ts,coin))')
+        flow_study.schema(db)
         db.commit();yield db;db.commit()
     except BaseException:db.rollback();raise
     finally:db.close()
@@ -444,7 +446,7 @@ def v15_profit_exit(record,value,state,now):
     return None
 
 
-def follow_exit(record,value,elapsed,x,now):
+def follow_exit(record,value,elapsed,x,now,*,flow_confirm=FLOW_CONFIRM):
     """V9.4: confirm weakening over distinct windows; hard guards remain separate."""
     policy=record['exit_policy'];peak=record.get('peak_net',-1)
     state,reason,detail=flow_trend(x,now,direction(record),record.get('strategy'))
@@ -458,7 +460,7 @@ def follow_exit(record,value,elapsed,x,now):
         record['weak_last']=ts
         duration=ts-record.get('weak_since',ts)
         record['hold_state']['weak_seconds']=max(0,duration)
-        if duration>=FLOW_CONFIRM and record.get('weak_count',0)>=3:return 'flow_exit',reason+' (xác nhận ≥15 giây)'
+        if duration>=flow_confirm and record.get('weak_count',0)>=3:return 'flow_exit',reason+f' (xác nhận ≥{flow_confirm} giây)'
     else:
         record.pop('weak_since',None);record.pop('weak_last',None);record.pop('weak_count',None)
     # Each stored policy retains its own guard; V15 uses the two-floor confirmation.
@@ -484,7 +486,7 @@ def follow_exit(record,value,elapsed,x,now):
         return 'timeout','Hết thời gian giám sát; chưa xác nhận xu hướng tiếp diễn'
     return None,None
 
-def exit_decision(record,value,elapsed,x,locked=False,*,forecast=False,now=None):
+def exit_decision(record,value,elapsed,x,locked=False,*,forecast=False,now=None,flow_confirm=FLOW_CONFIRM):
     policy=record.get('exit_policy')
     # Existing positions/forecasts keep their original risk limits after upgrade.
     stop=policy['stop'] if policy else STOP
@@ -493,7 +495,7 @@ def exit_decision(record,value,elapsed,x,locked=False,*,forecast=False,now=None)
     if value<=-stop:return 'stop','Cắt lỗ theo giá quan sát' if not policy else 'Cắt lỗ theo ATR/hỗ trợ (giới hạn rủi ro)'
     if locked:return 'risk','Khóa rủi ro tài khoản'
     if policy and policy.get('trend_follow'):
-        return follow_exit(record,value,elapsed,x,int(time.time() if now is None else now))
+        return follow_exit(record,value,elapsed,x,int(time.time() if now is None else now),flow_confirm=flow_confirm)
     if value>=TARGET:return 'target','Đạt mục tiêu sau chi phí'
     if (policy or not forecast) and record.get('peak_net',-1)>=ARM_TRAIL and value<=record['peak_net']-TRAIL:return 'trail','Trailing stop'
     if elapsed>=limit:return 'timeout','Hết thời gian giữ vị thế'
@@ -676,17 +678,26 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                         f['spread_limit_pct']=entry_limit;f['entry_spread_pct']=q['spread']
                         f['paper_opened']=bool(allow_new and not a['loss_pause_seconds'] and confirmed and open_pos(a,f,q,now))
                         f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else (version+': chỉ kiểm chứng, chưa đạt cổng thích nghi' if v13_only else 'V10: chỉ kiểm chứng, chưa đạt cổng thích nghi') if adaptive and not confirmed else 'Tín hiệu không còn xác nhận ở báo giá mới' if not confirmed else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
+                        if v15 and f.get('collector_engine')==17 and not flow_study.start(db,f,q):f['flow_study_skipped']='capacity'
                         mark(a,quotes,now)
                 save_forecast(db,f);continue
             if not q or q['ts']<=f['last_ts']:
-                if now-f['last_ts']>GAP_LIMIT:f.update(status='missing_gap',completed_at=now);save_forecast(db,f)
+                if now-f['last_ts']>GAP_LIMIT:
+                    f.update(status='missing_gap',completed_at=now);save_forecast(db,f)
+                    if v15:flow_study.finish(db,f)
                 continue
             gap=q['ts']-f['last_ts'];f['max_gap']=max(f['max_gap'],gap)
-            if gap>GAP_LIMIT:f.update(status='missing_gap',completed_at=now);save_forecast(db,f);continue
+            if gap>GAP_LIMIT:
+                f.update(status='missing_gap',completed_at=now);save_forecast(db,f)
+                if v15:flow_study.finish(db,f)
+                continue
             charge_funding(f,q);f['last_ts']=q['ts'];v=net_return(f,q);f['peak_net']=max(f.get('peak_net',-1),v)
             status,_=exit_decision(f,v,q['ts']-f['entry_ts'],candidates.get(f['coin']),forecast=True,now=now)
-            if status:f.update(status=status,completed_at=now,return_pct=v*100)
+            if status:
+                f.update(status=status,completed_at=now,return_pct=v*100)
+                if v15:flow_study.finish(db,f,q)
             save_forecast(db,f)
+        if v15:flow_study.advance(db,quotes,candidates,now)
         mark(a,quotes,now)
         # Record auditable decisions for monitored coins, with bounded history.
         pending_count=db.execute("SELECT COUNT(*) FROM forecasts WHERE status IN ('queued','open')").fetchone()[0]
@@ -890,6 +901,10 @@ def read_snapshot(path=None,now=None):
                 a['feed']['engine_miss_24h']=miss_counts(own)
                 a['feed']['engine_strategy_24h']={k:research_counts([f for f in own if f.get('strategy')==k])
                     for k in sorted({f['strategy'] for f in own if f.get('strategy') in adaptive_model.STRATEGIES})}
+        if a.get('feed',{}).get('engine_revision')==17:
+            a['feed']['flow_study']=flow_study.report(db,now)
+            a['feed']['flow_study']['skipped_capacity']=sum(f.get('flow_study_skipped')=='capacity' for f in own)
+            a['feed']['filter_report']=flow_study.filter_report(db,now)
         side_stats={}
         for side,count,wins,pnl in db.execute("SELECT COALESCE(json_extract(payload,'$.side'),'LONG'),COUNT(*),SUM(CASE WHEN json_extract(payload,'$.net_usdt')>0 THEN 1 ELSE 0 END),SUM(json_extract(payload,'$.net_usdt')) FROM trades GROUP BY 1"):
             side_stats[side]={'closed':count,'wins':wins,'net_usdt':pnl}

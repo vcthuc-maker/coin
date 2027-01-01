@@ -6,12 +6,13 @@ import pandas as pd
 import streamlit as st
 import paper_survival as paper
 from paper_adaptive import V13_PROFILE_NAMES
+from paper_flow_study import REASONS as FLOW_REASONS, ALTERNATIVES, MINUTES
 from paper_campaign import CAMPAIGN
 from paper_sync import PublicReader
 from paper_cloudfile import CloudReader, source_url
 
 VN=ZoneInfo('Asia/Ho_Chi_Minh')
-UPDATE='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_V15.md'
+UPDATE='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_V151.md'
 DOWNLOAD='https://github.com/vcthuc-maker/coin/archive/refs/heads/main.zip'
 
 def stamp(t):
@@ -28,6 +29,9 @@ def money(v):
 
 def pct(v):
     return f"{float(v)*100:.1f}%" if v is not None else '—'
+
+def num_pct(v):
+    return f'{float(v):+.4f}%' if v is not None else '—'
 
 def local_active():
     try:
@@ -66,7 +70,7 @@ def _metric_row(items):
 def render():
     # Keep the desktop and mobile view readable; no fixed horizontal scroll.
     st.markdown("<style>.block-container{max-width:1180px;padding-top:2rem;padding-bottom:3rem;} .stMetric{border:1px solid rgba(128,128,128,.25);border-radius:12px;padding:12px;} </style>",unsafe_allow_html=True)
-    st.subheader('Survival100 · V15 Adaptive')
+    st.subheader('Survival100 · V15.1 Adaptive · Chẩn đoán')
     st.caption('Tài khoản mô phỏng độc lập · vốn $100 · LONG/SHORT 1x · không giao dịch tiền thật')
     try:data=paper.read_snapshot()
     except Exception as e:
@@ -76,7 +80,7 @@ def render():
     if not data or data.get('account',{}).get('campaign')!=CAMPAIGN:
         st.info('Chờ worker Survival100 độc lập khởi động hoặc đồng bộ.')
         if sync_message:st.caption(sync_message)
-        st.link_button('Hướng dẫn cập nhật và chạy V15',UPDATE)
+        st.link_button('Hướng dẫn cập nhật và chạy V15.1',UPDATE)
         st.link_button('Tải phần mềm Windows',DOWNLOAD)
         return
     a=data['account'];feed=a.get('feed',{});age=int(time.time())-data['ts']
@@ -134,6 +138,7 @@ def render():
     new=is_v15 or (feed.get('engine_revision')==16 and summary.get('v14'))
     version='V15' if is_v15 else 'V14' if new else 'V13'
     if not is_v15:st.info('Worker đang chạy '+version+'; cập nhật Worker để bật V15.')
+    elif feed.get('diagnostics_revision')!=1:st.info('Worker chưa xác nhận V15.1; cần cập nhật để thu nghiên cứu mới.')
     if new:
         st.caption('Rà soát hồ sơ gần nhất: '+stamp(summary.get('profile_reviewed_at'))+' VN · chu kỳ 1H')
         _table([{'Cửa sổ':h+'H','Đã đo':m.get('measured',0),'Lãi':m.get('positive',0),'Lỗ':m.get('negative',0),'PnL TB %':m.get('mean_net_pct')} for h,m in (feed.get('v15_windows' if is_v15 else 'v14_windows') or {}).items()], 'Chờ kết quả đã hoàn tất.')
@@ -166,6 +171,31 @@ def render():
                          'Tỷ lệ lãi':pct(report.get('win_rate')),'Lý do':sh.get('reason') or g.get('reason')})
         _table(rows,'Đang thu quan sát mới.')
         st.caption('Mẫu hợp lệ V13 trước ngày mở sổ được giữ riêng cho nghiên cứu, không cộng vào số lệnh hay lãi/lỗ tài khoản. Ngưỡng kiểm chứng 70% là điều kiện nghiên cứu, không phải cam kết.')
+    with st.expander('Chẩn đoán bộ lọc',expanded=True):
+        filt=feed.get('filter_report') or {}
+        st.caption(f"Lượt rà soát 1H: {filt.get('observations',0)} · một lượt có thể bị loại vì nhiều điều kiện, không phải số coin độc lập.")
+        reasons=filt.get('reasons',{})
+        _table([{'Điều kiện':FLOW_REASONS.get(k,k),'Số lượt':v} for k,v in sorted(reasons.items(),key=lambda item:-item[1])],
+               'Chờ tổng hợp quyết định; cần worker V15.1.')
+        st.caption(f"Coin trọng tâm: {len(feed.get('focus_coins',[]))} · đủ dữ liệu: {feed.get('complete_features',0)} · dòng lệnh chất lượng: {feed.get('quality_ready',0)} · bản tin tự khớp bị loại (tích lũy): {(feed.get('flow_rejects') or {}).get('self_trade',0)}.")
+        _table([{'Coin':r.get('coin'),'Điểm':r.get('score'),'Trạng thái':r.get('status'),'Lý do':r.get('reason'),'Spread %':r.get('spread')} for r in a.get('decisions',[])],
+               'Chờ quyết định của worker.')
+        st.caption('SHORT có một số lý do gộp; không suy ra ngưỡng riêng khi chưa có đủ dữ liệu.')
+    with st.expander('Nghiên cứu thoát dòng tiền (V15.1)',expanded=True):
+        study=feed.get('flow_study')
+        if not study:
+            st.caption('Chờ worker V15.1; không hồi tố dữ liệu cũ.')
+        else:
+            base=study.get('baseline',{})
+            st.caption(f"Cohort tín hiệu mới 24H: {study.get('total',0)} · giới hạn nghiên cứu bỏ qua: {study.get('skipped_capacity',0)} · không cộng vào sổ, không cấp quyền vào lệnh.")
+            _metric_row([('Đã đo đối chứng',base.get('measured',0),None),('PnL trước phí/trượt/funding',num_pct(base.get('mean_quote_pct')),None),('PnL ròng',num_pct(base.get('mean_net_pct')),None),('Giữ TB (giây)',round(base['mean_hold_s'],1) if base.get('mean_hold_s') is not None else '—',None)])
+            st.caption('PnL trước phí/trượt/funding vẫn tính bid/ask (spread). Chỉ tính dự báo mới có quan sát thực.')
+            variants=study.get('variants',{})
+            _table([{'Xác nhận (giây)':sec,'Cặp đã đo':m.get('paired',0),'Đang đo':m.get('pending',0),'Thiếu dữ liệu/hết hạn':m.get('censored',0),'15s TB %':m.get('baseline_mean_pct'),'Thử TB %':m.get('variant_mean_pct'),'Chênh lệch điểm %':m.get('delta_mean_pct'),'Lãi 15s':m.get('baseline_positive',0),'Lãi thử':m.get('variant_positive',0)} for sec in ALTERNATIVES for m in [variants.get(str(sec),{})]], 'Chưa có mẫu.')
+            st.caption('Cùng điểm vào, phí và SL; chỉ đổi thời lượng xác nhận suy yếu. Mỗi dòng so với đúng cặp 15s có đủ dữ liệu; không suy ra phương án thắng. Giới hạn theo dõi 2H, không thêm coin trọng tâm.')
+            post=study.get('post',{})
+            _table([{'Sau flow_exit (phút)':m,'Tổng':r.get('total',0),'Có giá':r.get('measured',0),'Đang chờ':r.get('pending',0),'Thiếu':r.get('missing',0),'Đi thuận hướng':r.get('favorable',0),'Biến động TB %':r.get('mean_pct')} for m in MINUTES for r in [post.get(str(m),{})]],'Chưa có dữ liệu sau thoát.')
+            st.caption('Giá bid/ask thực quan sát sau thoát trong +20s mỗi mốc; SHORT đảo dấu. Không nội suy, không phải lợi nhuận bỏ lỡ hay lệnh tái vào.')
     st.subheader('Lịch sử giao dịch')
     _table([{'Đóng lúc':stamp(t.get('closed_at')),'Coin':t.get('coin'),'Hướng':t.get('side'),
              'PnL USD':t.get('net_usdt'),'PnL %':t.get('net_pct'),'Lý do thoát':t.get('exit_reason')}
@@ -180,4 +210,4 @@ def render():
         daily=feed.get('daily_research') or {}
         if daily:st.caption(f"Nghiên cứu MEXC nền: {daily.get('done',0)}/{daily.get('total',0)} cặp · lỗi: {daily.get('failed',0)}")
         _table([{'Nguyên nhân':paper.MISS_LABELS.get(k,k),'Số mẫu':v} for k,v in (feed.get('engine_miss_24h') or {}).items()], 'Chưa có bỏ lỡ được ghi nhận.')
-        st.link_button('Hướng dẫn V15',UPDATE)
+        st.link_button('Hướng dẫn V15.1',UPDATE)

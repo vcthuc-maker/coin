@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse, getpass, json, math, os, re, threading, time
 import httpx
 from paper_survival import MODEL, read_snapshot, MISS_LABELS
+from paper_flow_study import REASONS as FLOW_REASONS, ALTERNATIVES, MINUTES
 
 REPO='vcthuc-maker/coin'
 TAG='survival100-live-snapshot'
@@ -69,7 +70,7 @@ def public_snapshot(data, now=None):
     account['decisions']=[fields(r,'coin status reason score strategy side change24 turnover r3 r5 alert observed_ts spread spread_limit_pct pump_rise_pct pump_drawdown_pct') for r in a.get('decisions',[])[:48]]
     # Errors can contain system-specific paths and must not be uploaded.
     f=a.get('feed',{})
-    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth engine_revision focus_limit pending_limit pending_active capacity_reason quality_ready quality_cooling quality_rotations v13_ready')
+    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth engine_revision diagnostics_revision focus_limit pending_limit pending_active capacity_reason quality_ready quality_cooling quality_rotations v13_ready')
     if isinstance(f.get('v13_guard'),dict):
         guard=f['v13_guard'];g=fields(guard,'state ts age universe snapshots previous_gap_seconds')
         for name in ('coverage','reference_age_s'):
@@ -94,6 +95,17 @@ def public_snapshot(data, now=None):
     if isinstance(f.get('engine_strategy_24h'),dict):
         from paper_adaptive import STRATEGIES
         account['feed']['engine_strategy_24h']={k:fields(v,counts_fields) for k,v in f['engine_strategy_24h'].items() if k in STRATEGIES and isinstance(v,dict)}
+    study=f.get('flow_study')
+    if isinstance(study,dict):
+        view=fields(study,'revision total skipped_capacity')
+        view['baseline']=fields(study.get('baseline',{}),'measured positive quote_positive mean_net_pct mean_quote_pct mean_hold_s')
+        view['variants']={str(sec):fields(study.get('variants',{}).get(str(sec),{}),'paired pending censored baseline_mean_pct variant_mean_pct delta_mean_pct baseline_positive variant_positive') for sec in ALTERNATIVES}
+        view['post']={str(m):fields(study.get('post',{}).get(str(m),{}),'total measured pending missing favorable mean_pct') for m in MINUTES}
+        account['feed']['flow_study']=view
+    filters=f.get('filter_report')
+    if isinstance(filters,dict):
+        account['feed']['filter_report']={'observations':filters.get('observations',0),
+            'reasons':{k:v for k,v in filters.get('reasons',{}).items() if k in FLOW_REASONS and number(v) and v>=0}}
     account['feed']['backup_failed']=bool(f.get('backup_error'))
     trades=[fields(p,'coin opened closed_at score entry exit notional net_usdt net_pct fee_in fee_out funding_usdt exit_reason strategy strategy_version peak_net side entry_spread_pct spread_limit_pct worst_net exit_spread_pct adaptive_group adaptive_profile') for p in data.get('trades',[])[:100]]
     for row,p in zip(trades,data.get('trades',[])):
@@ -161,6 +173,26 @@ def validate(d):
         if not isinstance(row,dict) or row.get('side') not in ('LONG','SHORT') or not all(isinstance(row.get(k),str) for k in ('strategy','reason')) or not all(number(row.get(k)) for k in ('strategy_version','closed','wins','net_usdt','fees','funding','peak_samples','giveback_sum_pct','peak_sum_pct')):raise ValueError('Invalid trade report row')
     if not isinstance(d.get('strategy_stats',[]),list) or len(d.get('strategy_stats',[]))>20:raise ValueError('Invalid strategy summary')
     if not isinstance(a.get('candidates'),list) or not isinstance(a.get('feed'),dict) or not isinstance(d.get('forecast_counts'),dict):raise ValueError('Missing telemetry')
+    study=a['feed'].get('flow_study')
+    if study is not None:
+        def counts(row,names):
+            return isinstance(row,dict) and all(number(row.get(k)) and row[k]>=0 and row[k]==int(row[k]) for k in names.split())
+        def means(row,names):
+            return all(k in row and (row[k] is None or number(row[k])) for k in names.split())
+        if not counts(study,'revision total skipped_capacity') or study['revision']!=1:raise ValueError('Invalid study')
+        baseline=study.get('baseline')
+        if not counts(baseline,'measured positive quote_positive') or not means(baseline,'mean_net_pct mean_quote_pct mean_hold_s') or max(baseline['positive'],baseline['quote_positive'])>baseline['measured'] or baseline['measured']>study['total']:raise ValueError('Invalid study baseline')
+        variants=study.get('variants')
+        if not isinstance(variants,dict) or set(variants)!={str(sec) for sec in ALTERNATIVES}:raise ValueError('Invalid study variants')
+        for row in variants.values():
+            if not counts(row,'paired pending censored baseline_positive variant_positive') or not means(row,'baseline_mean_pct variant_mean_pct delta_mean_pct') or row['paired']+row['pending']+row['censored']!=study['total'] or max(row['baseline_positive'],row['variant_positive'])>row['paired']:raise ValueError('Invalid study pair')
+        post=study.get('post')
+        if not isinstance(post,dict) or set(post)!={str(m) for m in MINUTES}:raise ValueError('Invalid study checkpoints')
+        for row in post.values():
+            if not counts(row,'total measured pending missing favorable') or not means(row,'mean_pct') or row['measured']+row['pending']+row['missing']!=row['total'] or row['favorable']>row['measured'] or row['total']>baseline['measured']:raise ValueError('Invalid study checkpoint')
+    filters=a['feed'].get('filter_report')
+    if filters is not None:
+        if not isinstance(filters,dict) or not number(filters.get('observations')) or not 0<=filters['observations']<=10000 or not isinstance(filters.get('reasons'),dict) or any(k not in FLOW_REASONS or not number(v) or not 0<=v<=filters['observations'] for k,v in filters['reasons'].items()):raise ValueError('Invalid filter report')
     return d
 
 def encode(data):
