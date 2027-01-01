@@ -107,7 +107,7 @@ class V13Tests(unittest.TestCase):
         self.assertEqual(g['v13_shadow']['stage'],'collect')
     def test_end_to_end_forward_labels_and_public_snapshot(self):
         from paper_worker import ENGINE_REVISION
-        self.assertEqual(ENGINE_REVISION,15)
+        self.assertEqual(ENGINE_REVISION,16)
         with tempfile.TemporaryDirectory() as td:
             path=Path(td)/'ledger.db'; t=int(time.time())-60
             for delta in (0,2):
