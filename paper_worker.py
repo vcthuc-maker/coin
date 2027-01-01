@@ -18,7 +18,8 @@ LOG=logging.getLogger('survival100')
 CANDLE_WORKERS=4
 FOCUS_DWELL=420
 COLLECTOR_REVISION=7
-ENGINE_REVISION=17  # V15; separate exits/forward cohort, preserve ledger and strategy version 10
+ENGINE_REVISION=17  # V15.1 diagnostics do not change V15 execution or adaptive cohort
+DIAGNOSTICS_REVISION=1
 from paper_v13 import LocalGuard
 from paper_campaign import prepare as prepare_v13
 
@@ -332,7 +333,7 @@ def run(once=False):
                         LOG.info('Research capacity %s -> %s: %s',previous_limit,governor.limit,governor.reason)
                     rejects=collections.Counter()
                     for d in health.get('flow_detail',{}).values():rejects.update(d.get('rejects',{}))
-                    telemetry.update(engine_revision=ENGINE_REVISION, daily_research=research_state,
+                    telemetry.update(engine_revision=ENGINE_REVISION, diagnostics_revision=DIAGNOSTICS_REVISION, daily_research=research_state,
                                      v13_guard=local_guard.summary(now),v13_ready=sum('v13_asof' in x for x in candidates.values()),
                                      flow_rejects=dict(rejects),quality_ready=usable_flow,
                                      quality_cooling=len(quality.cooldown),quality_rotations=quality.rotations,

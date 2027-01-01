@@ -1,3 +1,7 @@
+## Survival100 V15.1 — chẩn đoán bộ lọc và nghiên cứu thoát dòng tiền
+
+[Hướng dẫn cập nhật an toàn từ V15](SURVIVAL100_V151.md). Giữ nguyên engine 17, sổ và cổng kiểm chứng; bổ sung đối chứng 15/30/45/60 giây độc lập, giá sau thoát và báo cáo bộ lọc. Chỉ mô phỏng, không tự đổi chiến lược.
+
 ## Survival100 V15 Adaptive — bảo vệ lợi nhuận qua rung lắc
 
 [Hướng dẫn cập nhật tại chỗ từ V14](SURVIVAL100_V15.md). Sàn bảo vệ theo ATR, xác nhận rung lắc 15 giây có sàn cứng và tái vào lệnh có điều kiện; giữ nguyên sổ và kiểm chứng mới trước khi cấp quyền thử. Chỉ mô phỏng.
