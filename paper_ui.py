@@ -5,7 +5,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 import paper_survival as paper
-from paper_adaptive import FORWARD_PROFILE_NAMES
+from paper_adaptive import FORWARD_PROFILE_NAMES, COMPLETED
 from paper_flow_study import REASONS as FLOW_REASONS, ALTERNATIVES, MINUTES
 from paper_campaign import CAMPAIGN
 from paper_sync import PublicReader
@@ -62,6 +62,34 @@ def _public_snapshot():
 def _table(rows, empty):
     if rows:st.dataframe(pd.DataFrame(rows),hide_index=True,use_container_width=True)
     else:st.caption(empty)
+
+FORECAST_STATUS={
+    'queued':'Chờ giá xác nhận','open':'Đang đo','missed_entry':'Không khớp dự báo',
+    'missing_gap':'Thiếu dữ liệu','target':'Đạt đích','stop':'Cắt lỗ',
+    'timeout':'Hết thời gian','trail':'Trailing stop','flow_exit':'Thoát dòng tiền',
+    'protect':'Bảo vệ lợi nhuận','data_exit':'Thoát do thiếu xác nhận',
+}
+
+def forecast_detail_rows(forecasts, *, wide_only=True, limit=100):
+    """Read-only forecast rows from either local or published snapshot."""
+    selected=[f for f in forecasts if isinstance(f,dict) and (not wide_only or f.get('wide_entry') is True)]
+    selected.sort(key=lambda f:paper.n(f.get('signal_ts')) or 0,reverse=True)
+    rows=[]
+    for f in selected[:limit]:
+        status=f.get('status')
+        net=paper.n(f.get('return_pct')) if status in COMPLETED else None
+        result=('Lãi' if net>0 else 'Lỗ' if net<0 else 'Hòa') if net is not None else '—'
+        opened=f.get('paper_opened')
+        rows.append({
+            'Thời gian tín hiệu VN':stamp(paper.n(f.get('signal_ts'))),
+            'Coin':f.get('coin') or '—','Hướng':f.get('side') or '—',
+            'Điểm':f.get('score'),'Chiến lược':strategy_name(f.get('strategy')),
+            'Loại mẫu':'Mở rộng' if f.get('wide_entry') is True else 'Chuẩn/cũ',
+            'Trạng thái':FORECAST_STATUS.get(status,status or '—'),
+            'Kết quả':result,'PnL dự báo %':round(net,4) if net is not None else None,
+            'Mở lệnh giả lập':'Có' if opened is True else 'Không' if opened is False else '—',
+        })
+    return rows
 
 def _metric_row(items):
     for col,(label,value,delta) in zip(st.columns(len(items)),items):
@@ -154,6 +182,15 @@ def render():
         _metric_row([('Mẫu mở rộng 24H',wide.get('signals',0),None),('Đang đo',wide.get('pending',0),None),
                      ('Đã đo',wide.get('measured',0),None),('Lãi / lỗ',f"{wide.get('positive',0)} / {wide.get('negative',0)}",None)])
         st.caption('Điểm nghiên cứu từ 50; RVOL từ 1,0; hồ sơ mở rộng phải qua tập học và tập tương lai riêng. Chưa đạt thì không cấp quyền thử.')
+    st.markdown('**Chi tiết từng coin đã thu mẫu**')
+    forecasts=data.get('forecasts',[])
+    if not isinstance(forecasts,list):forecasts=[]
+    default_wide=feed.get('sampling_revision')==1 or any(isinstance(f,dict) and f.get('wide_entry') is True for f in forecasts)
+    scope=st.radio('Phạm vi dự báo',('Mẫu mở rộng V15.2','Tất cả dự báo'),
+                   index=0 if default_wide else 1,horizontal=True,key='paper_forecast_scope')
+    _table(forecast_detail_rows(forecasts,wide_only=scope=='Mẫu mở rộng V15.2'),
+           'Chưa có dự báo thuộc phạm vi này trong ảnh chụp dữ liệu gần nhất.')
+    st.caption('Hiển thị tối đa 100 dự báo mới nhất có trong dữ liệu hiện tại. PnL chỉ hiện khi đã đo hoàn tất; dự báo không phải lệnh giao dịch, trừ khi cột Mở lệnh giả lập là Có.')
     if not active:st.caption('Chưa có hồ sơ '+version+' đạt cổng tương lai. Worker vẫn thu mẫu; chỉ mở lệnh giả lập khi đủ điều kiện.')
     _table([{'Coin':r.get('coin'),'Hướng':r.get('side'),'Điểm':r.get('score'),'Trạng thái':r.get('status'),
              'Lý do':r.get('reason')} for r in a.get('decisions',[]) if r.get('score') is not None and r['score']>=(70 if new else 85)],
