@@ -5,14 +5,14 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 import paper_survival as paper
-from paper_adaptive import FORWARD_PROFILE_NAMES, WIDE_PROFILE_NAMES
+from paper_adaptive import FORWARD_PROFILE_NAMES
 from paper_flow_study import REASONS as FLOW_REASONS, ALTERNATIVES, MINUTES
 from paper_campaign import CAMPAIGN
 from paper_sync import PublicReader
 from paper_cloudfile import CloudReader, source_url
 
 VN=ZoneInfo('Asia/Ho_Chi_Minh')
-UPDATE='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_V151.md'
+UPDATE='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_V152.md'
 DOWNLOAD='https://github.com/vcthuc-maker/coin/archive/refs/heads/main.zip'
 
 def stamp(t):
@@ -70,7 +70,7 @@ def _metric_row(items):
 def render():
     # Keep the desktop and mobile view readable; no fixed horizontal scroll.
     st.markdown("<style>.block-container{max-width:1180px;padding-top:2rem;padding-bottom:3rem;} .stMetric{border:1px solid rgba(128,128,128,.25);border-radius:12px;padding:12px;} </style>",unsafe_allow_html=True)
-    st.subheader('Survival100 · V15.1 Adaptive · Chẩn đoán')
+    st.subheader('Survival100 · V15.2 Adaptive · Kiểm chứng')
     st.caption('Tài khoản mô phỏng độc lập · vốn $100 · LONG/SHORT 1x · không giao dịch tiền thật')
     try:data=paper.read_snapshot()
     except Exception as e:
@@ -80,7 +80,7 @@ def render():
     if not data or data.get('account',{}).get('campaign')!=CAMPAIGN:
         st.info('Chờ worker Survival100 độc lập khởi động hoặc đồng bộ.')
         if sync_message:st.caption(sync_message)
-        st.link_button('Hướng dẫn cập nhật và chạy V15.1',UPDATE)
+        st.link_button('Hướng dẫn cập nhật và chạy V15.2',UPDATE)
         st.link_button('Tải phần mềm Windows',DOWNLOAD)
         return
     a=data['account'];feed=a.get('feed',{});age=int(time.time())-data['ts']
@@ -138,7 +138,7 @@ def render():
     new=is_v15 or (feed.get('engine_revision')==16 and summary.get('v14'))
     version='V15' if is_v15 else 'V14' if new else 'V13'
     if not is_v15:st.info('Worker đang chạy '+version+'; cập nhật Worker để bật V15.')
-    elif feed.get('diagnostics_revision')!=1:st.info('Worker chưa xác nhận V15.1; cần cập nhật để thu nghiên cứu mới.')
+    elif feed.get('sampling_revision') is None:st.info('Worker chưa xác nhận V15.2; cập nhật để thu mẫu mở rộng.')
     if new:
         st.caption('Rà soát hồ sơ gần nhất: '+stamp(summary.get('profile_reviewed_at'))+' VN · chu kỳ '+('15 phút' if feed.get('sampling_revision')==1 else '1H'))
         _table([{'Cửa sổ':h+'H','Đã đo':m.get('measured',0),'Lãi':m.get('positive',0),'Lỗ':m.get('negative',0),'PnL TB %':m.get('mean_net_pct')} for h,m in (feed.get('v15_windows' if is_v15 else 'v14_windows') or {}).items()], 'Chờ kết quả đã hoàn tất.')
@@ -219,4 +219,4 @@ def render():
         daily=feed.get('daily_research') or {}
         if daily:st.caption(f"Nghiên cứu MEXC nền: {daily.get('done',0)}/{daily.get('total',0)} cặp · lỗi: {daily.get('failed',0)}")
         _table([{'Nguyên nhân':paper.MISS_LABELS.get(k,k),'Số mẫu':v} for k,v in (feed.get('engine_miss_24h') or {}).items()], 'Chưa có bỏ lỡ được ghi nhận.')
-        st.link_button('Hướng dẫn V15.1',UPDATE)
+        st.link_button('Hướng dẫn V15.2',UPDATE)

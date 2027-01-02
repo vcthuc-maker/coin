@@ -28,7 +28,13 @@ class V152InstallerTests(unittest.TestCase):
                 url=args[-1]
                 self.assertTrue(url.startswith(updater.BASE))
                 self.assertEqual(url.split('?sha256=')[1],updater.FILES[destination.name])
-                shutil.copyfile(repo/destination.name,destination)
+                raw=(repo/destination.name).read_bytes()
+                # A Windows checkout may normalize line endings; curl returns
+                # the pinned raw Git blob, which must match the manifest.
+                import hashlib
+                if hashlib.sha256(raw).hexdigest()!=updater.FILES[destination.name]:
+                    raw=raw.replace(b'\r\n',b'\n')
+                destination.write_bytes(raw)
             with patch.object(updater,'ROOT',install),patch.object(updater.subprocess,'run',side_effect=pinned_download):
                 updater.prepare_stage(stage)
             self.assertEqual(updater.sha(stage/'mexc_gainer_seed.json'),updater.FILES['mexc_gainer_seed.json'])

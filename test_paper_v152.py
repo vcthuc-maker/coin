@@ -47,6 +47,12 @@ class V152Tests(unittest.TestCase):
             export=sync.validate(sync.public_snapshot(s,now=T+5))
         self.assertTrue(export['forecasts'][0]['wide_entry'])
         self.assertEqual(export['account']['feed']['wide_24h']['measured'],1)
+    def test_one_wide_observation_per_coin_hour(self):
+        self.tick(T);self.tick(T+2);self.tick(T+5,price=95.)
+        self.tick(T+1801)
+        self.assertEqual(len(p.read_snapshot(self.path,T+1801)['forecasts']),1)
+        self.tick(T+3600)
+        self.assertEqual(len(p.read_snapshot(self.path,T+3600)['forecasts']),2)
     def test_missing_or_off_does_not_admit(self):
         self.tick(T,widened(T,flow_fresh=False))
         self.assertEqual(p.read_snapshot(self.path,T)['forecasts'],[])
