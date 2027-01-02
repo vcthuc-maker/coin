@@ -8,6 +8,30 @@ from __future__ import annotations
 import json, math
 import paper_v13 as v13_model
 V13_PROFILE_NAMES=v13_model.PROFILE_NAMES
+WIDE_REVISION=1
+WIDE_BASE='v152_base'
+WIDE_PROFILE_NAMES={'v152_momentum':'Mở rộng · động lượng','v152_flow':'Mở rộng · dòng lệnh','v152_liquid':'Mở rộng · thanh khoản'}
+FORWARD_PROFILE_NAMES={**V13_PROFILE_NAMES,**WIDE_PROFILE_NAMES}
+WIDE_MIN_SCORE=50
+
+def wide_profiles(score,x,side):
+    """Predeclared, nested V15.2 hypotheses; no missing data imputation."""
+    if not numeric(score) or score<WIDE_MIN_SCORE or side not in ('LONG','SHORT'):return []
+    keys=('buy_usdt60','sell_usdt60','prev_buy_usdt60','prev_sell_usdt60','flow_trades60','prev_flow_trades60','rvol','r3','r5','r15','spread','turnover')
+    if not all(numeric(x.get(k)) for k in keys):return []
+    b,s,pb,ps,ct,pc,rv,r3,r5,r15,spread,turnover=(x[k] for k in keys)
+    if min(b,s,pb,ps)<0 or min(ct,pc)<3 or min(b+s,pb+ps)<=0:return []
+    share=min(b/(b+s),pb/(pb+ps)) if side=='LONG' else min(s/(b+s),ps/(pb+ps))
+    if share<.50:return []
+    sign=1 if side=='LONG' else -1
+    result=[WIDE_BASE]
+    if sign*r3>=.20 and sign*r5>=.40 and sign*r15>=.50:result.append('v152_momentum')
+    if share>=.55:
+        dominant=min(b,pb) if side=='LONG' else min(s,ps)
+        if dominant>=100:result.append('v152_flow')
+    if spread<=.10 and turnover>=1_000_000 and rv>=1:result.append('v152_liquid')
+    return result
+
 
 VERSION=10
 REVISION=1
@@ -23,6 +47,7 @@ WINDOW=90*86400
 REVIEW=300  # fast safety monitoring
 V14_REVIEW=3600
 V14_RETRY=3600
+WIDE_REVIEW=900
 V14_MIN_BLOCKS=4
 V14_SCORE=70
 RETRY=7*86400
@@ -89,6 +114,11 @@ def v14_profiles(score,x,side):
 def v13_report(rows,profile,start,now,*,v14=False,v15=False):
     # Every challenger and comparator comes from the same post-upgrade era.
     eligible=[r for r in rows if r.get('collector_engine')==(17 if v15 else 16 if v14 else 15)]
+    wide=profile in WIDE_PROFILE_NAMES
+    if wide:
+        eligible=[r for r in eligible if v15 and r.get('wide_entry') and r.get('sampling_revision')==WIDE_REVISION and WIDE_BASE in r.get('adaptive_profiles',[])]
+    else:
+        eligible=[r for r in eligible if not r.get('wide_entry')]
     if v14:
         # First observable event per coin/hour; deduplicate across every profile
         # before selecting the subset, including censored outcomes.
@@ -97,7 +127,7 @@ def v13_report(rows,profile,start,now,*,v14=False,v15=False):
             unique.setdefault((row['coin'],row['entry_ts']//3600),row)
         eligible=list(unique.values())
     chosen=cohort(eligible,profile,start,now)
-    baseline=cohort(eligible,'standard',start,now)
+    baseline=cohort(eligible,WIDE_BASE if wide else 'standard',start,now)
     valid=lambda rs:[r for r in rs if r.get('status') in COMPLETED and numeric(r.get('return_pct'))]
     result={**metrics(chosen),**v13_model.robustness(valid(chosen),valid(baseline)),
             'baseline_censor':metrics(baseline)['censor']}
@@ -127,7 +157,7 @@ def v14_qualified(m):
             and numeric(m.get('edge_vs_standard')) and m['edge_vs_standard']>=v13_model.MIN_EDGE_PCT)
 
 def profile_qualified(profile,m,*,v14=False):
-    return (v14_qualified(m) if v14 else v13_qualified(m)) if profile in V13_PROFILE_NAMES else qualified(m)
+    return (v14_qualified(m) if v14 else v13_qualified(m)) if profile in FORWARD_PROFILE_NAMES else qualified(m)
 
 def shadow_reset(now,reason,retry=0):
     return {'stage':'collect','profile':None,'started_at':now,'selected_at':None,
@@ -141,6 +171,7 @@ def shadow_review(state,key,g,rows,now,frozen):
     retry=V14_RETRY if v14 else RETRY
     v15=bool(state.get('v15'))
     version='V15' if v15 else 'V14' if v14 else 'V13'
+    names=FORWARD_PROFILE_NAMES if v15 and state.get('wide_revision')==WIDE_REVISION else V13_PROFILE_NAMES
     report_for=lambda p,start:v13_report(rows,p,start,now,v14=v14,v15=v15)
     qualify=v14_qualified if v14 else v13_qualified
     def sufficient(m):
@@ -149,10 +180,11 @@ def shadow_review(state,key,g,rows,now,frozen):
                 and (v14 or m['days']>=v13_model.MIN_NEW_DAYS))
     shadow=g.setdefault('v13_shadow',shadow_reset(now,'Thu mẫu mới '+version))
     if shadow['stage']=='collect':
-        reports={p:report_for(p,shadow['started_at']) for p in V13_PROFILE_NAMES}
+        reports={p:report_for(p,shadow['started_at']) for p in names}
         shadow['reports']=reports
         if frozen or now<shadow['retry_at']:return
-        good=[p for p,m in reports.items() if qualify(m) and p!=g.get('profile')]
+        good=[p for p,m in reports.items() if qualify(m) and p!=g.get('profile')
+              and (g.get('stage')!='active' or (p in WIDE_PROFILE_NAMES)==(g.get('profile') in WIDE_PROFILE_NAMES))]
         if not good:return
         p=max(good,key=lambda p:(reports[p]['stress_mean'],reports[p]['edge_vs_standard'],reports[p]['lower'],p))
         shadow.update(stage='validate',profile=p,selected_at=now,training=reports[p],validation=None,
@@ -160,6 +192,8 @@ def shadow_review(state,key,g,rows,now,frozen):
         event(state,key,now,'v13_select',p)
         return
     p=shadow['profile'];start=shadow['selected_at']
+    if p not in names:
+        g['v13_shadow']=shadow_reset(now,'Hồ sơ mở rộng đang tắt — quay lại thu mẫu');return
     report=report_for(p,start);shadow['validation']=report
     if frozen:return
     enough=sufficient(report)
@@ -242,7 +276,7 @@ def forecast_rows(db,now):
         rows.append(f)
     return rows
 
-def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=False,v14=False,v15=False):
+def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=False,v14=False,v15=False,wide=False):
     """Mutates only caller-owned state, which is persisted atomically with ledger."""
     if not isinstance(state,dict) or state.get('revision')!=REVISION:state=fresh_state(now)
     if v15 and not state.get('v15'):
@@ -263,6 +297,10 @@ def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=F
         event(state,'ALL',now,'v14_upgrade','Giữ sổ V13; mở cohort 70+ riêng, không hồi tố')
     if state.get('v14') and not v14:
         return state
+    wide_active=bool(v15 and wide)
+    if bool(state.get('wide_revision'))!=wide_active:
+        state['wide_revision']=WIDE_REVISION if wide_active else 0
+        force=True
     state['frozen']=bool(frozen)
     if v13_only or v14:
         v13_only=True
@@ -273,7 +311,8 @@ def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=F
     if state.get('policy')!=policy():
         state['policy']=policy();force=True
         event(state,'ALL',now,'policy','Chuẩn V12.1: tỷ lệ lời ≥70%, cận dưới Wilson ≥54%; giữ nguyên mẫu cũ')
-    profile_due=not v14 or not state.get('profile_reviewed_at') or now//V14_REVIEW>state['profile_reviewed_at']//V14_REVIEW
+    period=WIDE_REVIEW if wide_active else V14_REVIEW
+    profile_due=not v14 or not state.get('profile_reviewed_at') or now//period>state['profile_reviewed_at']//period
     if not force and state['reviewed_at'] and now-state['reviewed_at']<REVIEW and not (v14 and profile_due):return state
     state['reviewed_at']=now
     if profile_due:state['profile_reviewed_at']=now
@@ -281,6 +320,7 @@ def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=F
     for f in forecast_rows(db,now):
         if not v13_only or f.get('collector_engine')==(17 if v15 else 16 if v14 else 15):buckets.setdefault(f['adaptive_group'],[]).append(f)
     groups=state['groups']
+    names=FORWARD_PROFILE_NAMES if wide_active else V13_PROFILE_NAMES
     for k in buckets:
         if k not in groups:groups[k]=init_group(state['started_at'])
     # Monitor actual ledger allocations, not just hypothetical forecasts.
@@ -288,13 +328,15 @@ def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=F
     for (raw,) in db.execute("""SELECT payload FROM trades WHERE ts>=? AND json_extract(payload,'$.strategy_version')=? AND json_extract(payload,'$.adaptive_revision')=? ORDER BY ts DESC LIMIT ?""",(now-WINDOW,VERSION,REVISION,MAX_ROWS)):
         r=json.loads(raw);key=r.get('adaptive_group')
         if v15 and r.get('collector_engine')!=17:continue
-        if (not v13_only or r.get('adaptive_profile') in V13_PROFILE_NAMES) and valid_group(key) and numeric(r.get('net_pct')) and numeric(r.get('net_usdt')) and numeric(r.get('closed_at')) and r['closed_at']<=now:
+        if (not v13_only or r.get('adaptive_profile') in names) and valid_group(key) and numeric(r.get('net_pct')) and numeric(r.get('net_usdt')) and numeric(r.get('closed_at')) and r['closed_at']<=now:
             actual.setdefault(key,[]).append(r)
     for key,g in groups.items():
         rows=buckets.get(key,[])
-        if v13_only and g.get('profile') is not None and g.get('profile') not in V13_PROFILE_NAMES:
+        if g.get('profile') in WIDE_PROFILE_NAMES and not wide_active:
+            retreat(state,key,g,now,'Hồ sơ mở rộng đã tắt — giữ lịch sử và thu mẫu mới')
+        if v13_only and g.get('profile') is not None and g.get('profile') not in names:
             g.update(init_group(now))
-        if g.get('profile') in V13_PROFILE_NAMES and not v13:
+        if g.get('profile') in FORWARD_PROFILE_NAMES and not v13:
             continue  # old worker cannot authorize new research labels
         if v13 and profile_due:shadow_review(state,key,g,rows,now,frozen)
         if v13_only and g['stage']!='active':
@@ -333,12 +375,12 @@ def review(db,state,now,frozen=False,force=False,auto=False,v13=False,v13_only=F
                 retreat(state,key,g,now,'Sổ giả lập suy giảm — khóa nhóm, quay lại kiểm chứng')
             elif m['total']>=20 and m['censor']>MAX_CENSOR:
                 retreat(state,key,g,now,'Dữ liệu theo dõi thiếu chuỗi — khóa nhóm')
-            elif m['n']>=20 and (m['win_rate']<TARGET_WIN or m['mean']<=(v13_model.EXTRA_COST_PCT if g.get('profile') in V13_PROFILE_NAMES else 0) or (m['pf'] is not None and m['pf']<1)):
+            elif m['n']>=20 and (m['win_rate']<TARGET_WIN or m['mean']<=(v13_model.EXTRA_COST_PCT if g.get('profile') in FORWARD_PROFILE_NAMES else 0) or (m['pf'] is not None and m['pf']<1)):
                 retreat(state,key,g,now,'Mẫu theo dõi suy giảm — khóa nhóm, quay lại kiểm chứng')
             elif now-g.get('last_verified_at',g['activated_at'])>=VALIDITY:
                 recent=cohort(rows,g['profile'],g.get('last_verified_at',g['activated_at']),now)
                 renewal=metrics(sorted(recent,key=lambda r:(r['completed_at'],r['entry_ts']))[-60:])
-                if g.get('profile') in V13_PROFILE_NAMES:
+                if g.get('profile') in FORWARD_PROFILE_NAMES:
                     renewal=v13_report(rows,g['profile'],g.get('last_verified_at',g['activated_at']),now,v14=v14,v15=v15)
                 if profile_qualified(g['profile'],renewal,v14=v14):
                     g['last_verified_at']=now;event(state,key,now,'renew',f'Mẫu mới đạt lại chuẩn {TARGET_WIN:.0%}')
@@ -353,7 +395,8 @@ def permit(state,key,eligible,now):
     reviewed=state.get('reviewed_at')
     if not numeric(reviewed) or not 0<=now-reviewed<=2*REVIEW:return None
     if g.get('stage')!='active' or g.get('profile') not in eligible:return None
-    if state.get('v13_only') and g.get('profile') not in V13_PROFILE_NAMES:return None
+    if state.get('v13_only') and g.get('profile') not in FORWARD_PROFILE_NAMES:return None
+    if g.get('profile') in WIDE_PROFILE_NAMES and state.get('wide_revision')!=WIDE_REVISION:return None
     if not numeric(g.get('activated_at')) or g['activated_at']>now:return None
     verified=g.get('last_verified_at',g['activated_at'])
     if not numeric(verified) or not 0<=now-verified<VALIDITY:return None
@@ -369,4 +412,4 @@ def public_view(state):
                      'training':g.get('training'),'validation':g.get('validation'),'monitor':g.get('monitor'),
                      'training_profiles':g.get('training_profiles',{}),'actual':g.get('actual'),'v13_shadow':g.get('v13_shadow')})
     return {'revision':REVISION,'policy':state.get('policy',{'target_win':.75,'min_lower':.60}),'started_at':state['started_at'],'reviewed_at':state['reviewed_at'],
-            'frozen':state.get('frozen',False),'v14':bool(state.get('v14')),'v15':bool(state.get('v15')),'profile_reviewed_at':state.get('profile_reviewed_at'),'groups':rows,'events':state.get('events',[])[-10:]}
+            'frozen':state.get('frozen',False),'v14':bool(state.get('v14')),'v15':bool(state.get('v15')),'profile_reviewed_at':state.get('profile_reviewed_at'),'wide_revision':state.get('wide_revision',0),'groups':rows,'events':state.get('events',[])[-10:]}

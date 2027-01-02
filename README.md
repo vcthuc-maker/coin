@@ -1,3 +1,7 @@
+## Survival100 V15.2 — tăng tốc thu mẫu kiểm chứng
+
+[Hướng dẫn cập nhật tại chỗ, giữ dữ liệu](SURVIVAL100_V152.md). Thêm luồng nghiên cứu mở rộng có hồ sơ riêng, rà soát 15 phút, giữ kiểm chứng tương lai và quản trị vốn; có thể tắt chế độ mở rộng bất kỳ lúc nào. Chỉ mô phỏng.
+
 ## Survival100 V15.1 — chẩn đoán bộ lọc và nghiên cứu thoát dòng tiền
 
 [Hướng dẫn cập nhật an toàn từ V15](SURVIVAL100_V151.md). Giữ nguyên engine 17, sổ và cổng kiểm chứng; bổ sung đối chứng 15/30/45/60 giây độc lập, giá sau thoát và báo cáo bộ lọc. Chỉ mô phỏng, không tự đổi chiến lược.

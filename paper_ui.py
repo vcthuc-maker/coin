@@ -5,14 +5,14 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import streamlit as st
 import paper_survival as paper
-from paper_adaptive import V13_PROFILE_NAMES
+from paper_adaptive import FORWARD_PROFILE_NAMES
 from paper_flow_study import REASONS as FLOW_REASONS, ALTERNATIVES, MINUTES
 from paper_campaign import CAMPAIGN
 from paper_sync import PublicReader
 from paper_cloudfile import CloudReader, source_url
 
 VN=ZoneInfo('Asia/Ho_Chi_Minh')
-UPDATE='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_V151.md'
+UPDATE='https://github.com/vcthuc-maker/coin/blob/main/SURVIVAL100_V152.md'
 DOWNLOAD='https://github.com/vcthuc-maker/coin/archive/refs/heads/main.zip'
 
 def stamp(t):
@@ -22,7 +22,7 @@ def strategy_name(key):
     return paper.STRATEGY_LABELS.get(key,key or '—')
 
 def profile_name(key):
-    return V13_PROFILE_NAMES.get(key,'—')
+    return FORWARD_PROFILE_NAMES.get(key,'—')
 
 def money(v):
     return f"${float(v):,.3f}" if v is not None else '—'
@@ -70,7 +70,7 @@ def _metric_row(items):
 def render():
     # Keep the desktop and mobile view readable; no fixed horizontal scroll.
     st.markdown("<style>.block-container{max-width:1180px;padding-top:2rem;padding-bottom:3rem;} .stMetric{border:1px solid rgba(128,128,128,.25);border-radius:12px;padding:12px;} </style>",unsafe_allow_html=True)
-    st.subheader('Survival100 · V15.1 Adaptive · Chẩn đoán')
+    st.subheader('Survival100 · V15.2 Adaptive · Kiểm chứng')
     st.caption('Tài khoản mô phỏng độc lập · vốn $100 · LONG/SHORT 1x · không giao dịch tiền thật')
     try:data=paper.read_snapshot()
     except Exception as e:
@@ -80,7 +80,7 @@ def render():
     if not data or data.get('account',{}).get('campaign')!=CAMPAIGN:
         st.info('Chờ worker Survival100 độc lập khởi động hoặc đồng bộ.')
         if sync_message:st.caption(sync_message)
-        st.link_button('Hướng dẫn cập nhật và chạy V15.1',UPDATE)
+        st.link_button('Hướng dẫn cập nhật và chạy V15.2',UPDATE)
         st.link_button('Tải phần mềm Windows',DOWNLOAD)
         return
     a=data['account'];feed=a.get('feed',{});age=int(time.time())-data['ts']
@@ -138,16 +138,22 @@ def render():
     new=is_v15 or (feed.get('engine_revision')==16 and summary.get('v14'))
     version='V15' if is_v15 else 'V14' if new else 'V13'
     if not is_v15:st.info('Worker đang chạy '+version+'; cập nhật Worker để bật V15.')
-    elif feed.get('diagnostics_revision')!=1:st.info('Worker chưa xác nhận V15.1; cần cập nhật để thu nghiên cứu mới.')
+    elif feed.get('sampling_revision') is None:st.info('Worker chưa xác nhận V15.2; cập nhật để thu mẫu mở rộng.')
     if new:
-        st.caption('Rà soát hồ sơ gần nhất: '+stamp(summary.get('profile_reviewed_at'))+' VN · chu kỳ 1H')
+        st.caption('Rà soát hồ sơ gần nhất: '+stamp(summary.get('profile_reviewed_at'))+' VN · chu kỳ '+('15 phút' if feed.get('sampling_revision')==1 else '1H'))
         _table([{'Cửa sổ':h+'H','Đã đo':m.get('measured',0),'Lãi':m.get('positive',0),'Lỗ':m.get('negative',0),'PnL TB %':m.get('mean_net_pct')} for h,m in (feed.get('v15_windows' if is_v15 else 'v14_windows') or {}).items()], 'Chờ kết quả đã hoàn tất.')
         st.caption('Cửa sổ đo kết quả đã hoàn tất, không phải thời hạn giữ lệnh.')
     groups=summary.get('groups',[])
-    active=[g for g in groups if g.get('stage')=='active' and g.get('profile') in V13_PROFILE_NAMES]
+    active=[g for g in groups if g.get('stage')=='active' and g.get('profile') in FORWARD_PROFILE_NAMES]
     own=feed.get('engine_24h') or {}
     _metric_row([('Nhóm '+version+' được phép thử',len(active),None),('Đang đo dự báo',feed.get('pending_active',0),None),
                  ('Đo được 24H',own.get('measured',0),None),('Lãi / lỗ dự báo 24H',f"{own.get('positive',0)} / {own.get('negative',0)}",None)])
+    if feed.get('sampling_revision')==1 or 'wide_24h' in feed:
+        wide=feed.get('wide_24h') or {}
+        st.caption('V15.2 mở rộng mẫu · '+('đang bật' if feed.get('sampling_revision')==1 else 'đang tắt')+' · thống kê riêng, đã bao gồm trong tổng dự báo V15.')
+        _metric_row([('Mẫu mở rộng 24H',wide.get('signals',0),None),('Đang đo',wide.get('pending',0),None),
+                     ('Đã đo',wide.get('measured',0),None),('Lãi / lỗ',f"{wide.get('positive',0)} / {wide.get('negative',0)}",None)])
+        st.caption('Điểm nghiên cứu từ 50; RVOL từ 1,0; hồ sơ mở rộng phải qua tập học và tập tương lai riêng. Chưa đạt thì không cấp quyền thử.')
     if not active:st.caption('Chưa có hồ sơ '+version+' đạt cổng tương lai. Worker vẫn thu mẫu; chỉ mở lệnh giả lập khi đủ điều kiện.')
     _table([{'Coin':r.get('coin'),'Hướng':r.get('side'),'Điểm':r.get('score'),'Trạng thái':r.get('status'),
              'Lý do':r.get('reason')} for r in a.get('decisions',[]) if r.get('score') is not None and r['score']>=(70 if new else 85)],
@@ -157,14 +163,17 @@ def render():
         for g in groups:
             sh=g.get('v13_shadow') or {}
             is_active=g in active
+            measuring=sh.get('profile')
             report=sh.get('validation') if sh.get('stage')=='validate' else None
             if sh.get('stage')=='collect':
                 reports=sh.get('reports') or {}
-                report=max(reports.values(),key=lambda m:m.get('n',0),default={})
+                measuring=max(reports,key=lambda k:reports[k].get('n',0),default=None)
+                report=reports.get(measuring,{})
             report=report or {}
             rows.append({'Nhóm':g.get('group'),'Quyền thử':'Đã đạt' if is_active else 'Chưa đạt',
                          'Hồ sơ đang thử':profile_name(g.get('profile')) if is_active else '—',
                          'Nghiên cứu':'Kiểm chứng tương lai' if sh.get('stage')=='validate' else 'Thu mẫu',
+                         'Hồ sơ đang đo':profile_name(measuring),
                          'Mẫu / 60':f"{report.get('n',0)} / 60",
                          ('Block giờ / 4' if new else 'Ngày / 10'):(f"{report.get('blocks',0)} / 4" if new else f"{report.get('days',0)} / 10"),
                          'Coin / 12':f"{report.get('coins',0)} / 12",
@@ -178,7 +187,7 @@ def render():
         _table([{'Điều kiện':FLOW_REASONS.get(k,k),'Số lượt':v} for k,v in sorted(reasons.items(),key=lambda item:-item[1])],
                'Chờ tổng hợp quyết định; cần worker V15.1.')
         st.caption(f"Coin trọng tâm: {len(feed.get('focus_coins',[]))} · đủ dữ liệu: {feed.get('complete_features',0)} · dòng lệnh chất lượng: {feed.get('quality_ready',0)} · bản tin tự khớp bị loại (tích lũy): {(feed.get('flow_rejects') or {}).get('self_trade',0)}.")
-        _table([{'Coin':r.get('coin'),'Điểm':r.get('score'),'Trạng thái':r.get('status'),'Lý do':r.get('reason'),'Spread %':r.get('spread')} for r in a.get('decisions',[])],
+        _table([{'Coin':r.get('coin'),'Điểm':r.get('score'),'Điểm mở rộng':r.get('research_score'),'Trạng thái':r.get('status'),'Lý do':r.get('reason'),'Spread %':r.get('spread')} for r in a.get('decisions',[])],
                'Chờ quyết định của worker.')
         st.caption('SHORT có một số lý do gộp; không suy ra ngưỡng riêng khi chưa có đủ dữ liệu.')
     with st.expander('Nghiên cứu thoát dòng tiền (V15.1)',expanded=True):
@@ -210,4 +219,4 @@ def render():
         daily=feed.get('daily_research') or {}
         if daily:st.caption(f"Nghiên cứu MEXC nền: {daily.get('done',0)}/{daily.get('total',0)} cặp · lỗi: {daily.get('failed',0)}")
         _table([{'Nguyên nhân':paper.MISS_LABELS.get(k,k),'Số mẫu':v} for k,v in (feed.get('engine_miss_24h') or {}).items()], 'Chưa có bỏ lỡ được ghi nhận.')
-        st.link_button('Hướng dẫn V15.1',UPDATE)
+        st.link_button('Hướng dẫn V15.2',UPDATE)

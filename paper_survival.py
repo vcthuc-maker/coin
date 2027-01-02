@@ -146,7 +146,7 @@ def spread_reason(x,side='LONG',stop=None):
         return 'Spread vượt giới hạn động' if spread is None or limit is None else f'Spread {spread:.3f}% > giới hạn động {limit:.3f}%'
     return None
 
-def evaluate_long(x):
+def evaluate_long(x, *, research=False):
     """Four independently evaluated setups, one best setup per coin. Rules are
     hypotheses for paper research, not calibrated probabilities."""
     v={k:n(x.get(k)) for k in REQUIRED_FEATURES}
@@ -154,13 +154,13 @@ def evaluate_long(x):
     if missing:return None,None,'Thiếu: '+', '.join(missing)
     if not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):return None,None,'Dữ liệu xác nhận cũ/gián đoạn'
     checks=[(v['turnover']>=MIN_TURNOVER_USDT,'GTGD 24h < 100.000 USDT'),(spread_reason(x) is None,spread_reason(x) or 'Spread hợp lệ'),
-            (v['flow_seconds']>=180,'Chưa đủ 180 giây dòng lệnh'),(v['flow_trades']>=20,'Ít hơn 20 giao dịch quan sát'),
-            (v['flow_usdt']>=1500,'GTGD dòng lệnh < 1.500 USDT'),(v['btc5']>=-.65,'BTC 5M giảm quá 0,65%'),
+            (v['flow_seconds']>=180,'Chưa đủ 180 giây dòng lệnh'),(v['flow_trades']>=(10 if research else 20),'Ít hơn 20 giao dịch quan sát'),
+            (v['flow_usdt']>=(750 if research else 1500),'GTGD dòng lệnh < 1.500 USDT'),(v['btc5']>=-.65,'BTC 5M giảm quá 0,65%'),
             (abs(v['funding'])<=.15,'Funding vượt +/-0,15%'),(v['wick']<.55,'Râu nến trên quá dài'),
-            (v['buy_share']>=.54,'Mua chủ động < 54%'),(v['cvd_ratio']>=.08,'CVD ratio < 8%'),
+            (v['buy_share']>=(.50 if research else .54),'Mua chủ động < 54%'),(v['cvd_ratio']>=(0 if research else .08),'CVD ratio < 8%'),
             (v['r1']>=-.35,'1M đang giảm quá 0,35%'),(v['r60']>=-1.,'60M giảm quá 1%'),
             (v['atr_pct']>=0 and v['support_distance']>=-.25,'ATR/hỗ trợ không hợp lệ hoặc đã thủng hỗ trợ'),
-            (v['oi5']>=-.5,'OI 5M giảm quá 0,5%'),(v['rvol']>=1.3,'RVOL 5M < 1,3')]
+            (v['oi5']>=-.5,'OI 5M giảm quá 0,5%'),(v['rvol']>=(1.0 if research else 1.3),'RVOL 5M < 1,3')]
     failed=[why for ok,why in checks if not ok]
     if failed:return None,None,'; '.join(failed)
     dip,bounce=n(x.get('dip_pct')),n(x.get('bounce_pct'))
@@ -195,7 +195,7 @@ def postpump_watch(x):
     rise,day=n(x.get('pump_rise_pct')),n(x.get('change24'))
     return (rise is not None and rise>=8) or (day is not None and day>=15)
 
-def evaluate_postpump(x):
+def evaluate_postpump(x, *, research=False):
     # Hypothesis: an observed pump followed by support loss and sustained
     # aggressive selling, not a contrarian bet against a price that is rising.
     keys=('pump_rise_pct','pump_peak','pump_age_min','pump_break_level','close_price','ask',
@@ -209,25 +209,28 @@ def evaluate_postpump(x):
     if any(v[k] is None for k in keys):return None,None,'SHORT sau pump: thiếu đỉnh hoặc chưa có hỗ trợ bị phá trên nến đóng'
     cost=spread_reason(x,'SHORT')
     if cost:return None,None,cost
-    if not (v['turnover']>=MIN_TURNOVER_USDT and v['flow_seconds']>=180 and v['flow_trades']>=20 and v['flow_usdt']>=1500 and abs(v['funding'])<=.15 and v['btc5']<=.65 and v['atr_pct']>=0 and v['rvol']>=1.5 and v['volume5']>=2000):
+    if not (v['turnover']>=MIN_TURNOVER_USDT and v['flow_seconds']>=180 and v['flow_trades']>=(10 if research else 20) and v['flow_usdt']>=(750 if research else 1500) and abs(v['funding'])<=.15 and v['btc5']<=.65 and v['atr_pct']>=0 and v['rvol']>=(1.0 if research else 1.5) and v['volume5']>=(1000 if research else 2000)):
         return None,None,'SHORT sau pump: chưa đủ thanh khoản, RVOL hoặc thị trường không thuận'
     if not (0<v['ask']<v['pump_peak'] and 0<v['pump_break_level'] and 0<v['close_price']<v['pump_break_level'] and v['ask']<v['pump_break_level'] and 2<=v['pump_age_min']<=24):
         return None,None,'SHORT sau pump: chưa xác nhận phá hỗ trợ hoặc đỉnh đã cũ'
     drawdown=(1-v['ask']/v['pump_peak'])*100
     if not (.8<=drawdown<=4 and 0<v['ema5']<v['ema10'] and v['ask']<v['ema10'] and 0<=v['lower_wick']<.55 and v['resistance_distance']>=-.25 and v['r1']<=.25 and -.25>=v['r3']>=-2.5 and -.5>=v['r5']>=-4):
         return None,None,'SHORT sau pump: chưa gãy xu hướng ngắn hạn, có dấu hiệu hồi hoặc đã giảm quá xa'
-    if not (0<=v['buy_share']<=.40 and -1<=v['cvd_ratio']<=-.12):
+    if not (0<=v['buy_share']<=(.46 if research else .40) and -1<=v['cvd_ratio']<=(-.08 if research else -.12)):
         return None,None,'SHORT sau pump: lực bán/CVD chưa xác nhận'
     score=85  # structure 25, flow 25, volume 20, momentum 15
+    if research:
+        if v['rvol']<1.5 or v['volume5']<2000:score-=20
+        if v['buy_share']>.40 or v['cvd_ratio']>-.12:score-=25
     if v['rvol']>=2:score+=5
     if v['btc5']<=0:score+=5
     if v['spread']<=.10 and v['turnover']>=1000000:score+=5
     return score,'postpump',f'Tăng trước đỉnh {v["pump_rise_pct"]:.2f}% / 24H {n(x.get("change24")) or 0:.2f}% · giảm từ đỉnh {drawdown:.2f}% · gãy hỗ trợ · bán/CVD/RVOL'
 
-def evaluate_short(x):
+def evaluate_short(x, *, research=False):
     # Independent rules: distribution/weakness, fresh observed sell flow,
     # distance from support and room to avoid chasing a panic or rebound.
-    reversal=evaluate_postpump(x)
+    reversal=evaluate_postpump(x,research=research)
     if reversal[0] is not None:return reversal
     keys=('r1','r3','r5','r15','r60','atr_pct','resistance_distance','base_low_distance','lower_wick','rvol','volume5','base_width','buy_share','cvd_ratio','flow_usdt','flow_seconds','flow_trades','oi5','funding','btc5','change24','turnover','spread','ema5','ema10','ema30','ask')
     v={k:n(x.get(k)) for k in keys}
@@ -236,12 +239,12 @@ def evaluate_short(x):
     if not all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')):return None,None,'Dữ liệu xác nhận cũ/gián đoạn'
     if panic_sell(x):return None,None,'PANIC SELL — cảnh báo bán tháo, không SHORT đuổi'
     if spread_reason(x,'SHORT'):return None,None,spread_reason(x,'SHORT')
-    if not (v['turnover']>=MIN_TURNOVER_USDT and v['flow_seconds']>=180 and v['flow_trades']>=20 and v['flow_usdt']>=1500 and abs(v['funding'])<=.15 and v['oi5']>=-.5 and v['rvol']>=1.3 and v['atr_pct']>=0 and v['resistance_distance']>=-.25):
+    if not (v['turnover']>=MIN_TURNOVER_USDT and v['flow_seconds']>=180 and v['flow_trades']>=(10 if research else 20) and v['flow_usdt']>=(750 if research else 1500) and abs(v['funding'])<=.15 and v['oi5']>=-.5 and v['rvol']>=(1.0 if research else 1.3) and v['atr_pct']>=0 and v['resistance_distance']>=-.25):
         return None,None,'SHORT chưa đủ thanh khoản, dòng lệnh, OI hoặc dữ liệu hợp lệ'
-    if not (0<=v['buy_share']<=.46 and -1<=v['cvd_ratio']<=-.08 and v['btc5']<=.65 and v['r1']<=.25 and v['r60']<=.5 and 0<=v['lower_wick']<.55 and v['ask']>0 and 0<v['ema5']<=v['ema10']<=v['ema30'] and v['ask']<=v['ema30']):
+    if not (0<=v['buy_share']<=(.50 if research else .46) and -1<=v['cvd_ratio']<=(0 if research else -.08) and v['btc5']<=.65 and v['r1']<=.25 and v['r60']<=.5 and 0<=v['lower_wick']<.55 and v['ask']>0 and 0<v['ema5']<=v['ema10']<=v['ema30'] and v['ask']<=v['ema30']):
         return None,None,'SHORT chưa xác nhận áp lực bán, xu hướng hoặc có dấu hiệu hồi'
     gap=v['base_low_distance']
-    if -2.5<=gap<=-.2 and v['r3']<=-.35 and v['r5']<=-.65 and v['r15']<=-.5 and v['rvol']>=1.8:
+    if -2.5<=gap<=-.2 and v['r3']<=-.35 and v['r5']<=-.65 and v['r15']<=-.5 and v['rvol']>=(1.0 if research else 1.8):
         key='breakdown'
     elif -.2<gap<=1.8 and v['base_width']<=4 and -.15>=v['r5']>=-2.5 and v['r3']<=0 and v['r15']<=0:
         key='predump'
@@ -253,15 +256,15 @@ def evaluate_short(x):
         if hit:points+=w;why.append(label)
     return points,key,'; '.join(why)
 
-def evaluate_candidate(x):
+def evaluate_candidate(x, *, research=False):
     if all(x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh')) and panic_sell(x):
         return None,None,'PANIC SELL — cảnh báo bán tháo, không SHORT đuổi'
-    long=evaluate_long(x)
-    short=evaluate_short(x)
+    long=evaluate_long(x,research=research)
+    short=evaluate_short(x,research=research)
     if long[0] is not None and short[0] is not None:return None,None,'Tín hiệu mâu thuẫn; không giao dịch'
     if short[0] is not None:return short
     if long[0] is not None:return long
-    return (evaluate_postpump(x) if postpump_watch(x) else short) if (n(x.get('buy_share')) is not None and n(x.get('buy_share'))<.5) else long
+    return (evaluate_postpump(x,research=research) if postpump_watch(x) else short) if (n(x.get('buy_share')) is not None and n(x.get('buy_share'))<.5) else long
 
 def score_candidate(x):
     score,_,reason=evaluate_candidate(x)
@@ -276,7 +279,7 @@ def calibration(db,score,now,strategy='prepump'):
         # Identical legacy setup rules preserve V9.6 calibration; the new
         # strategy has no inherited evidence. Reports remain version-separated.
         versions=(9,STRATEGY_VERSION) if strategy=='postpump' else (8,9,STRATEGY_VERSION)
-        if not f.get('reentry_of') and f.get('model')==MODEL and f.get('strategy_version') in versions and f.get('strategy')==strategy and f.get('completed_at',now)<now and band(f['score'])==band(score) and n(f.get('return_pct')) is not None:outcomes.append(f)
+        if not f.get('wide_entry') and not f.get('reentry_of') and f.get('model')==MODEL and f.get('strategy_version') in versions and f.get('strategy')==strategy and f.get('completed_at',now)<now and band(f['score'])==band(score) and n(f.get('return_pct')) is not None:outcomes.append(f)
     count=len(outcomes);wins=sum(f['return_pct']>=TARGET*100-1e-9 for f in outcomes);mean=sum(f['return_pct'] for f in outcomes)/count if count else None
     if count:
         p=wins/count;z=1.96;d=1+z*z/count;lower=(p+z*z/(2*count)-z*math.sqrt(p*(1-p)/count+z*z/(4*count*count)))/d
@@ -502,6 +505,16 @@ def exit_decision(record,value,elapsed,x,locked=False,*,forecast=False,now=None,
     if elapsed>=base and not trend_intact(x,value):return 'timeout','Hết thời gian cơ sở; xu hướng/dòng tiền chưa xác nhận tiếp diễn'
     return None,None
 
+def wide_candidate(x,now):
+    score,strategy,reason=evaluate_candidate(x,research=True)
+    if score is None or score<adaptive_model.WIDE_MIN_SCORE:return None,None,reason,[]
+    side=strategy_side(strategy)
+    state,_,_=entry_flow_trend(x,now,side,strategy)
+    if state not in ('strong','neutral'):return None,None,'Thiếu hoặc suy yếu dòng lệnh',[]
+    labels=adaptive_model.wide_profiles(score,x,side)
+    return (score,strategy,reason,labels) if labels else (None,None,'Thiếu đồng thuận hai cửa sổ quan sát',[])
+
+
 def recovery_confirmed(x,score,q,trade):
     # New confirmation, not an unconditional retry of the same forecast.
     return (score>=85 and x['r1']>=.15 and x['r3']>=.5 and x['r5']>=.6 and x['r15']>0
@@ -597,6 +610,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         a['last_step']=now;a['heartbeat']=now;a['feed']=dict(feed or {});mark(a,quotes,now)
         engine=a['feed'].get('engine_revision')
         v15=engine==17
+        wide=bool(adaptive and v15 and a['feed'].get('sampling_revision')==adaptive_model.WIDE_REVISION)
         v14=engine in (16,17)
         version='V15' if v15 else 'V14' if v14 else 'V13'
         v13_only=a.get('campaign')=='v13-independent-1'
@@ -623,18 +637,18 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         a['loss_pause_seconds']=loss_pause(db,now)
         if adaptive:
             frozen=(Path(path or DB).parent/'adaptive-freeze.flag').exists()
-            a['adaptive']=adaptive_model.review(db,a.get('adaptive'),now,frozen,force=a['closed']!=closed_before,auto=a['feed'].get('engine_revision') in (13,14,15,16,17),v13=a['feed'].get('engine_revision') in (15,16,17),v13_only=v13_only,v14=v14,v15=v15)
+            a['adaptive']=adaptive_model.review(db,a.get('adaptive'),now,frozen,force=a['closed']!=closed_before,auto=a['feed'].get('engine_revision') in (13,14,15,16,17),v13=a['feed'].get('engine_revision') in (15,16,17),v13_only=v13_only,v14=v14,v15=v15,wide=wide)
         pending=[json.loads(x[0]) for x in db.execute("SELECT payload FROM forecasts WHERE status IN ('queued','open') ORDER BY ts")]
         for f in pending:
             q=quote(quotes.get(f['coin']),now)
             if f['status']=='queued':
-                if f.get('strategy_version')!=STRATEGY_VERSION or (v13_only and f.get('collector_engine')!=(17 if v15 else 16 if v14 else 15)):
+                if (f.get('wide_entry') and not wide) or f.get('strategy_version')!=STRATEGY_VERSION or (v13_only and f.get('collector_engine')!=(17 if v15 else 16 if v14 else 15)):
                     f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Phiên bản tín hiệu cũ; không mở lệnh mới';f['entry_miss_code']='old_version'
                 elif now-f['signal_ts']>QUOTE_MAX_AGE:
                     f['status']='missed_entry';f['completed_at']=now;f['entry_decision']='Không có báo giá tiếp theo trong 20 giây';f['entry_miss_code']='quote_timeout'
                 elif q and q['ts']>f['signal_quote_ts']:
                     fresh_x=dict(candidates.get(f['coin'],{}),spread=q['spread'])
-                    if f['strategy']=='postpump':fresh_x.update(ask=q['ask'],bid=q['bid'])
+                    if f['strategy']=='postpump' or f.get('wide_entry'):fresh_x.update(ask=q['ask'],bid=q['bid'])
                     fresh_limit=spread_limit(fresh_x,direction(f),(f.get('exit_policy') or {}).get('stop'))
                     entry_limit=min(f.get('spread_limit_pct',SPREAD_BASE_PCT),fresh_limit if fresh_limit is not None else 0.)
                     price_move=abs(ret(price_in(q,direction(f)),f['signal_price']) or 0)
@@ -647,7 +661,12 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                     else:
                         fresh_state,_,_=entry_flow_trend(fresh_x,now,direction(f),f['strategy'])
                         fresh_score,fresh_strategy,_=evaluate_candidate(fresh_x)
-                        if fresh_state!='strong' or fresh_score is None or fresh_score<70 or fresh_strategy!=f['strategy']:
+                        ws,wstrategy,_,wlabels=wide_candidate(fresh_x,now) if wide and f.get('wide_entry') and f.get('sampling_revision')==adaptive_model.WIDE_REVISION else (None,None,None,[])
+                        is_wide=bool(f.get('wide_entry'))
+                        if is_wide:
+                            fresh_score,fresh_strategy=ws,wstrategy
+                        if ((not wlabels if is_wide else fresh_state!='strong' or fresh_score is None or fresh_score<70)
+                                or fresh_strategy!=f['strategy']):
                             missing=not complete_numeric(fresh_x) or not all(fresh_x.get(k) for k in ('candle_fresh','flow_fresh','quote_fresh'))
                             f.update(status='missed_entry',completed_at=now,
                                      entry_decision='Thiếu dữ liệu xác nhận ở báo giá mới' if missing else 'Tín hiệu không còn xác nhận ở báo giá mới',
@@ -664,7 +683,8 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                         px=price_in(q,direction(f));f.update(status='open',entry=px,entry_ts=q['ts'],last_ts=q['ts'],qty=1.,notional=px,fee_in=px*FEE,funding_usdt=0.,fund_rate=debit_rate(q,direction(f)),max_gap=0)
                         if adaptive:
                             key=adaptive_model.group(fresh_strategy,a['feed'].get('market_regime'))
-                            eligible=(adaptive_model.v14_profiles if v14 and f.get('collector_engine')==engine else adaptive_model.v13_profiles if f.get('collector_engine')==15 and a['feed'].get('engine_revision')==15 else adaptive_model.research_profiles if f.get('collector_engine') in (13,14,15) and a['feed'].get('engine_revision') in (13,14,15) else adaptive_model.profiles)(fresh_score,fresh_x,direction(f))
+                            eligible=[] if is_wide else (adaptive_model.v14_profiles if v14 and f.get('collector_engine')==engine else adaptive_model.v13_profiles if f.get('collector_engine')==15 and a['feed'].get('engine_revision')==15 else adaptive_model.research_profiles if f.get('collector_engine') in (13,14,15) and a['feed'].get('engine_revision') in (13,14,15) else adaptive_model.profiles)(fresh_score,fresh_x,direction(f))
+                            if wstrategy==fresh_strategy:eligible+=wlabels
                             paired=[p for p in eligible if p in f.get('adaptive_signal_profiles',[])] if key==f.get('adaptive_group') else []
                             f['adaptive_profiles']=paired
                             granted=adaptive_model.permit(a['adaptive'],key,paired,now) if paired else None
@@ -678,7 +698,7 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                         f['spread_limit_pct']=entry_limit;f['entry_spread_pct']=q['spread']
                         f['paper_opened']=bool(allow_new and not a['loss_pause_seconds'] and confirmed and open_pos(a,f,q,now))
                         f['entry_decision']=('Đã mở giả lập' if f['paper_opened'] else 'Dữ liệu thị trường không ổn định' if not allow_new else 'Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else (version+': chỉ kiểm chứng, chưa đạt cổng thích nghi' if v13_only else 'V10: chỉ kiểm chứng, chưa đạt cổng thích nghi') if adaptive and not confirmed else 'Tín hiệu không còn xác nhận ở báo giá mới' if not confirmed else 'Điểm/kiểm chứng chưa cho phép' if not f.get('mode') else 'Giới hạn vị thế/vốn/khối lượng tối thiểu')
-                        if v15 and f.get('collector_engine')==17 and not flow_study.start(db,f,q):f['flow_study_skipped']='capacity'
+                        if v15 and f.get('collector_engine')==17 and not is_wide and not flow_study.start(db,f,q):f['flow_study_skipped']='capacity'
                         mark(a,quotes,now)
                 save_forecast(db,f);continue
             if not q or q['ts']<=f['last_ts']:
@@ -703,6 +723,8 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
         pending_count=db.execute("SELECT COUNT(*) FROM forecasts WHERE status IN ('queued','open')").fetchone()[0]
         limit=max(MAX_PENDING,min(MAX_RESEARCH_PENDING,int(research_limit))) if adaptive else MAX_PENDING
         available=max(0,limit-pending_count);ranked=[]
+        wide_pending=sum(bool(f.get('wide_entry')) for f in pending if f['status'] in ('queued','open'))
+        wide_available=max(0,min(8,limit//2)-wide_pending)
         decisions={x['coin']:dict(x) for x in (watch or []) if isinstance(x.get('coin'),str)}
         for coin,x in candidates.items():
             q=quote(quotes.get(coin),now)
@@ -711,31 +733,47 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
             score,strategy,why=evaluate_candidate(x) if q else (None,None,'Thiếu báo giá bid/ask mới')
             d=decisions.setdefault(coin,{'coin':coin});d.update(pump_rise_pct=x.get('pump_rise_pct'),pump_drawdown_pct=x.get('pump_drawdown_pct'),spread=x.get('spread'),spread_limit_pct=spread_limit(x,strategy_side(strategy) if strategy else ('SHORT' if (n(x.get('buy_share')) or 0)<.5 else 'LONG')),score=score,strategy=strategy,side=strategy_side(strategy) if strategy else None,reason=why,status='PANIC SELL — KHÔNG VÀO' if why.startswith('PANIC SELL') else 'Không đạt' if score is None or score<70 else 'Có tín hiệu')
             if postpump_watch(x) and (n(x.get('r3')) or 0)<0 and (n(x.get('r5')) or 0)<0:d['alert']='SAU PUMP — CHỜ SHORT'
-            if score is not None and score>=70 and q and q['spread']<=spread_limit(x,strategy_side(strategy)):ranked.append((score,coin,why,q,x,strategy))
-        ranked.sort(key=lambda r:(-r[0],r[1]))
+            if score is not None and score>=70 and q and q['spread']<=spread_limit(x,strategy_side(strategy)):
+                strict_ok=not wide or (entry_flow_trend(x,now,strategy_side(strategy),strategy)[0]=='strong'
+                    and adaptive_model.v14_profiles(score,x,strategy_side(strategy)))
+                if strict_ok:ranked.append((score,coin,why,q,x,strategy,False));continue
+            if wide and q:
+                ws,wstrategy,wreason,wlabels=wide_candidate(x,now)
+                if wlabels:
+                    ranked.append((ws,coin,wreason,q,x,wstrategy,True))
+                    d.update(wide_entry=True,research_score=ws,research_strategy=wstrategy)
+        ranked.sort(key=lambda r:(r[6],-r[0],r[1]))
         # Prioritize post-pump among SHORT slots, while keeping the positions
         # of LONG candidates in the original score-ordered queue.
-        shorts=iter(sorted((r for r in ranked if strategy_side(r[5])=='SHORT'),key=lambda r:(r[5]!='postpump',-r[0],r[1])))
+        shorts=iter(sorted((r for r in ranked if strategy_side(r[5])=='SHORT'),key=lambda r:(r[6],r[5]!='postpump',-r[0],r[1])))
         ranked=[next(shorts) if strategy_side(r[5])=='SHORT' else r for r in ranked]
         a['candidates']=[]
-        for score,coin,why,q,x,strategy in ranked:
+        for score,coin,why,q,x,strategy,is_wide in ranked:
             cal=calibration(db,score,now,strategy);mode=permission(score,cal)
             if adaptive:
                 key=adaptive_model.group(strategy,a['feed'].get('market_regime'))
-                eligible=(adaptive_model.v14_profiles if v14 else adaptive_model.v13_profiles if a['feed'].get('engine_revision')==15 else adaptive_model.research_profiles if a['feed'].get('engine_revision') in (13,14) else adaptive_model.profiles)(score,x,strategy_side(strategy))
+                eligible=[] if is_wide else (adaptive_model.v14_profiles if v14 else adaptive_model.v13_profiles if a['feed'].get('engine_revision')==15 else adaptive_model.research_profiles if a['feed'].get('engine_revision') in (13,14) else adaptive_model.profiles)(score,x,strategy_side(strategy))
+                if is_wide:
+                    _,wstrategy,_,wlabels=wide_candidate(x,now)
+                    if wstrategy==strategy:eligible+=wlabels
+                # Baseline is evidence only, never an executable profile.
                 granted=adaptive_model.permit(a['adaptive'],key,eligible,now)
                 mode=adaptive_model.LOW_RISK if granted else None
-            if len(a['candidates'])<12:a['candidates'].append({'coin':coin,'score':score,'strategy':strategy,'side':strategy_side(strategy),'reason':why,'features':{k:n(v) for k,v in x.items() if isinstance(v,(float,int)) and not isinstance(v,bool)},'calibration':cal})
+            if not is_wide and len(a['candidates'])<12:a['candidates'].append({'coin':coin,'score':score,'strategy':strategy,'side':strategy_side(strategy),'reason':why,'features':{k:n(v) for k,v in x.items() if isinstance(v,(float,int)) and not isinstance(v,bool)},'calibration':cal})
             d=decisions[coin];side=strategy_side(strategy);ready,reentry_of=cooldown_check(db,coin,x,score,q,now,side,v15=v15);state,state_reason,_=entry_flow_trend(x,now,side,strategy)
             if coin in a['positions']:d.update(status='Đang giữ vị thế')
             elif not allow_new:d.update(status='Khóa dữ liệu')
-            elif state!='strong':d.update(status='Chờ dòng bán xác nhận' if side=='SHORT' else 'Chờ dòng mua xác nhận',reason=state_reason)
+            elif not is_wide and state!='strong':d.update(status='Chờ dòng bán xác nhận' if side=='SHORT' else 'Chờ dòng mua xác nhận',reason=state_reason)
             elif adaptive and (not key or not eligible):d.update(status=('Chưa đạt hồ sơ '+version) if v13_only else 'Chưa đạt hồ sơ V10',reason='Thiếu phân loại thị trường hoặc chưa đạt bộ lọc '+('70+' if v14 else '85+'))
+            elif is_wide and db.execute("SELECT 1 FROM forecasts WHERE coin=? AND ts>=? AND status!='missed_entry' AND json_extract(payload,'$.sampling_revision')=? LIMIT 1",(coin,now//3600*3600,adaptive_model.WIDE_REVISION)).fetchone():d.update(status='Mở rộng: coin đã có mẫu trong giờ')
+            elif is_wide and (reentry_of or wide_available<=0):d.update(status='Mở rộng: chờ suất kiểm chứng hoặc hồi phục')
             elif not ready:d.update(status='Đang kiểm chứng / chờ xác nhận hồi phục')
             elif db.execute("SELECT 1 FROM forecasts WHERE coin=? AND status IN ('open','queued') LIMIT 1",(coin,)).fetchone():d.update(status='Đang kiểm chứng')
             elif available<=0:d.update(status='Đủ số tín hiệu đang kiểm chứng')
             else:
                 f={'id':f'{coin}:{now}','model':MODEL,'strategy':strategy,'side':side,'strategy_version':STRATEGY_VERSION,'signal_ts':now,'coin':coin,'signal_quote_ts':q['ts'],'signal_price':price_in(q,side),'score':score,'reason':why,'calibration':cal,'mode':mode,'status':'queued','paper_opened':False,'entry_decision':'Chờ báo giá mới','exit_policy':exit_policy(x,strategy,v15=v15),'spread_limit_pct':spread_limit(x,side),'reentry_of':reentry_of}
+                if wide:
+                    f.update(sampling_revision=adaptive_model.WIDE_REVISION,wide_entry=is_wide)
                 if a['feed'].get('engine_revision') in (11,12,13,14,15,16,17):
                     f['collector_engine']=a['feed']['engine_revision']
                 if adaptive:
@@ -745,7 +783,12 @@ def step(quotes,candidates,now=None,*,path=None,feed=None,allow_new=True,watch=N
                              adaptive_signal_profile=granted['adaptive_profile'] if granted else None,
                              adaptive_signal_activated_at=granted['adaptive_activated_at'] if granted else None)
                 save_forecast(db,f);available-=1
+                if is_wide:wide_available-=1
                 d.update(status=('Chờ giá để thử lại sau hồi phục' if reentry_of else 'Chờ giá để thử lệnh') if mode and not a['loss_pause_seconds'] and can_open(a,coin,now) else 'Chỉ kiểm chứng',reason=why+(((' | '+version)+': chưa đạt kiểm chứng tương lai' if v13_only else ' | V10: chưa đạt kiểm chứng tương lai') if adaptive and not mode else ' | Chưa đủ điểm/kiểm chứng' if not mode else ' | Tạm nghỉ sau 3 lệnh lỗ liên tiếp' if a['loss_pause_seconds'] else ' | Tài khoản đang giới hạn mở lệnh' if not can_open(a,coin,now) else ''))
+        if wide:
+            for d in decisions.values():
+                if d.get('wide_entry') and d.get('status')=='Chỉ kiểm chứng':
+                    d.update(status='Kiểm chứng mở rộng',reason='Mẫu V15.2 riêng · '+d.get('reason',''))
         for coin,p in a['positions'].items():
             if p.get('hold_state'):
                 d=decisions.setdefault(coin,{'coin':coin})
@@ -905,6 +948,9 @@ def read_snapshot(path=None,now=None):
             a['feed']['flow_study']=flow_study.report(db,now)
             a['feed']['flow_study']['skipped_capacity']=sum(f.get('flow_study_skipped')=='capacity' for f in own)
             a['feed']['filter_report']=flow_study.filter_report(db,now)
+            expanded=[f for f in own if f.get('wide_entry')]
+            if expanded or a['feed'].get('sampling_revision')==adaptive_model.WIDE_REVISION:
+                a['feed']['wide_24h']=research_counts(expanded)
         side_stats={}
         for side,count,wins,pnl in db.execute("SELECT COALESCE(json_extract(payload,'$.side'),'LONG'),COUNT(*),SUM(CASE WHEN json_extract(payload,'$.net_usdt')>0 THEN 1 ELSE 0 END),SUM(json_extract(payload,'$.net_usdt')) FROM trades GROUP BY 1"):
             side_stats[side]={'closed':count,'wins':wins,'net_usdt':pnl}
