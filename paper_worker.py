@@ -20,6 +20,7 @@ FOCUS_DWELL=420
 COLLECTOR_REVISION=7
 ENGINE_REVISION=17  # V15.1 diagnostics do not change V15 execution or adaptive cohort
 DIAGNOSTICS_REVISION=1
+SAMPLING_REVISION=1  # V15.2; opt-out file restores strict sampling
 from paper_v13 import LocalGuard
 from paper_campaign import prepare as prepare_v13
 
@@ -333,7 +334,8 @@ def run(once=False):
                         LOG.info('Research capacity %s -> %s: %s',previous_limit,governor.limit,governor.reason)
                     rejects=collections.Counter()
                     for d in health.get('flow_detail',{}).values():rejects.update(d.get('rejects',{}))
-                    telemetry.update(engine_revision=ENGINE_REVISION, diagnostics_revision=DIAGNOSTICS_REVISION, daily_research=research_state,
+                    telemetry.update(engine_revision=ENGINE_REVISION, diagnostics_revision=DIAGNOSTICS_REVISION,
+                                     sampling_revision=0 if (paper.DB.parent/'wide-sampling-off.flag').exists() else SAMPLING_REVISION, daily_research=research_state,
                                      v13_guard=local_guard.summary(now),v13_ready=sum('v13_asof' in x for x in candidates.values()),
                                      flow_rejects=dict(rejects),quality_ready=usable_flow,
                                      quality_cooling=len(quality.cooldown),quality_rotations=quality.rotations,

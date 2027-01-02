@@ -34,7 +34,7 @@ def public_snapshot(data, now=None):
         raise ValueError('Account identity not initialized')
     adaptive=a.get('adaptive_summary')
     if isinstance(adaptive,dict):
-        summary=fields(adaptive,'revision started_at reviewed_at frozen v14 v15 profile_reviewed_at')
+        summary=fields(adaptive,'revision started_at reviewed_at frozen v14 v15 profile_reviewed_at wide_revision')
         if isinstance(adaptive.get('policy'),dict):
             summary['policy']=fields(adaptive['policy'],'target_win min_lower')
         summary['groups']=[]
@@ -50,7 +50,7 @@ def public_snapshot(data, now=None):
                 row['v13_shadow']=fields(shadow,'stage profile reason started_at selected_at')
                 for k in ('training','validation'):
                     if isinstance(shadow.get(k),dict):row['v13_shadow'][k]=fields(shadow[k],'n total wins win_rate lower mean pf censor days coins stress_mean positive_days blocks edge_vs_standard baseline_n baseline_censor day_mean hour_mean positive_blocks')
-                from paper_v13 import PROFILE_NAMES as V13_PROFILES
+                from paper_adaptive import FORWARD_PROFILE_NAMES as V13_PROFILES
                 reports=shadow.get('reports',{})
                 if isinstance(reports,dict):
                     row['v13_shadow']['reports']={k:fields(v,'n win_rate mean pf days coins blocks stress_mean edge_vs_standard baseline_n hour_mean positive_blocks') for k,v in reports.items() if k in V13_PROFILES and isinstance(v,dict)}
@@ -67,10 +67,10 @@ def public_snapshot(data, now=None):
         row['features']=fields(c.get('features',{}),'buy_share cvd_usdt rvol oi5 spread r1 r3 r5 r15 r60 buy_usdt60 prev_buy_usdt60 sell_usdt60 prev_sell_usdt60 atr_pct support_distance change24 dip_pct bounce_pct pump_rise_pct pump_drawdown_pct pump_age_min pump_break_level')
         row['calibration']=fields(c.get('calibration',{}),'n hits rate lower mean')
         account['candidates'].append(row)
-    account['decisions']=[fields(r,'coin status reason score strategy side change24 turnover r3 r5 alert observed_ts spread spread_limit_pct pump_rise_pct pump_drawdown_pct') for r in a.get('decisions',[])[:48]]
+    account['decisions']=[fields(r,'coin status reason score research_score research_strategy wide_entry strategy side change24 turnover r3 r5 alert observed_ts spread spread_limit_pct pump_rise_pct pump_drawdown_pct') for r in a.get('decisions',[])[:48]]
     # Errors can contain system-specific paths and must not be uploaded.
     f=a.get('feed',{})
-    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth engine_revision diagnostics_revision focus_limit pending_limit pending_active capacity_reason quality_ready quality_cooling quality_rotations v13_ready')
+    account['feed']=fields(f,'ws universe focus_coins complete_features last_backup backup_folder_configured rest_age collector_revision flow_ready fresh_candles full_features ws_reconnects market_regime down_breadth engine_revision diagnostics_revision sampling_revision focus_limit pending_limit pending_active capacity_reason quality_ready quality_cooling quality_rotations v13_ready')
     if isinstance(f.get('v13_guard'),dict):
         guard=f['v13_guard'];g=fields(guard,'state ts age universe snapshots previous_gap_seconds')
         for name in ('coverage','reference_age_s'):
@@ -84,7 +84,7 @@ def public_snapshot(data, now=None):
     if isinstance(f.get('decision_counts'),dict):
         account['feed']['decision_counts']={k:v for k,v in list(f['decision_counts'].items())[:24] if isinstance(k,str) and number(v) and v>=0}
     counts_fields='signals completed missed missing pending measured positive negative flat paired mean_net_pct pf'
-    for key in ('research_24h','engine_24h'):
+    for key in ('research_24h','engine_24h','wide_24h'):
         if isinstance(f.get(key),dict):account['feed'][key]=fields(f[key],counts_fields)
     for key in ('v14_windows','v15_windows'):
         if isinstance(f.get(key),dict):
@@ -116,7 +116,7 @@ def public_snapshot(data, now=None):
             row['post_exit']['points']={str(m):fields(post['points'][str(m)],'ts exit_pct entry_pct') for m in (15,30,60,120) if str(m) in post.get('points',{})}
     forecasts=[]
     for f in data.get('forecasts',[])[:100]:
-        row=fields(f,'coin signal_ts score status return_pct paper_opened strategy strategy_version entry_decision entry_miss_code miss_spread_pct miss_price_move_pct collector_engine side adaptive_group adaptive_profile adaptive_profiles imported_research')
+        row=fields(f,'coin signal_ts score status return_pct paper_opened strategy strategy_version entry_decision entry_miss_code miss_spread_pct miss_price_move_pct collector_engine side adaptive_group adaptive_profile adaptive_profiles imported_research sampling_revision wide_entry')
         row['calibration']=fields(f.get('calibration',{}),'n')
         forecasts.append(row)
     # Preserve chronological range but bound publication. Always include final point.
