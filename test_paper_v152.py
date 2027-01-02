@@ -47,6 +47,33 @@ class V152Tests(unittest.TestCase):
             export=sync.validate(sync.public_snapshot(s,now=T+5))
         self.assertTrue(export['forecasts'][0]['wide_entry'])
         self.assertEqual(export['account']['feed']['wide_24h']['measured'],1)
+    def test_dashboard_forecast_details(self):
+        # The helper can be exercised in the CLI-only environment as well as
+        # the actual Streamlit installation used by CI and Windows.
+        import sys, types
+        try:
+            import streamlit
+        except ModuleNotFoundError:
+            fake=types.ModuleType('streamlit');fake.cache_resource=lambda f:f
+            with patch.dict(sys.modules,{'streamlit':fake}):
+                import paper_ui as ui
+        else:
+            import paper_ui as ui
+        self.tick(T);self.tick(T+2);self.tick(T+5,price=95)
+        snap=p.read_snapshot(self.path,T+5)
+        rows=ui.forecast_detail_rows(snap['forecasts'])
+        self.assertEqual(len(rows),1)
+        self.assertEqual((rows[0]['Coin'],rows[0]['Hướng'],rows[0]['Kết quả']),('A','LONG','Lỗ'))
+        self.assertEqual(rows[0]['Mở lệnh giả lập'],'Không')
+        self.assertAlmostEqual(rows[0]['PnL dự báo %'],round(snap['forecasts'][0]['return_pct'],4))
+        public=sync.public_snapshot(snap,now=T+5)
+        self.assertEqual(ui.forecast_detail_rows(public['forecasts']),rows)
+        other={'coin':'B','signal_ts':T+6,'side':'SHORT','score':75,'status':'open','paper_opened':True}
+        all_rows=ui.forecast_detail_rows(snap['forecasts']+[other],wide_only=False)
+        self.assertEqual([r['Coin'] for r in all_rows],['B','A'])
+        self.assertIsNone(all_rows[0]['PnL dự báo %'])
+        self.assertEqual(all_rows[0]['Kết quả'],'—')
+
     def test_one_wide_observation_per_coin_hour(self):
         self.tick(T);self.tick(T+2);self.tick(T+5,price=95.)
         self.tick(T+1801)
